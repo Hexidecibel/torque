@@ -31,9 +31,12 @@ export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  // Map tiles, glyphs and sprites come from OpenFreeMap; the MapLibre worker is
+  // a same-origin file, so no blob: workers.
+  "img-src 'self' data: blob: https://tiles.openfreemap.org",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://tiles.openfreemap.org",
+  "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -150,6 +153,8 @@ export function createApp(opts: AppOptions = {}) {
     const invite = c.get('invite')
     const ip = c.get('ip')
     let decision = decideMode(invite, ip)
+    // The guided tour always plays the recorded run: it must cost nothing.
+    if (body?.tour === true) decision = { mode: 'replay', reason: 'tour' }
     // Global concurrency guard for live runs; overflow is replayed, not refused.
     if (decision.mode === 'live' && liveRunsInFlight >= 4) decision = { mode: 'replay', reason: 'ip_limit' }
     const role = sb.role
@@ -240,6 +245,7 @@ function stateOf(c: Context<Env>) {
   const asOf = sb.asOf
   return {
     org: sb.data.org,
+    yards: sb.data.yards ?? [],
     role: sb.role,
     roles: sb.data.roles,
     users: sb.data.users,
@@ -268,6 +274,7 @@ function stateOf(c: Context<Env>) {
         id: a.id, unit: a.unit, type: a.type, year: a.year, make: a.make, model: a.model,
         department: a.department, odometer: a.odometer ?? null, engineHours: a.engineHours ?? null, status: a.status,
         body: a.body ?? null,
+        location: a.location ?? null,
         oos: a.oos ? { ...a.oos, daysDown: daysBetween(a.oos.since, asOf) } : null,
         inspections: insp, pm, warranty: w,
         openWorkOrders: sb.data.workOrders.filter((x) => x.assetId === a.id && x.closed === null).length,

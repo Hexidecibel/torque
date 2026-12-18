@@ -10,6 +10,8 @@ export const state = ref<State | null>(null)
 export const loadError = ref<string | null>(null)
 // A prompt another page wants placed in the composer (e.g. an empty state's action).
 export const draftPrompt = ref('')
+// The console's request box, shared so the tour can type into it.
+export const composer = ref('')
 
 class FriendlyError extends Error {}
 const friendly = (e: unknown) => (e instanceof FriendlyError ? e.message : 'Something went wrong. Please try again.')
@@ -45,23 +47,23 @@ export async function refresh() {
   }
 }
 
-export async function setRole(role: Role) {
+export async function setRole(role: Role, quiet = false) {
   try {
     state.value = await call<State>('/api/role', { role })
     const user = state.value.users.find((u) => u.role === role)
-    toast('info', `Acting as ${user?.name ?? role}`, state.value.roles[role].label)
+    if (!quiet) toast('info', state.value.roles[role].label, user?.name)
   } catch (e) {
-    toast('bad', 'Could not switch role', friendly(e))
+    toast('bad', 'Failed', friendly(e))
   }
 }
 
-export async function resetSandbox() {
+export async function resetSandbox(quiet = false) {
   try {
     state.value = await call<State>('/api/reset', {})
     clearRun()
-    toast('info', 'Sandbox reset', 'Work orders, stock and the audit log are back to the starting data.')
+    if (!quiet) toast('info', 'Sandbox reset')
   } catch (e) {
-    toast('bad', 'Could not reset', friendly(e))
+    toast('bad', 'Failed', friendly(e))
   }
 }
 
@@ -132,6 +134,8 @@ function handle(e: TraceEvent) {
     case 'tool_result': {
       const s = run.steps.find((x) => x.kind === 'tool' && x.id === e.id)
       if (s && s.kind === 'tool') Object.assign(s, { output: e.output, isError: e.isError, ms: e.ms, done: true })
+      const aid = e.name === 'get_asset' && !e.isError ? (e.output as { id?: string } | null)?.id : undefined
+      if (aid) focusAsset.value = { id: aid, at: Date.now() }
       break
     }
     case 'usage':
@@ -164,7 +168,10 @@ function handle(e: TraceEvent) {
   }
 }
 
-export async function startRun(prompt: string) {
+// The asset the agent is reading right now (the map pulses it).
+export const focusAsset = ref<{ id: string; at: number } | null>(null)
+
+export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
   if (run.status === 'running') return
   clearRun()
   run.status = 'running'
@@ -178,7 +185,7 @@ export async function startRun(prompt: string) {
     res = await fetch('/api/runs', {
       method: 'POST', credentials: 'same-origin', signal: ctl.signal,
       headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify(opts.tour ? { prompt, tour: true } : { prompt }),
     })
   } catch {
     if (ctl.signal.aborted) return finishAborted()
@@ -237,7 +244,7 @@ function finishAborted() {
   if (run.status !== 'running') return
   run.status = 'error'
   run.error = 'Run stopped.'
-  run.steps.push({ key: `s${++stepSeq}`, kind: 'error', message: 'You stopped this run. Nothing was saved.' })
+  run.steps.push({ key: `s${++stepSeq}`, kind: 'error', message: 'Stopped · nothing saved' })
   void refresh()
 }
 
@@ -251,16 +258,16 @@ export async function applyCurrentPlan() {
     if (r.result.ok) {
       run.planStatus = 'applied'
       const c = r.result.created
-      const bits = [c.workOrderId && `${c.workOrderId} created`, c.reservations.length && `${c.reservations.length} part line${c.reservations.length > 1 ? 's' : ''} reserved`, c.purchaseOrders.length && `${c.purchaseOrders.length} PO${c.purchaseOrders.length > 1 ? 's' : ''}`].filter(Boolean)
-      toast('ok', 'Plan applied', bits.join(' · '))
+      const bits = [c.workOrderId, ...c.purchaseOrders.map((p) => p.id)].filter(Boolean)
+      toast('ok', 'Applied', bits.join(' · '))
       const review = c.purchaseOrders.filter((p) => p.status === 'pending_review')
-      if (review.length) toast('warn', 'Waiting for review', `${review.map((p) => p.id).join(', ')} is over the review limit and went to the Review Queue.`, 7000)
+      if (review.length) toast('warn', 'To review', review.map((p) => p.id).join(', '), 7000)
     } else {
       run.planStatus = 'blocked'
-      toast('bad', 'Apply blocked', r.result.blockedReasons[0])
+      toast('bad', 'Blocked', r.result.blockedReasons[0])
     }
   } catch (e) {
-    toast('bad', 'Could not apply', friendly(e))
+    toast('bad', 'Failed', friendly(e))
   } finally {
     run.applying = false
   }
@@ -271,9 +278,9 @@ export async function discardCurrentPlan() {
   try {
     state.value = await call<State>(`/api/plans/${encodeURIComponent(run.plan.planId)}/discard`, {})
     run.planStatus = 'discarded'
-    toast('info', 'Plan discarded', 'Nothing was changed.')
+    toast('info', 'Discarded')
   } catch (e) {
-    toast('bad', 'Could not discard', friendly(e))
+    toast('bad', 'Failed', friendly(e))
   }
 }
 
@@ -281,10 +288,10 @@ export async function decidePo(poId: string, decision: 'approve' | 'reject') {
   try {
     const r = await call<{ result: { ok: boolean; message?: string }; state: State }>(`/api/pos/${encodeURIComponent(poId)}/decision`, { decision })
     state.value = r.state
-    if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', decision === 'approve' ? `${poId} approved` : `${poId} rejected`, decision === 'approve' ? 'Sent to the vendor.' : 'The request was closed.')
+    if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', decision === 'approve' ? 'Approved' : 'Rejected', poId)
     else toast('bad', 'Not allowed', r.result.message)
   } catch (e) {
-    toast('bad', 'Could not record the decision', friendly(e))
+    toast('bad', 'Failed', friendly(e))
   }
 }
 

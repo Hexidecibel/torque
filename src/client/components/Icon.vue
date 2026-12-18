@@ -37,6 +37,9 @@ const P: Record<string, string> = {
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   filter: 'M4 5h16l-6 7.5V19l-4 1.5v-8z',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  map: 'M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17v.5',
+  plus: 'M12 5v14M5 12h14',
 }
 </script>
 

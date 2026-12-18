@@ -5,6 +5,32 @@
     "poReviewThreshold": 5000,
     "laborRate": 96
   },
+  "yards": [
+    {
+      "id": "central",
+      "name": "Central Garage",
+      "lat": 47.6672,
+      "lng": -117.3905
+    },
+    {
+      "id": "transit",
+      "name": "Transit Yard",
+      "lat": 47.6905,
+      "lng": -117.4105
+    },
+    {
+      "id": "publicworks",
+      "name": "Public Works Yard",
+      "lat": 47.6745,
+      "lng": -117.356
+    },
+    {
+      "id": "sheriff",
+      "name": "Sheriff Motor Pool",
+      "lat": 47.6625,
+      "lng": -117.427
+    }
+  ],
   "users": [
     {
       "id": "u-tech",
@@ -103,7 +129,13 @@
           "intervalDays": 730,
           "lastDate": "2025-06-02"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6905,
+        "lng": -117.40998,
+        "yard": "transit",
+        "label": "Transit Yard"
+      }
     },
     {
       "id": "BUS-22",
@@ -148,7 +180,13 @@
           "intervalDays": 180,
           "lastDate": "2026-10-02"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.69082,
+        "lng": -117.41102,
+        "yard": "transit",
+        "label": "Transit Yard"
+      }
     },
     {
       "id": "BUS-31",
@@ -184,7 +222,13 @@
           "intervalDays": 180,
           "lastDate": "2026-08-19"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.68998,
+        "lng": -117.41043,
+        "yard": "transit",
+        "label": "Transit Yard"
+      }
     },
     {
       "id": "BUS-35",
@@ -233,6 +277,12 @@
       "oos": {
         "since": "2026-12-02",
         "reason": "Coolant loss, EGR cooler leak (sent to dealer)"
+      },
+      "location": {
+        "lat": 47.69094,
+        "lng": -117.40999,
+        "yard": "transit",
+        "label": "Transit Yard"
       }
     },
     {
@@ -272,7 +322,13 @@
           "intervalDays": 365,
           "lastDate": "2026-06-10"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.7155,
+        "lng": -117.401,
+        "yard": null,
+        "label": "Field · route 12"
+      }
     },
     {
       "id": "PATROL-09",
@@ -311,7 +367,13 @@
           "intervalDays": 90,
           "lastDate": "2026-11-15"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6625,
+        "lng": -117.42648,
+        "yard": "sheriff",
+        "label": "Sheriff Motor Pool"
+      }
     },
     {
       "id": "PATROL-17",
@@ -350,7 +412,13 @@
           "intervalDays": 90,
           "lastDate": "2026-10-30"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.681,
+        "lng": -117.442,
+        "yard": null,
+        "label": "Field · Northwest Blvd"
+      }
     },
     {
       "id": "PATROL-22",
@@ -389,7 +457,13 @@
           "intervalDays": 90,
           "lastDate": "2026-11-20"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.66282,
+        "lng": -117.42752,
+        "yard": "sheriff",
+        "label": "Sheriff Motor Pool"
+      }
     },
     {
       "id": "PATROL-30",
@@ -428,7 +502,13 @@
           "intervalDays": 90,
           "lastDate": "2026-10-04"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6505,
+        "lng": -117.378,
+        "yard": null,
+        "label": "Field · South Hill"
+      }
     },
     {
       "id": "PATROL-33",
@@ -467,7 +547,13 @@
           "intervalDays": 90,
           "lastDate": "2026-11-01"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.66198,
+        "lng": -117.42693,
+        "yard": "sheriff",
+        "label": "Sheriff Motor Pool"
+      }
     },
     {
       "id": "PLOW-03",
@@ -505,7 +591,13 @@
           "lastDate": "2026-10-01"
         }
       ],
-      "body": "Front plow + wing, dump body"
+      "body": "Front plow + wing, dump body",
+      "location": {
+        "lat": 47.6745,
+        "lng": -117.35547,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "PLOW-07",
@@ -547,6 +639,12 @@
       "oos": {
         "since": "2026-12-17",
         "reason": "No hydraulic pressure, plow and wing will not lift"
+      },
+      "location": {
+        "lat": 47.67482,
+        "lng": -117.35652,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
       }
     },
     {
@@ -585,7 +683,13 @@
           "lastDate": "2026-09-09"
         }
       ],
-      "body": "Front plow + wing, dump body"
+      "body": "Front plow + wing, dump body",
+      "location": {
+        "lat": 47.688,
+        "lng": -117.335,
+        "yard": null,
+        "label": "Field · storm route 2"
+      }
     },
     {
       "id": "PLOW-14",
@@ -630,7 +734,13 @@
           "lastDate": "2026-10-20"
         }
       ],
-      "body": "Front plow + wing, dump body"
+      "body": "Front plow + wing, dump body",
+      "location": {
+        "lat": 47.67398,
+        "lng": -117.35593,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "REF-03",
@@ -668,7 +778,13 @@
           "lastDate": "2026-10-15"
         }
       ],
-      "body": "Heil rear loader body"
+      "body": "Heil rear loader body",
+      "location": {
+        "lat": 47.67494,
+        "lng": -117.35549,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "REF-05",
@@ -714,7 +830,13 @@
           "lastDate": "2026-11-12"
         }
       ],
-      "body": "McNeilus automated side loader body"
+      "body": "McNeilus automated side loader body",
+      "location": {
+        "lat": 47.701,
+        "lng": -117.372,
+        "yard": null,
+        "label": "Field · route 4"
+      }
     },
     {
       "id": "PU-102",
@@ -744,7 +866,13 @@
           "intervalDays": 180,
           "lastDate": "2026-08-20"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6672,
+        "lng": -117.38998,
+        "yard": "central",
+        "label": "Central Garage"
+      }
     },
     {
       "id": "PU-108",
@@ -783,7 +911,13 @@
           "intervalDays": 180,
           "lastDate": "2026-07-01"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6744,
+        "lng": -117.35687,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "PU-115",
@@ -821,7 +955,13 @@
           "intervalDays": 365,
           "lastDate": "2026-05-12"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.66752,
+        "lng": -117.39102,
+        "yard": "central",
+        "label": "Central Garage"
+      }
     },
     {
       "id": "VAN-04",
@@ -851,7 +991,13 @@
           "intervalDays": 180,
           "lastDate": "2026-07-14"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.6904,
+        "lng": -117.41137,
+        "yard": "transit",
+        "label": "Transit Yard"
+      }
     },
     {
       "id": "VAN-09",
@@ -889,7 +1035,13 @@
           "intervalDays": 365,
           "lastDate": "2026-06-02"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.69017,
+        "lng": -117.40972,
+        "yard": "transit",
+        "label": "Transit Yard"
+      }
     },
     {
       "id": "LDR-02",
@@ -919,7 +1071,13 @@
           "intervalDays": 180,
           "lastDate": "2026-08-01"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.67417,
+        "lng": -117.35522,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "SWP-01",
@@ -949,7 +1107,13 @@
           "intervalDays": 180,
           "lastDate": "2026-09-18"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.67512,
+        "lng": -117.35625,
+        "yard": "publicworks",
+        "label": "Public Works Yard"
+      }
     },
     {
       "id": "AMB-06",
@@ -988,7 +1152,13 @@
           "intervalDays": 90,
           "lastDate": "2026-11-05"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.66668,
+        "lng": -117.39043,
+        "yard": "central",
+        "label": "Central Garage"
+      }
     },
     {
       "id": "AMB-08",
@@ -1027,7 +1197,13 @@
           "intervalDays": 90,
           "lastDate": "2026-10-10"
         }
-      ]
+      ],
+      "location": {
+        "lat": 47.656,
+        "lng": -117.416,
+        "yard": null,
+        "label": "Field · Station 3"
+      }
     }
   ],
   "parts": [

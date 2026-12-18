@@ -108,6 +108,15 @@ describe('runs', () => {
     const st = await (await app.request('/api/state', { headers: { cookie } })).json()
     expect(st.spend.spentTodayUsd).toBeGreaterThan(0)
   })
+  it('tour runs replay even with an invite, and spend nothing', async () => {
+    const sid = await session()
+    const cookie = `${sid}; tq_inv=${KEY}`
+    const ev = sseEvents(await (await post('/api/runs', { prompt: 'Bus 14 grinding brakes', tour: true }, cookie)).text())
+    expect(ev[0]).toMatchObject({ type: 'run_started', mode: 'replay' })
+    expect(ev.at(-1)).toMatchObject({ type: 'done', costUsd: 0 })
+    const st = await (await app.request('/api/state', { headers: { cookie } })).json()
+    expect(st.spend.spentTodayUsd).toBe(0)
+  })
   it('daily cap reached: invited visitor falls back to replay with a banner', async () => {
     process.env.TORQUE_DAILY_CAP_USD = '0.01'
     const sid = await session()

@@ -1,0 +1,112 @@
+<script setup lang="ts">
+// Asset dots on a dark vector map. If MapLibre or the tiles fail, it emits
+// `failed` and the parent shows the asset table instead (no error text).
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Map as MlMap, Marker } from 'maplibre-gl'
+import { fleetStatus, type Asset } from '../lib/fleet'
+import { focusAsset } from '../lib/api'
+
+const props = defineProps<{ assets: Asset[]; selected?: string | null; mini?: boolean }>()
+const emit = defineEmits<{ select: [id: string]; failed: []; ready: [] }>()
+const el = ref<HTMLDivElement | null>(null)
+let map: MlMap | null = null
+const markers = new Map<string, { m: Marker; dot: HTMLElement }>()
+let dead = false
+
+function fail() {
+  if (dead) return
+  dead = true
+  map?.remove()
+  map = null
+  emit('failed')
+}
+
+onMounted(async () => {
+  const timer = setTimeout(fail, 10000)
+  try {
+    const { default: ml, STYLE_URL } = await import('../lib/maplib')
+    if (dead || !el.value) return
+    const pts = props.assets.filter((a) => a.location)
+    const bounds = new ml.LngLatBounds()
+    for (const a of pts) bounds.extend([a.location!.lng, a.location!.lat])
+    map = new ml.Map({
+      container: el.value, style: STYLE_URL, bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 },
+      interactive: !props.mini, attributionControl: props.mini ? false : { compact: true }, dragRotate: false, pitchWithRotate: false,
+    })
+    map.touchZoomRotate?.disableRotation()
+    map.on('error', (e) => { if (!map?.loaded() && (e as { error?: { status?: number } }).error) fail() })
+    // The dark style names a sprite it doesn't ship; give it a blank so the console stays quiet.
+    map.on('styleimagemissing', (e: { id: string }) => { if (!map?.hasImage(e.id)) map?.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }) })
+    map.once('load', () => {
+      clearTimeout(timer)
+      emit('ready')
+    })
+    for (const a of pts) {
+      const dot = document.createElement('button')
+      dot.type = 'button'
+      dot.className = `mdot ${fleetStatus(a)}`
+      dot.setAttribute('aria-label', a.id)
+      dot.title = a.id
+      if (props.mini) dot.tabIndex = -1
+      dot.addEventListener('click', (ev) => { ev.stopPropagation(); emit('select', a.id) })
+      const m = new ml.Marker({ element: dot }).setLngLat([a.location!.lng, a.location!.lat]).addTo(map)
+      markers.set(a.id, { m, dot })
+    }
+    sync()
+  } catch {
+    clearTimeout(timer)
+    fail()
+  }
+})
+onBeforeUnmount(() => {
+  dead = true
+  map?.remove()
+})
+
+function sync() {
+  for (const [id, { dot }] of markers) dot.classList.toggle('sel', id === props.selected)
+}
+watch(() => props.selected, (id) => {
+  sync()
+  const a = id && props.assets.find((x) => x.id === id)
+  if (map && a && a.location && !props.mini) map.easeTo({ center: [a.location.lng, a.location.lat], duration: 400 })
+})
+watch(() => props.assets.map((a) => fleetStatus(a)).join(), () => {
+  for (const a of props.assets) {
+    const d = markers.get(a.id)?.dot
+    if (d) d.className = `mdot ${fleetStatus(a)}${a.id === props.selected ? ' sel' : ''}`
+  }
+})
+// Pulse the asset the agent is reading.
+watch(focusAsset, (f) => {
+  const d = f && markers.get(f.id)?.dot
+  if (!d) return
+  d.classList.remove('pulse')
+  void d.offsetWidth
+  d.classList.add('pulse')
+  setTimeout(() => d.classList.remove('pulse'), 1800)
+})
+</script>
+
+<template>
+  <div ref="el" class="fmap" :class="{ mini }" />
+</template>
+
+<style>
+.fmap { width: 100%; height: 100%; background: #111214; }
+.fmap .maplibregl-ctrl-attrib { background: rgba(14, 15, 17, .8); font-size: 10px; }
+.fmap .maplibregl-ctrl-attrib a { color: var(--text-3); }
+.mdot {
+  width: 10px; height: 10px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1.5px solid #0e0f11; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15);
+}
+.fmap.mini .mdot { width: 7px; height: 7px; border-width: 1px; cursor: default; pointer-events: none; }
+.mdot.ok { background: var(--ok); } .mdot.pm { background: var(--warn); } .mdot.insp { background: var(--orange); } .mdot.oos { background: var(--bad); }
+.mdot.sel { box-shadow: 0 0 0 2px #fff; z-index: 2; }
+.mdot.pulse { animation: mpulse 1.6s ease-out 1; z-index: 3; }
+@keyframes mpulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .9); }
+  100% { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .mdot.pulse { animation: none; box-shadow: 0 0 0 3px #fff; } }
+</style>

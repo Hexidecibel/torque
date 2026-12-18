@@ -118,10 +118,11 @@ export function noteIpRun(ip: string, now = Date.now()) {
   ipRuns.get(ip)!.push(now)
 }
 
-export type ReplayReason = 'no_invite' | 'daily_cap' | 'key_cap' | 'ip_limit' | 'no_api_key'
+export type ReplayReason = 'no_invite' | 'daily_cap' | 'key_cap' | 'ip_limit' | 'no_api_key' | 'tour'
 
 export const REPLAY_COPY: Record<ReplayReason, string> = {
   no_invite: "Live mode is invite-only. You're watching recorded runs.",
+  tour: 'Guided tour: a recorded run.',
   daily_cap: "Today's live budget is used up. You're watching recorded runs until tomorrow.",
   key_cap: "This invite's live budget is used up. You're watching recorded runs.",
   ip_limit: "You've hit the hourly live-run limit. You're watching recorded runs for now.",

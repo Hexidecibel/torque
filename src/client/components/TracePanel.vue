@@ -1,236 +1,130 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { run } from '../lib/api'
-import { apiCost, secs, tokens, toReadable, humanize } from '../lib/format'
+import { apiCost, secs, tokens, toReadable } from '../lib/format'
 import Icon from './Icon.vue'
+import Help from './Help.vue'
 
 const open = ref<Record<string, boolean>>({})
 const toggle = (k: string) => (open.value[k] = !open.value[k])
 
-const TOOL_LABEL: Record<string, string> = {
-  get_asset: 'Look up asset',
-  get_wo_history: 'Work order history',
-  get_pm_status: 'Preventive maintenance status',
-  get_inspection_status: 'Inspection status',
-  search_parts: 'Search parts catalog',
-  get_labor_guide: 'Flat-rate labor guide',
-}
-
 function argLine(input: unknown): string {
   if (!input || typeof input !== 'object') return ''
-  return Object.values(input as Record<string, unknown>).filter((v) => v !== undefined && v !== '').map(String).join(' · ')
+  return Object.values(input as Record<string, unknown>).filter((v) => v !== undefined && v !== '').map(String).join(' ')
 }
 
 function resultLine(name: string, out: unknown, isError?: boolean): string {
-  if (isError) return (out as { error?: string })?.error ?? 'The tool reported an error.'
+  if (isError) return (out as { error?: string })?.error ?? 'error'
   const o = (out ?? {}) as Record<string, unknown>
+  const n = (k: string) => (Array.isArray(o[k]) ? (o[k] as unknown[]).length : 0)
   switch (name) {
-    case 'get_asset':
-    {
+    case 'get_asset': {
       const oos = o.outOfService as { daysDown?: number } | null
-      const meter = o.odometer ? ` · ${Number(o.odometer).toLocaleString()} mi` : o.engineHours ? ` · ${Number(o.engineHours).toLocaleString()} hrs` : ''
-      return [o.year, o.make, o.model].filter(Boolean).join(' ') + meter + (oos ? ` · out of service ${oos.daysDown ?? 0}d` : '')
+      const meter = o.odometer ? `${Number(o.odometer).toLocaleString()} mi` : o.engineHours ? `${Number(o.engineHours).toLocaleString()} h` : ''
+      return [[o.year, o.make, o.model].filter(Boolean).join(' '), meter, oos ? `OOS ${oos.daysDown ?? 0}d` : ''].filter(Boolean).join(' · ')
     }
-    case 'get_wo_history': {
-      const n = Array.isArray(o.workOrders) ? o.workOrders.length : 0
-      return `${n} work order${n === 1 ? '' : 's'}`
-    }
+    case 'get_wo_history': return `${n('workOrders')} WOs`
     case 'get_inspection_status':
     case 'get_pm_status': {
       const items = (Array.isArray(o.inspections) ? o.inspections : Array.isArray(o.pm) ? o.pm : []) as { state?: string }[]
       const over = items.filter((i) => i.state === 'overdue').length
       const soon = items.filter((i) => i.state === 'due_soon').length
-      return over ? `${over} overdue${soon ? `, ${soon} due soon` : ''}` : soon ? `${soon} due soon` : `${items.length} checked, none overdue`
+      return [over && `${over} overdue`, soon && `${soon} due soon`].filter(Boolean).join(' · ') || `${items.length} ok`
     }
-    case 'get_labor_guide': {
-      const n = Array.isArray(o.tasks) ? o.tasks.length : 0
-      return `${n} flat-rate task${n === 1 ? '' : 's'}`
-    }
-    case 'search_parts': {
-      const n = Array.isArray(o.parts) ? o.parts.length : 0
-      return `${n} part${n === 1 ? '' : 's'} found`
-    }
+    case 'get_labor_guide': return `${n('tasks')} tasks`
+    case 'search_parts': return `${n('parts')} parts`
   }
-  return 'Done'
+  return 'ok'
+}
+const tone = (name: string, out: unknown) => {
+  const o = (out ?? {}) as Record<string, unknown>
+  const items = (Array.isArray(o.inspections) ? o.inspections : Array.isArray(o.pm) ? o.pm : []) as { state?: string }[]
+  if (name === 'get_inspection_status' && items.some((i) => i.state === 'overdue')) return 'orange-t'
+  if (name === 'get_asset' && o.outOfService) return 'bad-t'
+  return ''
 }
 
 const running = computed(() => run.status === 'running')
-const cachedShare = computed(() => {
+const cached = computed(() => {
   const total = run.tok.input + run.tok.cacheRead + run.tok.cacheWrite
   return total ? Math.round((run.tok.cacheRead / total) * 100) : 0
 })
 </script>
 
 <template>
-  <section class="card trace" aria-labelledby="trace-title">
-    <div class="card-head">
-      <div id="trace-title" class="card-title">
-        <span class="live-dot" :class="{ on: running }" aria-hidden="true" />
-        Agent trace
-        <span v-if="run.mode === 'replay'" class="badge"><Icon name="replay" :size="12" /> Recorded run</span>
-        <span v-else-if="run.mode === 'live'" class="badge badge-accent"><Icon name="bolt" :size="12" /> Live</span>
-      </div>
-      <div class="meter tnum" aria-live="off">
-        <span v-if="run.mode === 'replay'" title="Replays do not call the model">$0.00 · replay</span>
-        <template v-else>
-          <span title="API cost of this run">{{ apiCost(run.cost) }}</span>
-          <span class="sep">·</span>
-          <span :title="`${run.tok.input} input, ${run.tok.cacheRead} cached, ${run.tok.output} output tokens`">{{ tokens(run.tok.input + run.tok.cacheRead + run.tok.cacheWrite + run.tok.output) }} tok</span>
-          <span v-if="cachedShare" class="sep">·</span>
-          <span v-if="cachedShare" title="Share of input served from the prompt cache">{{ cachedShare }}% cached</span>
-        </template>
-      </div>
+  <div class="panel trace" data-tour="trace">
+    <div class="panel-h">
+      Trace
+      <span v-if="running" class="chip pending">Running</span>
+      <span v-else-if="run.outcome === 'plan'" class="chip ok">Done</span>
+      <span v-else-if="run.status !== 'idle'" class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid' : 'Failed' }}</span>
+      <span class="sp" />
+      <span v-if="run.mode === 'replay'" class="dim tag" title="Recorded run">replay</span>
     </div>
-
-    <ol class="steps">
-      <li class="step rise">
-        <span class="rail"><span class="node user"><Icon name="user" :size="12" /></span></span>
-        <div class="body">
-          <div class="label">Request</div>
-          <p class="prompt">{{ run.prompt }}</p>
-        </div>
-      </li>
-
-      <li v-for="s in run.steps" :key="s.key" class="step rise">
-        <template v-if="s.kind === 'text'">
-          <span class="rail"><span class="node"><Icon name="sparkle" :size="12" /></span></span>
-          <div class="body"><p class="say">{{ s.text }}</p></div>
-        </template>
-
-        <template v-else-if="s.kind === 'tool'">
-          <span class="rail"><span class="node" :class="{ busy: !s.done, err: s.isError }">
-            <span v-if="!s.done" class="spinner" />
-            <Icon v-else :name="s.isError ? 'x' : 'check'" :size="12" />
-          </span></span>
-          <div class="body">
-            <button
-              class="tool" type="button" :aria-expanded="!!open[s.key]" :disabled="!s.done"
-              @click="toggle(s.key)"
-            >
-              <span class="tname">{{ TOOL_LABEL[s.name] ?? humanize(s.name) }}</span>
-              <span class="targs mono">{{ argLine(s.input) }}</span>
-              <span v-if="s.done" class="tres" :class="{ bad: s.isError }">{{ resultLine(s.name, s.output, s.isError) }}</span>
-              <span v-else class="tres muted">reading…</span>
-              <span v-if="s.done" class="tms tnum muted">{{ secs(s.ms ?? 0) }}</span>
-              <Icon v-if="s.done" name="chevronDown" :size="14" class="chev" :class="{ open: open[s.key] }" />
-            </button>
-            <div v-if="open[s.key]" class="data rise">
-              <div class="data-head eyebrow">Read-only tool · {{ s.name }}</div>
-              <pre class="mono">{{ toReadable(s.output).trim() }}</pre>
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="s.kind === 'plan'">
-          <span class="rail"><span class="node ok"><Icon name="doc" :size="12" /></span></span>
-          <div class="body">
-            <div class="label">Plan submitted and validated</div>
-            <p class="say muted">
-              Schema check passed.
-              <template v-if="s.blocks">{{ s.blocks }} blocking issue{{ s.blocks > 1 ? 's' : '' }} found by the guardrails.</template>
-              <template v-else-if="s.flags">{{ s.flags }} thing{{ s.flags > 1 ? 's' : '' }} for you to check.</template>
-              <template v-else>Guardrails found nothing to fix.</template>
-              Nothing has changed yet.
-            </p>
-          </div>
-        </template>
-
-        <template v-else-if="s.kind === 'invalid'">
-          <span class="rail"><span class="node err"><Icon name="alert" :size="12" /></span></span>
-          <div class="body">
-            <div class="callout bad">
-              <div class="ct">The model's plan failed validation</div>
-              <p>I show this instead of retrying quietly. Nothing was saved, and there is nothing to apply.</p>
-              <ul><li v-for="(i, n) in s.issues" :key="n" class="mono">{{ i }}</li></ul>
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="s.kind === 'error'">
-          <span class="rail"><span class="node err"><Icon name="alert" :size="12" /></span></span>
-          <div class="body">
-            <div class="callout bad"><div class="ct">{{ s.message }}</div></div>
-          </div>
-        </template>
-      </li>
-
-      <li v-if="running" class="step thinking" aria-live="polite">
-        <span class="rail"><span class="node busy"><span class="spinner" /></span></span>
-        <div class="body">
-          <span class="skel sk1" />
-          <span class="skel sk2" />
-          <span class="sr-only">The agent is working</span>
-        </div>
-      </li>
+    <ol class="log" aria-live="polite">
+      <li v-if="!run.steps.length" class="ln dim"><span class="spin" />starting</li>
+      <template v-for="s in run.steps" :key="s.key">
+        <li v-if="s.kind === 'tool'" class="ln" :class="{ err: s.isError }">
+          <button class="lb" type="button" :aria-expanded="!!open[s.key]" @click="toggle(s.key)">
+            <span v-if="!s.done" class="spin" /><Icon v-else :name="open[s.key] ? 'chevronDown' : 'chevron'" :size="11" class="dim" />
+            <span class="fn">{{ s.name }}</span>
+            <span class="arg">{{ argLine(s.input) }}</span>
+            <span v-if="s.done" class="res" :class="s.isError ? 'bad-t' : tone(s.name, s.output)">{{ resultLine(s.name, s.output, s.isError) }}</span>
+            <span v-if="s.done" class="ms">{{ s.ms ?? 0 }}ms</span>
+          </button>
+          <pre v-if="open[s.key] && s.done" class="data">{{ toReadable(s.output).trim() }}</pre>
+        </li>
+        <li v-else-if="s.kind === 'text'" class="ln say">
+          <p :class="{ clamp: !open[s.key] }">{{ s.text }}</p>
+          <button v-if="s.text.length > 140" class="more" type="button" @click="toggle(s.key)">{{ open[s.key] ? 'less' : 'details' }}</button>
+        </li>
+        <li v-else-if="s.kind === 'plan'" class="ln">
+          <span class="lb static"><Icon name="check" :size="11" class="ok-t" /><span class="fn">submit_plan</span><span class="res ok-t">valid</span>
+            <span v-if="s.blocks" class="res bad-t">{{ s.blocks }} block</span><span v-else-if="s.flags" class="res warn-t">{{ s.flags }} flag{{ s.flags > 1 ? 's' : '' }}</span></span>
+        </li>
+        <li v-else-if="s.kind === 'invalid'" class="ln err">
+          <span class="lb static"><Icon name="x" :size="11" class="bad-t" /><span class="fn">submit_plan</span><span class="res bad-t">schema: {{ s.issues.length }} issue{{ s.issues.length > 1 ? 's' : '' }}</span>
+            <Help label="Why no retry?">An invalid plan fails in plain sight. A silent retry that happens to pass would hide the drift the evals are there to catch.</Help></span>
+          <ul class="issues mono"><li v-for="(x, i) in s.issues" :key="i">{{ x }}</li></ul>
+        </li>
+        <li v-else-if="s.kind === 'error'" class="ln err"><span class="lb static"><Icon name="alert" :size="11" class="bad-t" /><span class="res bad-t">{{ s.message }}</span></span></li>
+      </template>
     </ol>
-
-    <div v-if="run.status !== 'running' && run.outcome" class="foot tnum rise">
-      <span v-if="run.outcome === 'plan'"><Icon name="check" :size="13" /> Finished</span>
-      <span v-else-if="run.outcome === 'no_plan'"><Icon name="info" :size="13" /> No plan: the agent answered without proposing changes</span>
-      <span v-else-if="run.outcome === 'plan_invalid'"><Icon name="alert" :size="13" /> Stopped: invalid plan</span>
-      <span v-else-if="run.outcome === 'refusal'"><Icon name="alert" :size="13" /> Declined</span>
-      <span v-else><Icon name="alert" :size="13" /> Stopped</span>
-      <span class="muted">{{ secs(run.ms) }} · {{ run.turns }} turn{{ run.turns === 1 ? '' : 's' }}<template v-if="run.mode !== 'replay'"> · {{ apiCost(run.cost) }}</template></span>
+    <div v-if="!running && run.status !== 'idle'" class="meta mono">
+      <span :title="run.mode === 'replay' ? 'Replays cost nothing' : 'API cost of this run'">{{ run.mode === 'replay' ? '$0.00' : apiCost(run.cost) }}</span>
+      <span v-if="run.tok.input + run.tok.cacheRead" title="Tokens in / out">{{ tokens(run.tok.input + run.tok.cacheRead + run.tok.cacheWrite) }}/{{ tokens(run.tok.output) }} tok</span>
+      <span v-if="cached" title="Share of input read from the prompt cache">{{ cached }}% cached</span>
+      <span title="Wall time">{{ secs(run.ms) }}</span>
+      <span title="Model turns">{{ run.turns }} turns</span>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.trace { overflow: hidden; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
-.live-dot.on { background: var(--accent); animation: pulse-ring 1.6s infinite; }
-.meter { display: flex; gap: 6px; font-size: 12px; color: var(--muted); }
-.meter .sep { opacity: 0.6; }
-.steps { list-style: none; margin: 0; padding: 14px 16px 6px; }
-.step { display: grid; grid-template-columns: 26px 1fr; gap: 12px; position: relative; padding-bottom: 14px; }
-.step::before {
-  content: ''; position: absolute; left: 12.5px; top: 26px; bottom: 0; width: 1px; background: var(--border);
+.trace .panel-h .sp { flex: 1; }
+.tag { font: 11px var(--mono); }
+.log { list-style: none; margin: 0; padding: 4px 0; font-family: var(--mono); font-size: 12px; max-height: 360px; overflow: auto; }
+.ln { padding: 0 8px; }
+.lb {
+  display: flex; align-items: center; gap: 7px; width: 100%; min-height: 24px; padding: 2px 4px; border: 0; background: none;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer; border-radius: 3px; flex-wrap: wrap;
 }
-.step:last-child::before { display: none; }
-.rail { display: flex; justify-content: center; }
-.node {
-  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
-  background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-2);
-}
-.node.user { color: var(--text); }
-.node.busy { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
-.node.ok { color: var(--accent-strong); border-color: var(--accent-line); background: var(--accent-soft); }
-.node.err { color: var(--bad); border-color: rgba(248, 113, 113, 0.4); background: var(--bad-soft); }
-.node .spinner { width: 12px; height: 12px; }
-.body { min-width: 0; padding-top: 3px; }
-.label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
-.prompt { color: var(--text); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
-.say { color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.tool {
-  width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  text-align: left; padding: 6px 10px; margin: -4px 0 0 -10px; width: calc(100% + 10px);
-  background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast);
-}
-.tool:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border); }
-.tool:disabled { cursor: default; }
-.tname { font-weight: 600; color: var(--text); }
-.targs { color: var(--accent-strong); font-size: 12px; }
-.tres { color: var(--text-2); font-size: 13px; }
-.tres.bad { color: #fca5a5; }
-.tms { margin-left: auto; font-size: 12px; }
-.chev { color: var(--muted); transition: transform var(--t-fast); }
-.chev.open { transform: rotate(180deg); }
-.data { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); overflow: hidden; }
-.data-head { padding: 8px 12px; border-bottom: 1px solid var(--border); }
-.data pre { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; color: var(--text-2); font-size: 12px; line-height: 1.55; }
-
-.callout { border-radius: 9px; padding: 12px 14px; border: 1px solid; }
-.callout.bad { background: var(--bad-soft); border-color: rgba(248, 113, 113, 0.35); }
-.callout .ct { font-weight: 600; color: #fecaca; }
-.callout p { color: var(--text-2); margin-top: 4px; }
-.callout ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-2); font-size: 12px; }
-
-.thinking .body { display: flex; flex-direction: column; padding-top: 6px; }
-.foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-2);
-}
-.foot > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.lb:hover { background: var(--hover); }
+.lb.static { cursor: default; }
+.lb.static:hover { background: none; }
+.fn { color: var(--accent); }
+.arg { color: var(--text); }
+.res { color: var(--text-2); }
+.res::before { content: '→ '; color: var(--text-3); }
+.ms { margin-left: auto; color: var(--text-3); }
+.data { margin: 2px 0 6px 22px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; font-size: 11px; color: var(--text-2); white-space: pre-wrap; max-height: 220px; overflow: auto; }
+.say { font-family: var(--sans); font-size: 12px; color: var(--text-2); padding: 4px 12px; }
+.say p { margin: 0; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.more { background: none; border: 0; padding: 0; color: var(--text-3); font-size: 11px; cursor: pointer; text-decoration: underline; }
+.issues { margin: 2px 0 6px 26px; padding: 0; list-style: none; color: var(--bad); font-size: 11px; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 12px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 11px; }
+.spin { width: 10px; height: 10px; border: 1.5px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; display: inline-block; }
+.ln.dim { display: flex; align-items: center; gap: 7px; padding: 4px 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>

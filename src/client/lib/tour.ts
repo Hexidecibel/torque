@@ -1,0 +1,187 @@
+// Guided tour: drives the real app through the recorded Bus 14 run.
+// Runs are forced to replay (tour: true), so the tour never needs an invite or spends.
+import { reactive } from 'vue'
+import { state, run, composer, startRun, clearRun, setRole, resetSandbox, applyCurrentPlan } from './api'
+import { go, currentPath } from './router'
+
+export const TOUR_KEY = 'torque.tour.v1'
+
+export interface TourStep {
+  tag: string
+  text: string
+  target: string[]
+  route: string
+  /** Runs once, on the first forward visit. */
+  enter?: () => Promise<void>
+  noBack?: boolean
+}
+
+export const tour = reactive({ active: false, i: 0, busy: false, mutated: false, entered: [] as boolean[] })
+
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+let hurry = false
+
+/** Resolves once the selector renders, or after the timeout. */
+export async function waitFor(sel: string, ms = 8000): Promise<Element | null> {
+  const end = Date.now() + ms
+  for (;;) {
+    const el = document.querySelector(sel)
+    if (el) return el
+    if (Date.now() > end || !tour.active) return null
+    await wait(50)
+  }
+}
+async function until(fn: () => boolean, ms = 15000) {
+  const end = Date.now() + ms
+  while (!fn() && Date.now() < end && tour.active) await wait(50)
+}
+const preset = (id: string) => state.value?.presets.find((p) => p.id === id)?.prompt ?? ''
+
+async function typeInto(text: string) {
+  composer.value = ''
+  if (reduced()) {
+    composer.value = text
+    return
+  }
+  for (let n = 1; n <= text.length; n += 2) {
+    if (hurry || !tour.active) break
+    composer.value = text.slice(0, n)
+    await wait(16)
+  }
+  composer.value = text
+}
+
+export const STEPS: TourStep[] = [
+  {
+    tag: 'Request', route: '/', target: ['[data-tour=composer]'],
+    text: 'A tech reports a problem in plain words.',
+    async enter() {
+      clearRun()
+      if (state.value?.role !== 'fleet_manager') await setRole('fleet_manager', true)
+      await typeInto(preset('bus14-brakes'))
+    },
+  },
+  {
+    tag: 'Trace', route: '/', target: ['[data-tour=trace]'],
+    text: 'It reads the records. Read-only, nothing changes.',
+    async enter() {
+      tour.mutated = true
+      void startRun(composer.value.trim() || preset('bus14-brakes'), { tour: true })
+      await waitFor('[data-tour=trace]')
+      // Let a few reads land so the trace has something to show.
+      await until(() => run.status !== 'running' || run.steps.filter((x) => x.kind === 'tool').length >= 3, 4000)
+    },
+  },
+  {
+    tag: 'Guardrails', route: '/', target: ['[data-tour=flags]'],
+    text: 'Code checks the facts. Overdue inspection caught.',
+    async enter() {
+      await until(() => run.status !== 'running')
+      await waitFor('[data-tour=flags]')
+    },
+  },
+  {
+    tag: 'Plan', route: '/', target: ['[data-tour=plan]'],
+    text: 'A proposed plan. Nothing is written yet.',
+  },
+  {
+    tag: 'Re-check', route: '/', target: ['[data-tour=apply]', '[data-tour=refused]'],
+    text: 'Technician clicks Apply. Blocked: permissions are checked again.',
+    async enter() {
+      await setRole('technician', true)
+      await applyCurrentPlan()
+      await waitFor('[data-tour=refused]', 3000)
+    },
+  },
+  {
+    tag: 'Apply', route: '/', target: ['[data-tour=apply]'],
+    text: 'Fleet manager applies. Written and audited.',
+    async enter() {
+      await setRole('fleet_manager', true)
+      await applyCurrentPlan()
+    },
+  },
+  {
+    tag: 'Review', route: '/review', target: ['[data-tour=review]'],
+    text: 'POs over $5,000 wait here for a human.',
+  },
+  {
+    tag: 'Your turn', route: '/', target: ['[data-tour=composer]'], noBack: true,
+    text: 'Your turn. Plow 07 needs a $6,240 pump. Run it.',
+    async enter() {
+      await resetSandbox(true)
+      clearRun()
+      tour.mutated = false
+      composer.value = preset('plow07-pump')
+    },
+  },
+]
+
+export function shouldAutoStart() {
+  try {
+    return !localStorage.getItem(TOUR_KEY)
+  } catch {
+    return false
+  }
+}
+function markSeen() {
+  try {
+    localStorage.setItem(TOUR_KEY, '1')
+  } catch {
+    /* private mode */
+  }
+}
+
+async function show(i: number) {
+  const s = STEPS[i]
+  tour.busy = true
+  hurry = false
+  tour.i = i
+  if (currentPath.value !== s.route) go(s.route)
+  if (s.enter && !tour.entered[i]) {
+    tour.entered[i] = true
+    await s.enter()
+  }
+  await waitFor(s.target[0], 4000)
+  tour.busy = false
+}
+
+export async function startTour() {
+  if (tour.active) return
+  markSeen()
+  Object.assign(tour, { active: true, i: 0, busy: false, mutated: false, entered: [] })
+  await show(0)
+}
+
+export async function next() {
+  if (!tour.active) return
+  if (tour.busy) {
+    hurry = true
+    return
+  }
+  if (tour.i >= STEPS.length - 1) return end(true)
+  await show(tour.i + 1)
+}
+
+export async function back() {
+  if (!tour.active || tour.busy || tour.i === 0 || STEPS[tour.i].noBack) return
+  await show(tour.i - 1)
+}
+
+/** finished: reached the last step. Otherwise skipped: undo whatever the tour wrote. */
+export async function end(finished = false) {
+  if (!tour.active) return
+  tour.active = false
+  hurry = true
+  markSeen()
+  if (finished) {
+    requestAnimationFrame(() => (document.querySelector('[data-tour=run]') as HTMLElement | null)?.focus())
+    return
+  }
+  if (tour.mutated) {
+    clearRun()
+    composer.value = ''
+    await resetSandbox(true)
+  }
+}

@@ -83,11 +83,16 @@ type Size = { name: string; width: number; height: number; mobile: boolean }
 const DESK: Size = { name: 'desktop', width: 1440, height: 900, mobile: false }
 const PHONE: Size = { name: 'phone', width: 390, height: 844, mobile: true }
 
-async function ctx(browser: Browser, size: Size, invite?: string) {
+async function ctx(browser: Browser, size: Size, invite?: string, opts: { tour?: boolean; quiet?: boolean; blockTiles?: boolean } = {}) {
   const c = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, hasTouch: size.mobile, reducedMotion: 'reduce' })
+  // The tour auto-starts on a first visit; every context but the tour one has "seen" it.
+  if (!opts.tour) await c.addInitScript(() => localStorage.setItem('torque.tour.v1', '1'))
+  if (opts.blockTiles) await c.route('https://tiles.openfreemap.org/**', (r) => r.abort())
   const page = await c.newPage()
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`[${size.name}] ${m.text()}`) })
-  page.on('pageerror', (e) => consoleProblems.push(`[${size.name}] pageerror ${e.message}`))
+  if (!opts.quiet) {
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`[${size.name}] ${m.text()}`) })
+    page.on('pageerror', (e) => consoleProblems.push(`[${size.name}] pageerror ${e.message}`))
+  }
   if (invite) await page.goto(`${BASE}/?k=${invite}`)
   else await page.goto(BASE)
   await page.waitForSelector('textarea')
@@ -105,7 +110,7 @@ const shot = async (page: Page, name: string, size: Size, full = false) => {
 
 async function runPreset(page: Page, id: string) {
   await page.locator('textarea').fill(prompt(id))
-  await page.getByRole('button', { name: 'Run agent' }).click()
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
 }
 async function waitDone(page: Page) {
   await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Stop'), null, { timeout: 90_000 })
@@ -139,7 +144,7 @@ async function phaseNormal(browser: Browser, invite: string) {
     await page.waitForTimeout(900)
     await shot(page, '05-applied', size, true)
     // Plow pump: PO over threshold -> review queue.
-    await page.getByRole('button', { name: /New request/ }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
     await page.locator('button.apply').click()
@@ -150,16 +155,23 @@ async function phaseNormal(browser: Browser, invite: string) {
     await shot(page, '07-work-orders', size, true)
     await go(page, '/parts')
     await shot(page, '08-parts', size, true)
+    await go(page, '/map')
+    await page.waitForSelector('.mdot', { timeout: 20_000 })
+    await page.waitForTimeout(2500)
+    await shot(page, '17-map', size)
+    await page.locator('.mdot[aria-label="PLOW-07"]').dispatchEvent('click')
+    await page.waitForTimeout(600)
+    await shot(page, '18-map-panel', size)
     await go(page, '/evals')
     await shot(page, '09-evals', size, true)
     await go(page, '/about')
     await shot(page, '10-about', size, true)
     await go(page, '/')
-    await page.getByRole('button', { name: /New request/ }).click().catch(() => {})
+    await page.getByRole('button', { name: 'New', exact: true }).click().catch(() => {})
     await runPreset(page, 'patrol09-trans')
     await waitDone(page)
     await shot(page, '11-invalid-plan', size, true)
-    await page.getByRole('button', { name: /New request/ }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
     await runPreset(page, 'ref03-packer')
     await waitDone(page)
     await shot(page, '12-run-error', size)
@@ -189,6 +201,41 @@ async function phaseNormal(browser: Browser, invite: string) {
   }
 }
 
+async function phaseMapFallback(browser: Browser) {
+  for (const size of [DESK, PHONE]) {
+    // Tiles blocked: the map gives up quietly and shows the asset table.
+    const { c, page } = await ctx(browser, size, undefined, { quiet: true, blockTiles: true })
+    await go(page, '/map')
+    await page.waitForSelector('.fallback', { timeout: 20_000 })
+    await shot(page, '19-map-fallback', size)
+    await c.close()
+  }
+}
+
+async function phaseTour(browser: Browser) {
+  for (const size of [DESK, PHONE]) {
+    // First visit: the tour starts on its own and drives the recorded Bus 14 run.
+    const { c, page } = await ctx(browser, size, undefined, { tour: true })
+    await page.waitForSelector('.tour .callout')
+    const t0 = Date.now()
+    for (let i = 1; ; i++) {
+      await page.waitForFunction(() => !document.querySelector('.tour .busy'), null, { timeout: 30_000 })
+      await page.waitForTimeout(700)
+      await page.screenshot({ path: join(out, `t${String(i).padStart(2, '0')}-tour-${size.name}.png`) })
+      console.log('shot', `t${String(i).padStart(2, '0')}-tour-${size.name}.png`)
+      const label = (await page.locator('.tour .nx').textContent())?.trim()
+      await page.keyboard.press('ArrowRight')
+      if (label === 'Done') break
+    }
+    await page.waitForSelector('.tour', { state: 'detached' })
+    const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-tour'))
+    console.log(`tour ${size.name}: ${((Date.now() - t0) / 1000).toFixed(1)}s, focus after: ${focused}`)
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(out, `t99-tour-after-${size.name}.png`) })
+    await c.close()
+  }
+}
+
 async function phaseCap(browser: Browser, invite: string) {
   for (const size of [DESK, PHONE]) {
     const { c, page } = await ctx(browser, size, invite)
@@ -202,7 +249,9 @@ const invite = mintInvite()
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
 let server = await startServer('2')
 try {
+  await phaseTour(browser)
   await phaseNormal(browser, invite)
+  await phaseMapFallback(browser)
   server.kill(); await new Promise((r) => setTimeout(r, 500))
   server = await startServer('0')
   await phaseCap(browser, invite)

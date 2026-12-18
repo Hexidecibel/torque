@@ -56,7 +56,11 @@ export interface Asset {
   warranty: Warranty | null
   inspections: InspectionDef[]
   pm: PmDef[]
+  // Where the unit is parked (yard id) or last seen in the field (yard null).
+  location?: { lat: number; lng: number; yard: string | null; label: string }
 }
+
+export interface Yard { id: string; name: string; lat: number; lng: number }
 
 export interface Part {
   partNo: string
@@ -135,6 +139,7 @@ export interface PurchaseOrder {
 
 export interface Seed {
   org: { name: string; asOf: string; poReviewThreshold: number; laborRate: number }
+  yards?: Yard[]
   users: { id: string; name: string; role: Role }[]
   roles: Record<Role, { label: string; permissions: Permission[] }>
   assets: Asset[]
