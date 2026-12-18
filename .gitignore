@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+release.new/
+release.old/
+.env
+.env.*
+.node-path
+state/
+shots/
+*.tsbuildinfo

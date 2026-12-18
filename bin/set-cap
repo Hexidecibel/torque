@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Change spend tunables without touching .env (inject owns .env).
+#   bin/set-cap 2            daily cap in USD
+#   bin/set-cap 2 20         daily cap and per-IP runs/hour
+#   bin/set-cap --show
+# Restarts the service so the value applies.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+if [[ "${1:-}" == "--show" || -z "${1:-}" ]]; then cat "$OVERRIDE_ENV" 2>/dev/null || echo "(defaults: \$2/day, 20 runs/IP/hour)"; exit 0; fi
+[[ "$1" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "usage: bin/set-cap <usd> [runs-per-ip-hour]" >&2; exit 2; }
+mkdir -p "$ROOT/state"
+{ echo "TORQUE_DAILY_CAP_USD=$1"; [[ -n "${2:-}" ]] && echo "TORQUE_PER_IP_RUNS=$2"; } > "$OVERRIDE_ENV"
+grep -q . "$OVERRIDE_ENV"; cat "$OVERRIDE_ENV"
+"$ROOT/bin/restart"

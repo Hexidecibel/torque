@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Typecheck (vue-tsc) and bundle the client into dist/public. No source maps.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+SLOT="${TORQUE_JOB_QUEUE:-}"
+if [[ -x "$SLOT" && "${TORQUE_IN_SLOT:-0}" != "1" ]]; then
+  exec "$SLOT" --kind build --name "fleet-copilot build" -- env TORQUE_IN_SLOT=1 "$ROOT/bin/build" "$@"
+fi
+ensure_deps
+cd "$ROOT"
+"$NODE_BIN/npx" vue-tsc -b
+"$NODE_BIN/npx" vite build
+if find dist/public -name '*.map' | grep -q .; then echo "!! source maps in the build" >&2; exit 1; fi
+# precompressed copies for serve-static
+find dist/public -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) -exec gzip -kf9 {} \;
+echo "==> built: $(du -sh dist/public | cut -f1)"

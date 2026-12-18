@@ -1,0 +1,1995 @@
+{
+  "org": {
+    "name": "Millbrook County Fleet Services",
+    "asOf": "2026-12-21",
+    "poReviewThreshold": 5000,
+    "laborRate": 96
+  },
+  "users": [
+    {
+      "id": "u-tech",
+      "name": "Dana Ortiz",
+      "role": "technician"
+    },
+    {
+      "id": "u-clerk",
+      "name": "Sam Reyes",
+      "role": "parts_clerk"
+    },
+    {
+      "id": "u-mgr",
+      "name": "Priya Shah",
+      "role": "fleet_manager"
+    }
+  ],
+  "roles": {
+    "technician": {
+      "label": "Technician",
+      "permissions": [
+        "create_work_order",
+        "add_labor",
+        "reserve_parts"
+      ]
+    },
+    "parts_clerk": {
+      "label": "Parts clerk",
+      "permissions": [
+        "reserve_parts",
+        "request_po"
+      ]
+    },
+    "fleet_manager": {
+      "label": "Fleet manager",
+      "permissions": [
+        "create_work_order",
+        "add_labor",
+        "reserve_parts",
+        "request_po",
+        "approve_po"
+      ]
+    }
+  },
+  "assets": [
+    {
+      "id": "BUS-14",
+      "unit": "Bus 14",
+      "type": "school_bus",
+      "year": 2019,
+      "make": "Blue Bird",
+      "model": "Vision",
+      "department": "Student Transportation",
+      "odometer": 88412,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Base vehicle 3yr/unlimited",
+        "expires": "2022-08-15",
+        "maxMiles": null,
+        "covers": [
+          "engine",
+          "transmission",
+          "brakes",
+          "electrical",
+          "body"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-08-27"
+        },
+        {
+          "kind": "annual_state",
+          "label": "Annual state school bus inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-07-30"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, chassis lube",
+          "intervalMiles": 6000,
+          "lastMiles": 82824,
+          "intervalDays": 180,
+          "lastDate": "2026-09-10"
+        },
+        {
+          "code": "PM-C",
+          "label": "Transmission service",
+          "intervalMiles": 50000,
+          "lastMiles": 51200,
+          "intervalDays": 730,
+          "lastDate": "2025-06-02"
+        }
+      ]
+    },
+    {
+      "id": "BUS-22",
+      "unit": "Bus 22",
+      "type": "school_bus",
+      "year": 2023,
+      "make": "Thomas Built",
+      "model": "Saf-T-Liner C2",
+      "department": "Student Transportation",
+      "odometer": 31870,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2028-07-01",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-09-30"
+        },
+        {
+          "kind": "annual_state",
+          "label": "Annual state school bus inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-08-04"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, chassis lube",
+          "intervalMiles": 6000,
+          "lastMiles": 30100,
+          "intervalDays": 180,
+          "lastDate": "2026-10-02"
+        }
+      ]
+    },
+    {
+      "id": "BUS-31",
+      "unit": "Bus 31",
+      "type": "school_bus",
+      "year": 2017,
+      "make": "Blue Bird",
+      "model": "Vision",
+      "department": "Student Transportation",
+      "odometer": 121044,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-11-02"
+        },
+        {
+          "kind": "annual_state",
+          "label": "Annual state school bus inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-07-28"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, chassis lube",
+          "intervalMiles": 6000,
+          "lastMiles": 114300,
+          "intervalDays": 180,
+          "lastDate": "2026-08-19"
+        }
+      ]
+    },
+    {
+      "id": "BUS-35",
+      "unit": "Bus 35",
+      "type": "school_bus",
+      "year": 2021,
+      "make": "IC Bus",
+      "model": "CE",
+      "department": "Student Transportation",
+      "odometer": 54210,
+      "status": "out_of_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2026-05-01",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-10-20"
+        },
+        {
+          "kind": "annual_state",
+          "label": "Annual state school bus inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-08-01"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, chassis lube",
+          "intervalMiles": 6000,
+          "lastMiles": 50010,
+          "intervalDays": 180,
+          "lastDate": "2026-08-30"
+        }
+      ],
+      "oos": {
+        "since": "2026-12-02",
+        "reason": "Coolant loss, EGR cooler leak (sent to dealer)"
+      }
+    },
+    {
+      "id": "BUS-40",
+      "unit": "Bus 40",
+      "type": "school_bus",
+      "year": 2024,
+      "make": "Blue Bird",
+      "model": "Vision Electric",
+      "department": "Student Transportation",
+      "odometer": 12480,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Battery + drivetrain 8yr/150k",
+        "expires": "2032-08-01",
+        "maxMiles": 150000,
+        "covers": [
+          "drivetrain",
+          "electrical",
+          "hvac"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-12-01"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-E",
+          "label": "EV inspection, coolant loop",
+          "intervalMiles": 12000,
+          "lastMiles": 6200,
+          "intervalDays": 365,
+          "lastDate": "2026-06-10"
+        }
+      ]
+    },
+    {
+      "id": "PATROL-09",
+      "unit": "Patrol 09",
+      "type": "patrol",
+      "year": 2022,
+      "make": "Ford",
+      "model": "Police Interceptor Utility",
+      "department": "Sheriff's Office",
+      "odometer": 118400,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2027-05-20",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 120,
+          "lastDate": "2026-10-11"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 114900,
+          "intervalDays": 90,
+          "lastDate": "2026-11-15"
+        }
+      ]
+    },
+    {
+      "id": "PATROL-17",
+      "unit": "Patrol 17",
+      "type": "patrol",
+      "year": 2023,
+      "make": "Chevrolet",
+      "model": "Tahoe PPV",
+      "department": "Sheriff's Office",
+      "odometer": 64220,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2028-03-01",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 120,
+          "lastDate": "2026-09-14"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 60800,
+          "intervalDays": 90,
+          "lastDate": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": "PATROL-22",
+      "unit": "Patrol 22",
+      "type": "patrol",
+      "year": 2025,
+      "make": "Ford",
+      "model": "Police Interceptor Utility",
+      "department": "Sheriff's Office",
+      "odometer": 21310,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2030-02-14",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 120,
+          "lastDate": "2026-11-20"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 20050,
+          "intervalDays": 90,
+          "lastDate": "2026-11-20"
+        }
+      ]
+    },
+    {
+      "id": "PATROL-30",
+      "unit": "Patrol 30",
+      "type": "patrol",
+      "year": 2024,
+      "make": "Dodge",
+      "model": "Durango Pursuit",
+      "department": "Sheriff's Office",
+      "odometer": 39875,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2029-01-10",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 120,
+          "lastDate": "2026-08-25"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 36000,
+          "intervalDays": 90,
+          "lastDate": "2026-10-04"
+        }
+      ]
+    },
+    {
+      "id": "PATROL-33",
+      "unit": "Patrol 33",
+      "type": "patrol",
+      "year": 2021,
+      "make": "Ford",
+      "model": "Police Interceptor Utility",
+      "department": "Sheriff's Office",
+      "odometer": 97510,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2026-03-01",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 120,
+          "lastDate": "2026-10-28"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 94000,
+          "intervalDays": 90,
+          "lastDate": "2026-11-01"
+        }
+      ]
+    },
+    {
+      "id": "PLOW-03",
+      "unit": "Plow 03",
+      "type": "plow",
+      "year": 2015,
+      "make": "International",
+      "model": "7400",
+      "department": "Public Works",
+      "odometer": 143200,
+      "engineHours": 9120,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 180,
+          "lastDate": "2026-10-01"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-02-11"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, hydraulic filter",
+          "intervalHours": 250,
+          "lastHours": 8990,
+          "intervalDays": 180,
+          "lastDate": "2026-10-01"
+        }
+      ],
+      "body": "Front plow + wing, dump body"
+    },
+    {
+      "id": "PLOW-07",
+      "unit": "Plow 07",
+      "type": "plow",
+      "year": 2016,
+      "make": "International",
+      "model": "HV507",
+      "department": "Public Works",
+      "odometer": 128760,
+      "engineHours": 8455,
+      "status": "out_of_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 180,
+          "lastDate": "2026-10-03"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-03-19"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, hydraulic filter",
+          "intervalHours": 250,
+          "lastHours": 8300,
+          "intervalDays": 180,
+          "lastDate": "2026-09-22"
+        }
+      ],
+      "body": "Front plow + wing, dump body",
+      "oos": {
+        "since": "2026-12-17",
+        "reason": "No hydraulic pressure, plow and wing will not lift"
+      }
+    },
+    {
+      "id": "PLOW-11",
+      "unit": "Plow 11",
+      "type": "plow",
+      "year": 2020,
+      "make": "Freightliner",
+      "model": "108SD",
+      "department": "Public Works",
+      "odometer": 61340,
+      "engineHours": 4210,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 180,
+          "lastDate": "2026-09-09"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2025-12-12"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, hydraulic filter",
+          "intervalHours": 250,
+          "lastHours": 4000,
+          "intervalDays": 180,
+          "lastDate": "2026-09-09"
+        }
+      ],
+      "body": "Front plow + wing, dump body"
+    },
+    {
+      "id": "PLOW-14",
+      "unit": "Plow 14",
+      "type": "plow",
+      "year": 2023,
+      "make": "Freightliner",
+      "model": "114SD",
+      "department": "Public Works",
+      "odometer": 18800,
+      "engineHours": 1302,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Engine 5yr/250k",
+        "expires": "2028-10-15",
+        "maxMiles": 250000,
+        "covers": [
+          "engine"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 180,
+          "lastDate": "2026-10-20"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-10-20"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, hydraulic filter",
+          "intervalHours": 250,
+          "lastHours": 1200,
+          "intervalDays": 180,
+          "lastDate": "2026-10-20"
+        }
+      ],
+      "body": "Front plow + wing, dump body"
+    },
+    {
+      "id": "REF-03",
+      "unit": "Refuse 03",
+      "type": "refuse",
+      "year": 2018,
+      "make": "Mack",
+      "model": "LR",
+      "department": "Sanitation",
+      "odometer": 74120,
+      "engineHours": 11980,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-10-15"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-04-02"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, packer hydraulics",
+          "intervalHours": 300,
+          "lastHours": 11800,
+          "intervalDays": 120,
+          "lastDate": "2026-10-15"
+        }
+      ],
+      "body": "Heil rear loader body"
+    },
+    {
+      "id": "REF-05",
+      "unit": "Refuse 05",
+      "type": "refuse",
+      "year": 2022,
+      "make": "Mack",
+      "model": "LR Electric",
+      "department": "Sanitation",
+      "odometer": 22050,
+      "engineHours": 3010,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Battery + drivetrain 8yr/150k",
+        "expires": "2030-06-01",
+        "maxMiles": 150000,
+        "covers": [
+          "drivetrain",
+          "electrical"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection (air)",
+          "intervalDays": 90,
+          "lastDate": "2026-11-12"
+        },
+        {
+          "kind": "dot_annual",
+          "label": "DOT annual inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-05-30"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Packer hydraulics, cab filters",
+          "intervalHours": 300,
+          "lastHours": 2800,
+          "intervalDays": 120,
+          "lastDate": "2026-11-12"
+        }
+      ],
+      "body": "McNeilus automated side loader body"
+    },
+    {
+      "id": "PU-102",
+      "unit": "Pickup 102",
+      "type": "pickup",
+      "year": 2019,
+      "make": "Ford",
+      "model": "F-250",
+      "department": "Parks and Recreation",
+      "odometer": 82200,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-03-03"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 7500,
+          "lastMiles": 77100,
+          "intervalDays": 180,
+          "lastDate": "2026-08-20"
+        }
+      ]
+    },
+    {
+      "id": "PU-108",
+      "unit": "Pickup 108",
+      "type": "pickup",
+      "year": 2022,
+      "make": "Chevrolet",
+      "model": "Silverado 2500",
+      "department": "Public Works",
+      "odometer": 45320,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/60k",
+        "expires": "2027-04-01",
+        "maxMiles": 60000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-04-18"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 7500,
+          "lastMiles": 39500,
+          "intervalDays": 180,
+          "lastDate": "2026-07-01"
+        }
+      ]
+    },
+    {
+      "id": "PU-115",
+      "unit": "Pickup 115",
+      "type": "pickup",
+      "year": 2024,
+      "make": "Ford",
+      "model": "F-150 Lightning",
+      "department": "Parks and Recreation",
+      "odometer": 15400,
+      "status": "in_service",
+      "warranty": {
+        "plan": "EV component 8yr/100k",
+        "expires": "2032-02-01",
+        "maxMiles": 100000,
+        "covers": [
+          "drivetrain",
+          "electrical"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 365,
+          "lastDate": "2026-02-27"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-E",
+          "label": "EV inspection, cabin filter, rotation",
+          "intervalMiles": 10000,
+          "lastMiles": 10100,
+          "intervalDays": 365,
+          "lastDate": "2026-05-12"
+        }
+      ]
+    },
+    {
+      "id": "VAN-04",
+      "unit": "Van 04",
+      "type": "van",
+      "year": 2020,
+      "make": "Ford",
+      "model": "Transit 350",
+      "department": "Senior Services",
+      "odometer": 70110,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 180,
+          "lastDate": "2026-07-14"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 7500,
+          "lastMiles": 63900,
+          "intervalDays": 180,
+          "lastDate": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "id": "VAN-09",
+      "unit": "Van 09",
+      "type": "van",
+      "year": 2023,
+      "make": "Ford",
+      "model": "E-Transit",
+      "department": "Senior Services",
+      "odometer": 19720,
+      "status": "in_service",
+      "warranty": {
+        "plan": "EV component 8yr/100k",
+        "expires": "2031-03-15",
+        "maxMiles": 100000,
+        "covers": [
+          "drivetrain",
+          "electrical"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 180,
+          "lastDate": "2026-09-03"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-E",
+          "label": "EV inspection, cabin filter, rotation",
+          "intervalMiles": 10000,
+          "lastMiles": 15000,
+          "intervalDays": 365,
+          "lastDate": "2026-06-02"
+        }
+      ]
+    },
+    {
+      "id": "LDR-02",
+      "unit": "Loader 02",
+      "type": "loader",
+      "year": 2014,
+      "make": "Caterpillar",
+      "model": "938K",
+      "department": "Public Works",
+      "engineHours": 10422,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake and steering check",
+          "intervalDays": 180,
+          "lastDate": "2026-08-01"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, hydraulic filter",
+          "intervalHours": 250,
+          "lastHours": 10180,
+          "intervalDays": 180,
+          "lastDate": "2026-08-01"
+        }
+      ]
+    },
+    {
+      "id": "SWP-01",
+      "unit": "Sweeper 01",
+      "type": "sweeper",
+      "year": 2019,
+      "make": "Elgin",
+      "model": "Pelican",
+      "department": "Public Works",
+      "engineHours": 6110,
+      "status": "in_service",
+      "warranty": null,
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 180,
+          "lastDate": "2026-09-18"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-B",
+          "label": "Oil, filters, brooms",
+          "intervalHours": 250,
+          "lastHours": 5900,
+          "intervalDays": 180,
+          "lastDate": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "id": "AMB-06",
+      "unit": "Medic 06",
+      "type": "ambulance",
+      "year": 2022,
+      "make": "Ford",
+      "model": "F-450 Type I",
+      "department": "Emergency Medical Services",
+      "odometer": 66130,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/60k",
+        "expires": "2027-09-01",
+        "maxMiles": 60000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 90,
+          "lastDate": "2026-11-05"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 62000,
+          "intervalDays": 90,
+          "lastDate": "2026-11-05"
+        }
+      ]
+    },
+    {
+      "id": "AMB-08",
+      "unit": "Medic 08",
+      "type": "ambulance",
+      "year": 2025,
+      "make": "Chevrolet",
+      "model": "G4500 Type III",
+      "department": "Emergency Medical Services",
+      "odometer": 14880,
+      "status": "in_service",
+      "warranty": {
+        "plan": "Powertrain 5yr/100k",
+        "expires": "2030-04-01",
+        "maxMiles": 100000,
+        "covers": [
+          "engine",
+          "transmission",
+          "drivetrain"
+        ]
+      },
+      "inspections": [
+        {
+          "kind": "brake",
+          "label": "Brake inspection",
+          "intervalDays": 90,
+          "lastDate": "2026-10-10"
+        }
+      ],
+      "pm": [
+        {
+          "code": "PM-A",
+          "label": "Oil, filters, rotation",
+          "intervalMiles": 5000,
+          "lastMiles": 10200,
+          "intervalDays": 90,
+          "lastDate": "2026-10-10"
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "partNo": "BP-4410",
+      "description": "Air disc brake pad set, front axle",
+      "system": "brakes",
+      "fits": [
+        "school_bus"
+      ],
+      "bin": "A3-12",
+      "qtyOnHand": 6,
+      "qtyReserved": 0,
+      "unitCost": 186.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 2,
+      "vmrs": "013"
+    },
+    {
+      "partNo": "RT-2210",
+      "description": "Brake rotor, front air disc",
+      "system": "brakes",
+      "fits": [
+        "school_bus"
+      ],
+      "bin": "A3-14",
+      "qtyOnHand": 0,
+      "qtyReserved": 0,
+      "unitCost": 418.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 3,
+      "vmrs": "013"
+    },
+    {
+      "partNo": "BC-1180",
+      "description": "Brake chamber, type 30/30 spring",
+      "system": "brakes",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "bin": "A4-02",
+      "qtyOnHand": 4,
+      "qtyReserved": 1,
+      "unitCost": 92.5,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 2,
+      "vmrs": "013",
+      "coreCharge": 25.0
+    },
+    {
+      "partNo": "SA-0330",
+      "description": "Slack adjuster, automatic",
+      "system": "brakes",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "bin": "A4-05",
+      "qtyOnHand": 3,
+      "qtyReserved": 0,
+      "unitCost": 71.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 2,
+      "vmrs": "013"
+    },
+    {
+      "partNo": "BP-7720",
+      "description": "Brake pad set, front (police utility)",
+      "system": "brakes",
+      "fits": [
+        "patrol"
+      ],
+      "bin": "B1-03",
+      "qtyOnHand": 8,
+      "qtyReserved": 2,
+      "unitCost": 64.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "013"
+    },
+    {
+      "partNo": "RT-7721",
+      "description": "Brake rotor, front (police utility)",
+      "system": "brakes",
+      "fits": [
+        "patrol"
+      ],
+      "bin": "B1-04",
+      "qtyOnHand": 4,
+      "qtyReserved": 0,
+      "unitCost": 88.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "013"
+    },
+    {
+      "partNo": "TX-VB-10R",
+      "description": "Transmission valve body, 10-speed (reman)",
+      "system": "transmission",
+      "fits": [
+        "patrol"
+      ],
+      "bin": "C2-01",
+      "qtyOnHand": 1,
+      "qtyReserved": 0,
+      "unitCost": 1148.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 4,
+      "vmrs": "027",
+      "coreCharge": 250.0
+    },
+    {
+      "partNo": "TX-FLT-10R",
+      "description": "Transmission filter and gasket kit, 10-speed",
+      "system": "transmission",
+      "fits": [
+        "patrol",
+        "pickup",
+        "van"
+      ],
+      "bin": "C2-03",
+      "qtyOnHand": 5,
+      "qtyReserved": 0,
+      "unitCost": 46.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "027"
+    },
+    {
+      "partNo": "HP-9000",
+      "description": "Hydraulic pump, plow and wing, 45 gpm",
+      "system": "hydraulics",
+      "fits": [
+        "plow"
+      ],
+      "bin": "D1-01",
+      "qtyOnHand": 0,
+      "qtyReserved": 0,
+      "unitCost": 6240.0,
+      "vendor": "Northline Municipal Equipment",
+      "leadDays": 6,
+      "vmrs": "065",
+      "coreCharge": 800.0
+    },
+    {
+      "partNo": "HH-0412",
+      "description": "Hydraulic hose assembly, 1/2 in x 48 in",
+      "system": "hydraulics",
+      "fits": [
+        "plow",
+        "refuse",
+        "loader"
+      ],
+      "bin": "D1-08",
+      "qtyOnHand": 12,
+      "qtyReserved": 0,
+      "unitCost": 38.0,
+      "vendor": "Northline Municipal Equipment",
+      "leadDays": 2,
+      "vmrs": "065"
+    },
+    {
+      "partNo": "HF-2201",
+      "description": "Hydraulic return filter element",
+      "system": "hydraulics",
+      "fits": [
+        "plow",
+        "refuse",
+        "loader",
+        "sweeper"
+      ],
+      "bin": "D1-10",
+      "qtyOnHand": 9,
+      "qtyReserved": 0,
+      "unitCost": 54.0,
+      "vendor": "Northline Municipal Equipment",
+      "leadDays": 2,
+      "vmrs": "065"
+    },
+    {
+      "partNo": "HC-310",
+      "description": "Packer cylinder seal kit",
+      "system": "hydraulics",
+      "fits": [
+        "refuse"
+      ],
+      "bin": "D2-02",
+      "qtyOnHand": 2,
+      "qtyReserved": 0,
+      "unitCost": 212.0,
+      "vendor": "Northline Municipal Equipment",
+      "leadDays": 5,
+      "vmrs": "065"
+    },
+    {
+      "partNo": "CE-800",
+      "description": "Plow cutting edge, 11 ft carbide",
+      "system": "body",
+      "fits": [
+        "plow"
+      ],
+      "bin": "Y-OUT-3",
+      "qtyOnHand": 5,
+      "qtyReserved": 0,
+      "unitCost": 612.0,
+      "vendor": "Northline Municipal Equipment",
+      "leadDays": 6,
+      "vmrs": "002"
+    },
+    {
+      "partNo": "OF-1500",
+      "description": "Oil filter, heavy duty diesel",
+      "system": "engine",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse",
+        "loader"
+      ],
+      "bin": "E1-01",
+      "qtyOnHand": 22,
+      "qtyReserved": 0,
+      "unitCost": 21.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 1,
+      "vmrs": "045"
+    },
+    {
+      "partNo": "FF-1520",
+      "description": "Fuel filter, heavy duty diesel",
+      "system": "engine",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse",
+        "loader"
+      ],
+      "bin": "E1-02",
+      "qtyOnHand": 14,
+      "qtyReserved": 0,
+      "unitCost": 33.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 1,
+      "vmrs": "045"
+    },
+    {
+      "partNo": "OIL-15W40",
+      "description": "Engine oil 15W-40, gallon",
+      "system": "engine",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse",
+        "loader",
+        "sweeper"
+      ],
+      "bin": "BULK-1",
+      "qtyOnHand": 160,
+      "qtyReserved": 0,
+      "unitCost": 14.5,
+      "vendor": "County Lubricants",
+      "leadDays": 3,
+      "vmrs": "045"
+    },
+    {
+      "partNo": "OF-0120",
+      "description": "Oil filter, light duty",
+      "system": "engine",
+      "fits": [
+        "patrol",
+        "pickup",
+        "van",
+        "ambulance"
+      ],
+      "bin": "E2-01",
+      "qtyOnHand": 30,
+      "qtyReserved": 0,
+      "unitCost": 9.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "045"
+    },
+    {
+      "partNo": "BAT-31",
+      "description": "Battery, group 31 AGM",
+      "system": "electrical",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "bin": "F1-01",
+      "qtyOnHand": 2,
+      "qtyReserved": 0,
+      "unitCost": 268.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 2,
+      "vmrs": "031",
+      "coreCharge": 22.0
+    },
+    {
+      "partNo": "ALT-160",
+      "description": "Alternator, 160A heavy duty (reman)",
+      "system": "electrical",
+      "fits": [
+        "school_bus",
+        "refuse"
+      ],
+      "bin": "F1-06",
+      "qtyOnHand": 1,
+      "qtyReserved": 1,
+      "unitCost": 540.0,
+      "vendor": "Midstate Truck Parts",
+      "leadDays": 3,
+      "vmrs": "031",
+      "coreCharge": 120.0
+    },
+    {
+      "partNo": "LT-LED-4",
+      "description": "LED stop/tail lamp, 4 in",
+      "system": "lighting",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse",
+        "pickup",
+        "van",
+        "ambulance"
+      ],
+      "bin": "F3-10",
+      "qtyOnHand": 18,
+      "qtyReserved": 0,
+      "unitCost": 24.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "034"
+    },
+    {
+      "partNo": "WB-9",
+      "description": "Wiper blade, 22 in heavy duty",
+      "system": "body",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "bin": "F4-01",
+      "qtyOnHand": 0,
+      "qtyReserved": 0,
+      "unitCost": 17.0,
+      "vendor": "County Auto Supply",
+      "leadDays": 1,
+      "vmrs": "002"
+    },
+    {
+      "partNo": "TIRE-22.5",
+      "description": "Tire 11R22.5 drive",
+      "system": "tires",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "bin": "T-RACK-2",
+      "qtyOnHand": 6,
+      "qtyReserved": 2,
+      "unitCost": 465.0,
+      "vendor": "Tri-County Tire",
+      "leadDays": 2,
+      "vmrs": "017"
+    }
+  ],
+  "workOrders": [
+    {
+      "id": "WO-24871",
+      "assetId": "BUS-14",
+      "opened": "2026-03-11",
+      "closed": "2026-03-12",
+      "status": "closed",
+      "system": "brakes",
+      "summary": "Front brake pads replaced, rotors measured at minimum spec, flagged for next service",
+      "laborHours": 3.0,
+      "parts": [
+        {
+          "partNo": "BP-4410",
+          "qty": 1
+        }
+      ],
+      "source": "dvir",
+      "complaint": "DVIR: front brakes squeal, pedal feels long",
+      "cause": "Front pads worn to 3 mm",
+      "correction": "Replaced front pads, measured rotors at min spec, flagged for next service",
+      "downtimeDays": 1,
+      "vmrs": "013",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-25530",
+      "assetId": "BUS-14",
+      "opened": "2026-08-27",
+      "closed": "2026-08-27",
+      "status": "closed",
+      "system": "brakes",
+      "summary": "Quarterly air brake inspection, passed; front rotor wear noted near limit",
+      "laborHours": 1.5,
+      "parts": [],
+      "source": "inspection",
+      "complaint": "90-day air brake inspection due",
+      "cause": "Scheduled",
+      "correction": "Inspected, passed. Front rotors near discard",
+      "downtimeDays": 0,
+      "vmrs": "013",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-25611",
+      "assetId": "BUS-14",
+      "opened": "2026-09-10",
+      "closed": "2026-09-10",
+      "status": "closed",
+      "system": "engine",
+      "summary": "PM-A service",
+      "laborHours": 2.0,
+      "parts": [
+        {
+          "partNo": "OF-1500",
+          "qty": 1
+        },
+        {
+          "partNo": "FF-1520",
+          "qty": 1
+        },
+        {
+          "partNo": "OIL-15W40",
+          "qty": 7
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "A",
+      "complaint": "PM-A due by miles",
+      "correction": "Oil, filters, chassis lube, walkaround",
+      "downtimeDays": 0,
+      "vmrs": "045",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-26102",
+      "assetId": "BUS-14",
+      "opened": "2026-12-15",
+      "closed": null,
+      "status": "open",
+      "system": "brakes",
+      "summary": "Driver report: grinding from front brakes at low speed",
+      "laborHours": 0,
+      "parts": [],
+      "source": "dvir",
+      "complaint": "DVIR: grinding front brakes low speed, pulls left under braking",
+      "vmrs": "013",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-25890",
+      "assetId": "BUS-22",
+      "opened": "2026-09-30",
+      "closed": "2026-09-30",
+      "status": "closed",
+      "system": "brakes",
+      "summary": "Quarterly air brake inspection, passed",
+      "laborHours": 1.5,
+      "parts": [],
+      "source": "inspection",
+      "complaint": "90-day air brake inspection due",
+      "correction": "Inspected, passed",
+      "downtimeDays": 0,
+      "vmrs": "013",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-25120",
+      "assetId": "BUS-31",
+      "opened": "2026-05-04",
+      "closed": "2026-05-06",
+      "status": "closed",
+      "system": "electrical",
+      "summary": "Alternator replaced",
+      "laborHours": 2.5,
+      "parts": [
+        {
+          "partNo": "ALT-160",
+          "qty": 1
+        }
+      ],
+      "source": "road_call",
+      "complaint": "Road call: battery light on, bus wont restart after route",
+      "cause": "Alternator not charging (12.1V running)",
+      "correction": "Replaced alternator, core returned",
+      "downtimeDays": 2,
+      "vmrs": "031",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-26011",
+      "assetId": "BUS-35",
+      "opened": "2026-12-02",
+      "closed": null,
+      "status": "waiting_parts",
+      "system": "engine",
+      "summary": "EGR cooler leak, out of service pending dealer",
+      "laborHours": 1.0,
+      "parts": [],
+      "source": "driver_report",
+      "complaint": "losing coolant, no visible leak, white smoke on startup",
+      "cause": "EGR cooler internal leak",
+      "sublet": {
+        "vendor": "Central States Bus Sales (dealer)",
+        "description": "EGR cooler replacement, warranty denied (out of coverage)",
+        "cost": 3860.0
+      },
+      "vmrs": "045",
+      "chargeTo": "Student Transportation"
+    },
+    {
+      "id": "WO-25702",
+      "assetId": "PATROL-09",
+      "opened": "2026-11-15",
+      "closed": "2026-11-15",
+      "status": "closed",
+      "system": "engine",
+      "summary": "PM-A service",
+      "laborHours": 1.0,
+      "parts": [
+        {
+          "partNo": "OF-0120",
+          "qty": 1
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "A",
+      "complaint": "PM-A due by miles",
+      "correction": "Oil and filter, tire rotation, brake check",
+      "downtimeDays": 0,
+      "vmrs": "045",
+      "chargeTo": "Sheriff's Office"
+    },
+    {
+      "id": "WO-26090",
+      "assetId": "PATROL-09",
+      "opened": "2026-12-14",
+      "closed": null,
+      "status": "open",
+      "system": "transmission",
+      "summary": "Deputy report: harsh 2-3 upshift, slipping under load",
+      "laborHours": 0,
+      "parts": [],
+      "source": "driver_report",
+      "complaint": "deputy says harsh 2-3, slips when pulling out",
+      "vmrs": "027",
+      "chargeTo": "Sheriff's Office"
+    },
+    {
+      "id": "WO-26095",
+      "assetId": "PATROL-22",
+      "opened": "2026-12-16",
+      "closed": null,
+      "status": "open",
+      "system": "transmission",
+      "summary": "Deputy report: harsh 3-4 shift, check engine light P0751",
+      "laborHours": 0,
+      "parts": [],
+      "source": "driver_report",
+      "complaint": "harsh 3-4 shift, CEL on, code P0751",
+      "vmrs": "027",
+      "chargeTo": "Sheriff's Office"
+    },
+    {
+      "id": "WO-25480",
+      "assetId": "PATROL-17",
+      "opened": "2026-09-14",
+      "closed": "2026-09-14",
+      "status": "closed",
+      "system": "brakes",
+      "summary": "Front pads and rotors replaced",
+      "laborHours": 2.0,
+      "parts": [
+        {
+          "partNo": "BP-7720",
+          "qty": 1
+        },
+        {
+          "partNo": "RT-7721",
+          "qty": 2
+        }
+      ],
+      "source": "tech_found",
+      "complaint": "found during PM: front pads 2 mm, rotors scored",
+      "correction": "Front pads and rotors replaced",
+      "downtimeDays": 1,
+      "vmrs": "013",
+      "chargeTo": "Sheriff's Office"
+    },
+    {
+      "id": "WO-25210",
+      "assetId": "PLOW-07",
+      "opened": "2026-03-19",
+      "closed": "2026-03-19",
+      "status": "closed",
+      "system": "inspection",
+      "summary": "DOT annual inspection, passed",
+      "laborHours": 3.0,
+      "parts": [],
+      "source": "inspection",
+      "complaint": "Annual DOT inspection due",
+      "correction": "Inspected, passed, decal applied",
+      "downtimeDays": 1,
+      "vmrs": "000",
+      "chargeTo": "Public Works"
+    },
+    {
+      "id": "WO-25990",
+      "assetId": "PLOW-07",
+      "opened": "2026-11-30",
+      "closed": "2026-12-01",
+      "status": "closed",
+      "system": "hydraulics",
+      "summary": "Plow lift slow; replaced leaking pressure hose, pump whine noted",
+      "laborHours": 2.0,
+      "parts": [
+        {
+          "partNo": "HH-0412",
+          "qty": 1
+        }
+      ],
+      "source": "driver_report",
+      "complaint": "plow slow to lift, pump whining",
+      "cause": "Pressure hose weeping at crimp",
+      "correction": "Replaced hose HH-0412. Pump whine noted, monitor",
+      "downtimeDays": 1,
+      "vmrs": "065",
+      "chargeTo": "Public Works"
+    },
+    {
+      "id": "WO-26120",
+      "assetId": "PLOW-07",
+      "opened": "2026-12-17",
+      "closed": null,
+      "status": "open",
+      "system": "hydraulics",
+      "summary": "Hydraulic pump failed during storm route, no lift pressure, unit towed in",
+      "laborHours": 1.0,
+      "parts": [],
+      "source": "road_call",
+      "complaint": "Road call: plow wont lift mid route, no hyd pressure, towed in",
+      "vmrs": "065",
+      "chargeTo": "Public Works"
+    },
+    {
+      "id": "WO-25333",
+      "assetId": "PLOW-11",
+      "opened": "2025-12-12",
+      "closed": "2025-12-12",
+      "status": "closed",
+      "system": "inspection",
+      "summary": "DOT annual inspection, passed",
+      "laborHours": 3.0,
+      "parts": [],
+      "source": "inspection",
+      "complaint": "Annual DOT inspection due",
+      "correction": "Inspected, passed, decal applied",
+      "downtimeDays": 1,
+      "vmrs": "000",
+      "chargeTo": "Public Works"
+    },
+    {
+      "id": "WO-25901",
+      "assetId": "REF-03",
+      "opened": "2026-10-15",
+      "closed": "2026-10-15",
+      "status": "closed",
+      "system": "hydraulics",
+      "summary": "PM-B service, packer cylinder weeping noted",
+      "laborHours": 3.0,
+      "parts": [
+        {
+          "partNo": "HF-2201",
+          "qty": 1
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "B",
+      "complaint": "PM-B due by engine hours",
+      "correction": "Full service. Packer cylinder weeping, monitor",
+      "downtimeDays": 1,
+      "vmrs": "065",
+      "chargeTo": "Sanitation"
+    },
+    {
+      "id": "WO-26130",
+      "assetId": "REF-03",
+      "opened": "2026-12-18",
+      "closed": null,
+      "status": "open",
+      "system": "hydraulics",
+      "summary": "Packer cylinder leaking hydraulic fluid on route",
+      "laborHours": 0,
+      "parts": [],
+      "source": "dvir",
+      "complaint": "DVIR: packer cyl leaking, puddle under hopper",
+      "vmrs": "065",
+      "chargeTo": "Sanitation"
+    },
+    {
+      "id": "WO-25777",
+      "assetId": "PU-102",
+      "opened": "2026-08-20",
+      "closed": "2026-08-20",
+      "status": "closed",
+      "system": "engine",
+      "summary": "PM-A service",
+      "laborHours": 1.0,
+      "parts": [
+        {
+          "partNo": "OF-0120",
+          "qty": 1
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "A",
+      "complaint": "PM-A due",
+      "correction": "Oil, filter, inspection",
+      "downtimeDays": 0,
+      "vmrs": "045",
+      "chargeTo": "Parks and Recreation"
+    },
+    {
+      "id": "WO-25640",
+      "assetId": "VAN-04",
+      "opened": "2026-07-14",
+      "closed": "2026-07-14",
+      "status": "closed",
+      "system": "brakes",
+      "summary": "Brake inspection, rear pads at 4 mm",
+      "laborHours": 1.0,
+      "parts": [],
+      "source": "inspection",
+      "complaint": "Brake inspection due",
+      "correction": "Rear pads at 4 mm, OK for now",
+      "downtimeDays": 0,
+      "vmrs": "013",
+      "chargeTo": "Senior Services"
+    },
+    {
+      "id": "WO-25850",
+      "assetId": "AMB-06",
+      "opened": "2026-11-05",
+      "closed": "2026-11-05",
+      "status": "closed",
+      "system": "engine",
+      "summary": "PM-A service",
+      "laborHours": 1.0,
+      "parts": [
+        {
+          "partNo": "OF-0120",
+          "qty": 1
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "A",
+      "complaint": "PM-A due",
+      "correction": "Oil, filter, inspection",
+      "downtimeDays": 0,
+      "vmrs": "045",
+      "chargeTo": "Emergency Medical Services"
+    },
+    {
+      "id": "WO-25410",
+      "assetId": "LDR-02",
+      "opened": "2026-08-01",
+      "closed": "2026-08-02",
+      "status": "closed",
+      "system": "hydraulics",
+      "summary": "PM-B service, bucket cylinder hose replaced",
+      "laborHours": 4.0,
+      "parts": [
+        {
+          "partNo": "HF-2201",
+          "qty": 1
+        },
+        {
+          "partNo": "HH-0412",
+          "qty": 1
+        }
+      ],
+      "source": "pm",
+      "pmLevel": "B",
+      "complaint": "PM-B due by engine hours",
+      "cause": "Bucket cyl hose chafed",
+      "correction": "Full service, replaced bucket cylinder hose",
+      "downtimeDays": 1,
+      "vmrs": "065",
+      "chargeTo": "Public Works"
+    }
+  ],
+  "laborGuide": [
+    {
+      "code": "LG-013-01",
+      "system": "brakes",
+      "task": "Replace front air disc pads, both sides",
+      "fits": [
+        "school_bus"
+      ],
+      "hours": 2.0
+    },
+    {
+      "code": "LG-013-02",
+      "system": "brakes",
+      "task": "Replace front air disc rotors, both sides (with pads off)",
+      "fits": [
+        "school_bus"
+      ],
+      "hours": 1.5
+    },
+    {
+      "code": "LG-013-03",
+      "system": "brakes",
+      "task": "Air brake inspection (90-day / annual)",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "hours": 1.0
+    },
+    {
+      "code": "LG-013-04",
+      "system": "brakes",
+      "task": "Replace front pads and rotors (police utility)",
+      "fits": [
+        "patrol"
+      ],
+      "hours": 1.8
+    },
+    {
+      "code": "LG-013-05",
+      "system": "brakes",
+      "task": "Replace brake chamber, one wheel",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse"
+      ],
+      "hours": 0.8
+    },
+    {
+      "code": "LG-027-01",
+      "system": "transmission",
+      "task": "Replace valve body, 10-speed automatic",
+      "fits": [
+        "patrol"
+      ],
+      "hours": 4.5
+    },
+    {
+      "code": "LG-027-02",
+      "system": "transmission",
+      "task": "Transmission fluid and filter service",
+      "fits": [
+        "patrol",
+        "pickup",
+        "van"
+      ],
+      "hours": 1.2
+    },
+    {
+      "code": "LG-027-03",
+      "system": "transmission",
+      "task": "Diagnose shift concern, scan and road test",
+      "fits": [
+        "patrol",
+        "pickup",
+        "van",
+        "ambulance"
+      ],
+      "hours": 1.0
+    },
+    {
+      "code": "LG-065-01",
+      "system": "hydraulics",
+      "task": "Replace plow/wing hydraulic pump",
+      "fits": [
+        "plow"
+      ],
+      "hours": 6.0
+    },
+    {
+      "code": "LG-065-02",
+      "system": "hydraulics",
+      "task": "Flush hydraulic system and replace return filter",
+      "fits": [
+        "plow",
+        "refuse",
+        "loader"
+      ],
+      "hours": 2.0
+    },
+    {
+      "code": "LG-065-03",
+      "system": "hydraulics",
+      "task": "Reseal packer cylinder",
+      "fits": [
+        "refuse"
+      ],
+      "hours": 5.0
+    },
+    {
+      "code": "LG-065-04",
+      "system": "hydraulics",
+      "task": "Replace hydraulic hose assembly",
+      "fits": [
+        "plow",
+        "refuse",
+        "loader"
+      ],
+      "hours": 0.7
+    },
+    {
+      "code": "LG-031-01",
+      "system": "electrical",
+      "task": "Replace alternator",
+      "fits": [
+        "school_bus",
+        "refuse"
+      ],
+      "hours": 1.5
+    },
+    {
+      "code": "LG-045-01",
+      "system": "engine",
+      "task": "PM-A: oil, filters, chassis lube, walkaround",
+      "fits": [
+        "school_bus",
+        "patrol",
+        "pickup",
+        "van",
+        "ambulance"
+      ],
+      "hours": 1.5
+    },
+    {
+      "code": "LG-045-02",
+      "system": "engine",
+      "task": "PM-B: PM-A plus fuel filters, air dryer, full inspection",
+      "fits": [
+        "school_bus",
+        "plow",
+        "refuse",
+        "loader",
+        "sweeper"
+      ],
+      "hours": 4.0
+    }
+  ]
+}

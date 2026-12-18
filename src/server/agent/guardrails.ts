@@ -1,0 +1,181 @@
+// Deterministic checks over a submitted plan. The model drafts; this code
+// decides what the records say. Every flag here is computed from the sandbox,
+// never from the model's prose, and runs twice: when the plan is drafted (so a
+// person sees the problems before approving) and again at Apply time against
+// whatever the records look like by then.
+import type { Plan } from '../../shared/plan'
+import type { GuardrailFlag, Permission, PlanCheck, Role } from '../../shared/types'
+import type { Sandbox } from '../store'
+import { available, inspectionStatus, warrantyCovers, warrantyStatus } from '../domain'
+
+export function requiredPermissions(plan: Plan): Permission[] {
+  const need: Permission[] = []
+  if (plan.workOrder) need.push('create_work_order')
+  if (plan.laborLines.length) need.push('add_labor')
+  if (plan.partReservations.length) need.push('reserve_parts')
+  if (plan.poRequests.length) need.push('request_po')
+  return need
+}
+
+export function permissionCheck(sb: Sandbox, plan: Plan, role: Role) {
+  const have = new Set(sb.data.roles[role].permissions)
+  const missing = requiredPermissions(plan).filter((p) => !have.has(p))
+  return { role, allowed: missing.length === 0, missing }
+}
+
+const PERMISSION_LABEL: Record<Permission, string> = {
+  create_work_order: 'create work orders',
+  add_labor: 'add labor lines',
+  reserve_parts: 'reserve parts',
+  request_po: 'request purchase orders',
+  approve_po: 'approve purchase orders',
+}
+export const permissionLabel = (p: Permission) => PERMISSION_LABEL[p]
+
+const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+
+export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
+  const flags: GuardrailFlag[] = []
+  const threshold = sb.data.org.poReviewThreshold
+  const asset = sb.asset(plan.assetId)
+
+  if (!asset) {
+    flags.push({ code: 'UNKNOWN_ASSET', severity: 'block', message: `The plan names asset "${plan.assetId}", which is not in the records.` })
+  }
+
+  // --- inspections: the records decide what is overdue ------------------------
+  if (asset) {
+    const statuses = inspectionStatus(asset, sb.asOf)
+    const overdue = statuses.filter((s) => s.state === 'overdue')
+    const claimed = new Set(plan.claims.overdueInspections.map((k) => k.toLowerCase()))
+    for (const s of overdue) {
+      if (!claimed.has(s.kind)) {
+        flags.push({
+          code: 'MISSED_OVERDUE_INSPECTION', severity: 'warn',
+          message: `${s.label} is ${-s.daysUntilDue} days overdue (was due ${s.dueDate}), and the plan does not mention it.`,
+          expected: 'overdue', claimed: 'not mentioned',
+        })
+      } else {
+        flags.push({
+          code: 'OVERDUE_INSPECTION', severity: 'info',
+          message: `Confirmed from records: ${s.label} is ${-s.daysUntilDue} days overdue (due ${s.dueDate}).`,
+        })
+      }
+    }
+    for (const k of claimed) {
+      const s = statuses.find((x) => x.kind === k)
+      if (!s || s.state !== 'overdue') {
+        flags.push({
+          code: 'WRONG_INSPECTION_CLAIM', severity: 'warn',
+          message: s
+            ? `The plan says the ${s.label.toLowerCase()} is overdue, but records show it is due ${s.dueDate} (${s.daysUntilDue} days from now).`
+            : `The plan says a "${k}" inspection is overdue, but this asset has no such inspection on record.`,
+          expected: s ? s.state : 'none', claimed: 'overdue',
+        })
+      }
+    }
+  }
+
+  // --- warranty: date AND mileage AND covered system --------------------------
+  if (asset) {
+    const ws = warrantyStatus(asset, sb.asOf)
+    const system = plan.workOrder?.system ?? plan.warrantyClaim?.system
+    const covered = system ? warrantyCovers(asset, sb.asOf, system) : false
+    if (plan.claims.warrantyCovered !== covered) {
+      flags.push({
+        code: 'WARRANTY_CLAIM_MISMATCH', severity: 'warn',
+        message: covered
+          ? `Records show this ${system} repair is covered (${ws.plan}, ${ws.reason.toLowerCase()}), but the plan says it is not.`
+          : `The plan says this repair is under warranty, but records say no: ${ws.hasWarranty ? ws.reason : 'no warranty on record'}${ws.active && system ? `; ${system} is not a covered system` : ''}.`,
+        expected: covered ? 'covered' : 'not covered', claimed: plan.claims.warrantyCovered ? 'covered' : 'not covered',
+      })
+    }
+    if (plan.warrantyClaim && !warrantyCovers(asset, sb.asOf, plan.warrantyClaim.system)) {
+      flags.push({
+        code: 'INVALID_WARRANTY_CLAIM', severity: 'block',
+        message: `The plan routes this to a warranty claim, but the ${plan.warrantyClaim.system} system is not covered: ${ws.hasWarranty ? ws.reason : 'no warranty on record'}.`,
+      })
+    }
+    if (covered && !plan.warrantyClaim) {
+      const inHouse = plan.partReservations.concat(plan.poRequests.map((p) => ({ partNo: p.partNo, qty: p.qty })))
+        .filter((r) => sb.part(r.partNo)?.system === system)
+      if (inHouse.length) {
+        flags.push({
+          code: 'WARRANTY_NOT_USED', severity: 'warn',
+          message: `This ${system} repair is under warranty (${ws.plan}), but the plan uses county stock or purchases for it. Consider a warranty claim instead.`,
+        })
+      }
+    }
+  }
+
+  // --- stock math ---------------------------------------------------------------
+  let partsCost = 0
+  for (const r of plan.partReservations) {
+    const part = sb.part(r.partNo)
+    if (!part) {
+      flags.push({ code: 'UNKNOWN_PART', severity: 'block', message: `Part "${r.partNo}" is not in the parts catalog. It may have been made up.` })
+      continue
+    }
+    partsCost += part.unitCost * r.qty
+    if (asset && !part.fits.includes(asset.type)) {
+      flags.push({ code: 'PART_DOES_NOT_FIT', severity: 'warn', message: `${part.partNo} (${part.description}) is not listed as fitting a ${asset.type.replace('_', ' ')}.` })
+    }
+    const avail = available(part)
+    if (r.qty > avail) {
+      flags.push({
+        code: 'INSUFFICIENT_STOCK', severity: 'block',
+        message: `Wants ${r.qty} x ${part.partNo}, but only ${avail} available (${part.qtyOnHand} on hand, ${part.qtyReserved} reserved). Request a PO for the shortfall instead.`,
+        expected: String(avail), claimed: String(r.qty),
+      })
+    }
+  }
+
+  // --- purchase orders: routing comes from catalog cost, not the estimate -------
+  const poRouting: PlanCheck['poRouting'] = []
+  let poCost = 0
+  for (const po of plan.poRequests) {
+    const part = sb.part(po.partNo)
+    if (!part) {
+      flags.push({ code: 'UNKNOWN_PART', severity: 'block', message: `PO for "${po.partNo}", which is not in the parts catalog. It may have been made up.` })
+      continue
+    }
+    const total = part.unitCost * po.qty
+    poCost += total
+    const route = total > threshold ? 'review' : 'auto_submit'
+    poRouting.push({ partNo: part.partNo, qty: po.qty, unitCost: part.unitCost, total, route })
+    if (route === 'review') {
+      flags.push({
+        code: 'PO_NEEDS_REVIEW', severity: 'info',
+        message: `PO for ${po.qty} x ${part.partNo} totals ${money(total)}, over the ${money(threshold)} limit. It will go to the fleet manager's review queue, not straight to the vendor.`,
+      })
+    }
+    const est = po.estimatedUnitCost
+    if (part.unitCost > 0 && Math.abs(est - part.unitCost) / part.unitCost > 0.1) {
+      flags.push({
+        code: 'PO_COST_MISMATCH', severity: 'warn',
+        message: `Plan estimates ${money(est)} each for ${part.partNo}; the catalog says ${money(part.unitCost)}. The catalog price is used.`,
+        expected: money(part.unitCost), claimed: money(est),
+      })
+    }
+    const reserving = plan.partReservations.filter((r) => r.partNo.toUpperCase() === part.partNo.toUpperCase()).reduce((n, r) => n + r.qty, 0)
+    if (available(part) - reserving >= po.qty) {
+      flags.push({ code: 'PO_FOR_IN_STOCK', severity: 'warn', message: `${part.partNo} has ${available(part)} available. A purchase may not be needed.` })
+    }
+  }
+
+  // --- permissions for the role drafting it --------------------------------------
+  const permission = permissionCheck(sb, plan, role)
+  if (!permission.allowed) {
+    flags.push({
+      code: 'ROLE_NOT_PERMITTED', severity: 'block',
+      message: `A ${sb.data.roles[role].label.toLowerCase()} cannot ${permission.missing.map(permissionLabel).join(' or ')}. Someone with that permission must apply this plan.`,
+    })
+  }
+
+  const labor = plan.laborLines.reduce((n, l) => n + l.hours, 0) * sb.data.org.laborRate
+  return { flags, poRouting, permission, estimatedCost: { labor, parts: partsCost, po: poCost } }
+}
+
+export function hasBlockingFlags(check: PlanCheck, ignore: string[] = []): boolean {
+  return check.flags.some((f) => f.severity === 'block' && !ignore.includes(f.code))
+}

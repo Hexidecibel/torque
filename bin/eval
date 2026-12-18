@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Run the eval set LIVE (costs real money, about $0.05 per case).
+#   bin/eval [--only id,id] [--record] [--dry]
+# --record also saves the preset cases as replay recordings (data/replays).
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+ensure_deps
+cd "$ROOT"
+[[ " $* " == *" --dry "* ]] || load_secrets
+exec "$NODE_BIN/npx" tsx src/server/evals/run.ts "$@"

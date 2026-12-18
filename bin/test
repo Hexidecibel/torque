@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Unit tests (vitest). Never calls the API: the agent loop runs on a scripted
+# fake client. Takes a shared job slot so it does not pile onto other builds.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+SLOT="${TORQUE_JOB_QUEUE:-}"
+if [[ -x "$SLOT" && "${TORQUE_IN_SLOT:-0}" != "1" ]]; then
+  exec "$SLOT" --kind test --name "fleet-copilot test" -- env TORQUE_IN_SLOT=1 "$ROOT/bin/test" "$@"
+fi
+ensure_deps
+cd "$ROOT"
+# No key in the test environment, ever.
+exec env -u ANTHROPIC_API_KEY "$NODE_BIN/npx" vitest run "$@"
