@@ -106,14 +106,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <span class="pd" />
             <span>{{ live ? 'Live' : 'Replay' }}</span>
           </span>
-          <span v-else class="skel" style="width: 70px; height: 26px; border-radius: 99px" />
+          <span v-else class="skel sk3" />
           <label v-if="state" class="role">
             <span class="role-label">Acting as</span>
             <select class="select role-select" :value="state.role" aria-label="Acting as role" @change="onRole">
               <option v-for="r in roles" :key="r" :value="r">{{ state.users.find((u) => u.role === r)?.name }} · {{ state.roles[r].label }}</option>
             </select>
           </label>
-          <span v-else class="skel" style="width: 220px; height: 34px" />
+          <span v-else class="skel sk4" />
           <button class="btn btn-ghost icon-btn reset-sm" type="button" aria-label="Reset sandbox" title="Reset sandbox" :disabled="run.status === 'running'" @click="onReset">
             <Icon name="reset" :size="16" />
           </button>
@@ -141,12 +141,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </div>
         <div v-else-if="!state" class="page" aria-busy="true" aria-label="Loading">
-          <span class="skel" style="width: 280px; height: 22px; margin-bottom: 18px" />
-          <span class="skel" style="width: 100%; height: 132px; margin-bottom: 16px; border-radius: 12px" />
+          <span class="skel sk5" />
+          <span class="skel sk6" />
           <div class="skel-row">
-            <span class="skel" style="height: 88px; border-radius: 10px" />
-            <span class="skel" style="height: 88px; border-radius: 10px" />
-            <span class="skel" style="height: 88px; border-radius: 10px" />
+            <span class="skel sk7" />
+            <span class="skel sk7" />
+            <span class="skel sk7" />
           </div>
         </div>
         <component :is="view" v-else />

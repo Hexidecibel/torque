@@ -60,9 +60,9 @@ const byCategory = computed(() => {
 
     <div v-else-if="runs === null" aria-busy="true">
       <div class="kpis">
-        <span v-for="i in 4" :key="i" class="skel" style="height: 78px; border-radius: 12px" />
+        <span v-for="i in 4" :key="i" class="skel sk12" />
       </div>
-      <span class="skel" style="height: 320px; border-radius: 12px; margin-top: 16px" />
+      <span class="skel sk13" />
     </div>
 
     <div v-else-if="!runs.length" class="card">

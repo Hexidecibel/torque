@@ -159,10 +159,10 @@ onMounted(() => {
         <div v-else-if="run.status === 'running'" class="card waiting">
           <div class="card-head"><div class="card-title"><Icon name="doc" :size="15" /> Proposed changes</div></div>
           <div class="card-body">
-            <span class="skel" style="width: 40%; height: 14px" />
-            <span class="skel" style="width: 90%; height: 12px; margin-top: 12px" />
-            <span class="skel" style="width: 75%; height: 12px; margin-top: 8px" />
-            <span class="skel" style="width: 100%; height: 96px; margin-top: 16px; border-radius: 10px" />
+            <span class="skel sk8" />
+            <span class="skel sk9" />
+            <span class="skel sk10" />
+            <span class="skel sk11" />
             <p class="muted small wait-copy">The plan appears here once the agent has read what it needs. Nothing is written until you click Apply.</p>
           </div>
         </div>

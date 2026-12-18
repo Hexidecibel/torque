@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Run the eval set LIVE (costs real money, about $0.05 per case).
+# Run the eval set LIVE (costs real money, about $0.02 per case, ~$0.20 total).
 #   bin/eval [--only id,id] [--record] [--dry]
 # --record also saves the preset cases as replay recordings (data/replays).
+case " $* " in *" -h "*|*" --help "*) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
 ensure_deps
 cd "$ROOT"

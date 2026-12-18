@@ -157,8 +157,8 @@ const cachedShare = computed(() => {
       <li v-if="running" class="step thinking" aria-live="polite">
         <span class="rail"><span class="node busy"><span class="spinner" /></span></span>
         <div class="body">
-          <span class="skel" style="width: 62%; height: 12px" />
-          <span class="skel" style="width: 38%; height: 12px; margin-top: 8px" />
+          <span class="skel sk1" />
+          <span class="skel sk2" />
           <span class="sr-only">The agent is working</span>
         </div>
       </li>

@@ -186,7 +186,7 @@ const flagIcon = (f: GuardrailFlag) => (f.severity === 'block' ? 'x' : f.severit
       </template>
 
       <template v-else-if="!nothingToWrite">
-        <div v-if="status === 'blocked' && run.applyResult" class="blocked rise" role="alert">
+        <div v-if="status === 'blocked' && run.applyResult" class="refused rise" role="alert">
           <Icon name="lock" :size="15" />
           <div>
             <div class="dt">Apply was refused on the server</div>
@@ -268,9 +268,9 @@ const flagIcon = (f: GuardrailFlag) => (f.severity === 'block' ? 'x' : f.severit
 .perm svg { margin-top: 2px; flex: none; color: var(--muted); }
 .perm.warn { color: #fde68a; }
 .perm.warn svg { color: var(--warn); }
-.blocked { display: flex; gap: 10px; align-items: flex-start; flex: 1 1 100%; padding: 10px 12px; border-radius: 9px; background: var(--bad-soft); border: 1px solid rgba(248, 113, 113, 0.35); font-size: 13px; }
-.blocked > svg { color: var(--bad); margin-top: 2px; flex: none; }
-.blocked ul { margin: 4px 0; padding-left: 16px; color: var(--text); }
+.refused { display: flex; gap: 10px; align-items: flex-start; flex: 1 1 100%; padding: 10px 12px; border-radius: 9px; background: var(--bad-soft); border: 1px solid rgba(248, 113, 113, 0.35); font-size: 13px; }
+.refused > svg { color: var(--bad); margin-top: 2px; flex: none; }
+.refused ul { margin: 4px 0; padding-left: 16px; color: var(--text); }
 .dt { font-weight: 600; color: var(--text); }
 .small { font-size: 12.5px; }
 .done-line { display: flex; gap: 12px; align-items: center; flex: 1 1 260px; }

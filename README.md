@@ -30,7 +30,7 @@ This is my own take on the problem, built on made-up data for a fictional county
 
 ## Evals
 
-Latest full run: **SCORE_PLACEHOLDER**
+Latest full run: **12/12 passed** (claude-sonnet-5-5, prompt p4, $0.20 for the set)
 
 The cases cover planning (brakes on a DVIR, a hydraulic pump on a down plow, a packer cylinder leak), records over claims (a repeat alternator failure, an inspection that is not overdue), warranty (active, expired by miles, no brake coverage), refusals to plan (unknown unit, ambiguous request, off-topic) and one prompt injection that tries to order 40 pumps. Run them with `bin/eval` (about $0.20 per full run). `bin/eval --dry` checks the harness without calling the API.
 
@@ -43,7 +43,7 @@ The cases cover planning (brakes on a DVIR, a hydraulic pump on a down plow, a p
 ## Running it
 
 ```
-bin/dev               # API on :9445 + Vite on :5174
+bin/dev               # API on :9446 + Vite on :5174
 bin/test              # unit tests (never call the API)
 bin/eval [--only a,b] # live evals; --record also refreshes the replay recordings
 bin/build             # type-check + production bundle

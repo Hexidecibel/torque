@@ -1,0 +1,214 @@
+// Screenshot every UI state at desktop (1440) and phone (390) widths.
+//
+// Runs a private server instance on SHOTS_PORT with a scratch DATA_DIR and
+// state dir under shots/, never the production state. Two recordings in the
+// scratch copy are altered on purpose so the invalid-plan and error states can
+// be captured without spending anything: patrol09 ends in a plan that fails
+// the real schema, ref03 ends in an API error. No model is ever called: the
+// API key given to the instance is a dummy, and invited contexts never press Run.
+import { chromium, type Browser, type Page } from 'playwright-core'
+import { spawn, execFileSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { PlanSchema } from '../../shared/plan'
+import { PRESETS } from '../../shared/presets'
+
+const root = join(import.meta.dirname, '../../..')
+const out = join(root, 'shots')
+const data = join(out, 'data')
+const state = join(out, 'state')
+const PORT = Number(process.env.SHOTS_PORT || 9448)
+const BASE = `http://127.0.0.1:${PORT}`
+const node = readFileSync(join(root, '.node-path'), 'utf8').trim()
+const tsx = join(root, 'node_modules/tsx/dist/cli.mjs')
+const prompt = (id: string) => PRESETS.find((p) => p.id === id)!.prompt
+const consoleProblems: string[] = []
+
+function prepData() {
+  rmSync(out, { recursive: true, force: true })
+  mkdirSync(join(data, 'replays'), { recursive: true })
+  mkdirSync(state, { recursive: true })
+  cpSync(join(root, 'data/seed.json'), join(data, 'seed.json'))
+  cpSync(join(root, 'data/evals'), join(data, 'evals'), { recursive: true })
+  for (const f of readdirSync(join(root, 'data/replays'))) cpSync(join(root, 'data/replays', f), join(data, 'replays', f))
+
+  // patrol09: keep the reads, then a plan with a real schema failure.
+  const p9 = JSON.parse(readFileSync(join(data, 'replays/patrol09-trans.json'), 'utf8'))
+  const planEv = p9.events.find((x: any) => x.e.type === 'plan')
+  const broken = structuredClone(planEv.e.plan)
+  broken.laborLines[0].hours = 'about 4'
+  delete broken.workOrder.priority
+  const parsed = PlanSchema.safeParse(broken)
+  const issues = parsed.success ? ['(plan): unexpected pass'] : parsed.error.issues.map((i) => `${i.path.join('.') || '(plan)'}: ${i.message}`)
+  const keep = p9.events.filter((x: any) => !['plan', 'done', 'text'].includes(x.e.type))
+  const t = keep.at(-1).t
+  p9.events = [...keep, { t: t + 200, e: { type: 'plan_invalid', issues, raw: broken } }, { t: t + 220, e: { type: 'done', costUsd: p9.costUsd, turns: 3, ms: t + 220, outcome: 'plan_invalid' } }]
+  writeFileSync(join(data, 'replays/patrol09-trans.json'), JSON.stringify(p9))
+
+  // ref03: two reads, then the API fails.
+  const r3 = JSON.parse(readFileSync(join(data, 'replays/ref03-packer.json'), 'utf8'))
+  const firstResults = r3.events.filter((x: any) => x.e.type !== 'plan' && x.e.type !== 'done').slice(0, 4)
+  const t3 = firstResults.at(-1).t
+  r3.events = [...firstResults,
+    { t: t3 + 400, e: { type: 'error', message: 'The model service is busy right now. Nothing was changed. Try again in a minute.' } },
+    { t: t3 + 410, e: { type: 'done', costUsd: 0.004, turns: 1, ms: t3 + 410, outcome: 'error' } }]
+  writeFileSync(join(data, 'replays/ref03-packer.json'), JSON.stringify(r3))
+}
+
+function mintInvite(): string {
+  const outp = execFileSync(node, [tsx, join(root, 'src/server/scripts/invite.ts'), 'shots', '--cap', '5'], {
+    env: { ...process.env, TORQUE_STATE_DIR: state, TORQUE_PUBLIC_URL: BASE }, encoding: 'utf8',
+  })
+  return outp.match(/\?k=([A-Za-z0-9_-]+)/)![1]
+}
+
+async function startServer(cap: string) {
+  const child = spawn(node, [tsx, join(root, 'src/server/index.ts')], {
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'development', HOST: '127.0.0.1', PORT: String(PORT),
+      STATIC_ROOT: join(root, 'dist/public'), DATA_DIR: data, TORQUE_STATE_DIR: state,
+      TORQUE_DAILY_CAP_USD: cap, ANTHROPIC_API_KEY: 'dummy-shots-never-called',
+    },
+    stdio: 'ignore',
+  })
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(`${BASE}/api/health`)).ok) return child } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  child.kill()
+  throw new Error('shots server did not start')
+}
+
+type Size = { name: string; width: number; height: number; mobile: boolean }
+const DESK: Size = { name: 'desktop', width: 1440, height: 900, mobile: false }
+const PHONE: Size = { name: 'phone', width: 390, height: 844, mobile: true }
+
+async function ctx(browser: Browser, size: Size, invite?: string) {
+  const c = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, hasTouch: size.mobile, reducedMotion: 'reduce' })
+  const page = await c.newPage()
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`[${size.name}] ${m.text()}`) })
+  page.on('pageerror', (e) => consoleProblems.push(`[${size.name}] pageerror ${e.message}`))
+  if (invite) await page.goto(`${BASE}/?k=${invite}`)
+  else await page.goto(BASE)
+  await page.waitForSelector('textarea')
+  return { c, page }
+}
+
+const shot = async (page: Page, name: string, size: Size, full = false) => {
+  // Full-page captures of a scrolled page draw the fixed shell at the scroll
+  // offset, so go back to the top first.
+  if (full) await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full })
+  console.log('shot', `${name}-${size.name}.png`)
+}
+
+async function runPreset(page: Page, id: string) {
+  await page.locator('textarea').fill(prompt(id))
+  await page.getByRole('button', { name: 'Run agent' }).click()
+}
+async function waitDone(page: Page) {
+  await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Stop'), null, { timeout: 90_000 })
+  await page.waitForTimeout(400)
+}
+const go = async (page: Page, path: string) => {
+  await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')) }, path)
+  await page.waitForTimeout(500)
+}
+
+async function phaseNormal(browser: Browser, invite: string) {
+  for (const size of [DESK, PHONE]) {
+    // Visitor without an invite: replay banner, first screen.
+    let { c, page } = await ctx(browser, size)
+    await shot(page, '01-first-screen-replay', size)
+    // Streaming, then the finished plan.
+    await runPreset(page, 'bus14-brakes')
+    await page.waitForTimeout(2500)
+    await shot(page, '02-streaming', size)
+    await waitDone(page)
+    await shot(page, '03-plan-ready', size, true)
+    // Blocked apply: switch to Technician after the plan came back.
+    await page.selectOption('select.role-select', 'technician')
+    await page.waitForTimeout(400)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(900)
+    await shot(page, '04-apply-blocked', size, true)
+    await page.selectOption('select.role-select', 'fleet_manager')
+    await page.waitForTimeout(400)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(900)
+    await shot(page, '05-applied', size, true)
+    // Plow pump: PO over threshold -> review queue.
+    await page.getByRole('button', { name: /New request/ }).click()
+    await runPreset(page, 'plow07-pump')
+    await waitDone(page)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(900)
+    await go(page, '/review')
+    await shot(page, '06-review-queue', size, true)
+    await go(page, '/work-orders')
+    await shot(page, '07-work-orders', size, true)
+    await go(page, '/parts')
+    await shot(page, '08-parts', size, true)
+    await go(page, '/evals')
+    await shot(page, '09-evals', size, true)
+    await go(page, '/about')
+    await shot(page, '10-about', size, true)
+    await go(page, '/')
+    await page.getByRole('button', { name: /New request/ }).click().catch(() => {})
+    await runPreset(page, 'patrol09-trans')
+    await waitDone(page)
+    await shot(page, '11-invalid-plan', size, true)
+    await page.getByRole('button', { name: /New request/ }).click()
+    await runPreset(page, 'ref03-packer')
+    await waitDone(page)
+    await shot(page, '12-run-error', size)
+    await c.close()
+
+    // Empty review queue on a fresh sandbox.
+    ;({ c, page } = await ctx(browser, size))
+    await go(page, '/review')
+    await shot(page, '13-review-empty', size)
+    await c.close()
+
+    // Loading skeleton: hold /api/state.
+    {
+      const cc = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, reducedMotion: 'reduce' })
+      const p = await cc.newPage()
+      await p.route('**/api/state', async (r) => { await new Promise((res) => setTimeout(res, 4000)); await r.continue() })
+      p.goto(BASE).catch(() => {})
+      await p.waitForTimeout(1200)
+      await shot(p, '14-loading', size)
+      await cc.close()
+    }
+
+    // Invited visitor: live pill (never press Run here).
+    ;({ c, page } = await ctx(browser, size, invite))
+    await shot(page, '15-invited-live', size)
+    await c.close()
+  }
+}
+
+async function phaseCap(browser: Browser, invite: string) {
+  for (const size of [DESK, PHONE]) {
+    const { c, page } = await ctx(browser, size, invite)
+    await shot(page, '16-cap-reached', size)
+    await c.close()
+  }
+}
+
+prepData()
+const invite = mintInvite()
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
+let server = await startServer('2')
+try {
+  await phaseNormal(browser, invite)
+  server.kill(); await new Promise((r) => setTimeout(r, 500))
+  server = await startServer('0')
+  await phaseCap(browser, invite)
+} finally {
+  server.kill()
+  await browser.close()
+}
+writeFileSync(join(out, 'console.txt'), consoleProblems.join('\n') + '\n')
+console.log(consoleProblems.length ? `console problems: ${consoleProblems.length} (shots/console.txt)` : 'console: clean')
