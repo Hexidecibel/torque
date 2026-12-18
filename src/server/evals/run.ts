@@ -59,6 +59,7 @@ async function runCase(ec: (typeof CASES)[number]) {
   const checks = ec.grade(cap)
   const pass = checks.every((x) => x.pass)
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${ec.id.padEnd(26)} $${out.costUsd.toFixed(3)}  ${out.turns} turns${pass ? '' : '  <- ' + checks.filter((x) => !x.pass).map((x) => x.label + (x.detail ? ` (${x.detail})` : '')).join('; ')}`)
+  if (!pass && process.env.TORQUE_EVAL_VERBOSE) console.log(JSON.stringify({ text: cap.text, tools: cap.toolsCalled, plan: cap.plan, flags: cap.check?.flags }, null, 1))
   if (record && PRESETS.some((p) => p.id === ec.id)) {
     const rec: Recording = {
       id: ec.id, prompt: ec.prompt, role: ec.role, model: MODEL, promptVersion: PROMPT_VERSION,

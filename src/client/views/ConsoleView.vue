@@ -127,7 +127,7 @@ onMounted(() => {
         <div class="tile card">
           <div class="ti"><Icon name="search" :size="15" /></div>
           <div class="tt">Reads, never writes</div>
-          <p>Five read-only tools: asset, history, PM, inspections, parts. The model has no tool that changes a record.</p>
+          <p>Six read-only tools: asset, history, PM, inspections, parts, labor guide. The model has no tool that changes a record.</p>
         </div>
         <div class="tile card">
           <div class="ti"><Icon name="shieldCheck" :size="15" /></div>

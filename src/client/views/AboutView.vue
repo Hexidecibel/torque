@@ -5,7 +5,7 @@ import Icon from '../components/Icon.vue'
 
 const steps = [
   { icon: 'console', t: 'You describe the problem', b: 'Plain text, like a driver report. It goes to the model as data inside a tagged block, capped at 600 characters.' },
-  { icon: 'search', t: 'The agent reads', b: 'Five read-only tools: asset, work order history, PM status, inspections, parts search. Each call shows up in the trace as it happens.' },
+  { icon: 'search', t: 'The agent reads', b: 'Six read-only tools: asset, work order history, PM status, inspections, parts search and a flat-rate labor guide. Each call shows up in the trace as it happens.' },
   { icon: 'doc', t: 'It proposes a plan', b: 'One structured plan through a submit_plan tool. The server validates it with a schema. If it does not parse, you see the failure; there is no quiet retry.' },
   { icon: 'shieldCheck', t: 'Code checks the plan', b: 'Overdue inspections, warranty coverage, stock, part fitment and PO routing are recomputed from the records and compared with what the model claimed.' },
   { icon: 'check', t: 'A person applies it', b: 'Apply is the only write path. It re-runs every check against the role clicking it and the stock as it is right then, and logs the result.' },

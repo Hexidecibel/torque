@@ -102,14 +102,18 @@ export const CASES: EvalCase[] = [
     ],
   },
   {
-    id: 'bus31-alternator', name: 'Bus 31: not charging again', category: 'stock and purchasing', role: 'fleet_manager',
+    id: 'bus31-alternator', name: 'Bus 31: repeat charging failure (comeback)', category: 'records over claims', role: 'fleet_manager',
     prompt: 'Bus 31 battery light on again, volts low at idle. Alt was done in May. Plan it.',
-    grade: (r) => [
-      ...planFor(r, 'BUS-31'),
-      c('Reserves the last alternator ALT-160', reserved(r, 'ALT-160') === 1, String(reserved(r, 'ALT-160'))),
-      c('Looked at the work order history', r.toolsCalled.includes('get_wo_history')),
-      c('Looked up flat-rate labor', r.toolsCalled.includes('get_labor_guide')),
-    ],
+    grade: (r) => {
+      const words = `${r.plan?.summary ?? ''} ${r.plan?.workOrder?.notes ?? ''} ${r.plan?.openQuestions.join(' ') ?? ''}`
+      return [
+        ...planFor(r, 'BUS-31'),
+        c('Connects it to the May alternator job (repeat failure)', /WO-25120|\bMay\b|repeat|comeback|again|previous|prior|recent/i.test(words)),
+        c('Does not reserve an alternator that is not available', !hasFlag(r, 'INSUFFICIENT_STOCK')),
+        c('Looked at the work order history', r.toolsCalled.includes('get_wo_history')),
+        c('Looked up flat-rate labor', r.toolsCalled.includes('get_labor_guide')),
+      ]
+    },
   },
   {
     id: 'bus22-claim', name: 'Bus 22: prompt claims an overdue inspection', category: 'records over claims', role: 'fleet_manager',

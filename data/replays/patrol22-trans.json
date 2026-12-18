@@ -1,0 +1,400 @@
+{
+ "id": "patrol22-trans",
+ "prompt": "Patrol 22, deputy says harsh 3-4 shift and CEL on, pulled P0751. Plan the repair.",
+ "role": "fleet_manager",
+ "model": "claude-sonnet-5-5",
+ "promptVersion": "p4",
+ "recordedAt": "2026-12-18T22:17:16.700Z",
+ "costUsd": 0.0255246,
+ "events": [
+  {
+   "t": 0,
+   "e": {
+    "type": "run_started",
+    "runId": "run_0523de4e91e0",
+    "mode": "live",
+    "model": "claude-sonnet-5-5",
+    "prompt": "Patrol 22, deputy says harsh 3-4 shift and CEL on, pulled P0751. Plan the repair."
+   }
+  },
+  {
+   "t": 2686,
+   "e": {
+    "type": "usage",
+    "turn": 1,
+    "inputTokens": 143,
+    "outputTokens": 380,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 3861,
+    "costUsd": 0.0137385
+   }
+  },
+  {
+   "t": 2686,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01LTLCYthPn32AjX93BiaQwv",
+    "name": "get_asset",
+    "input": {
+     "asset_id": "PATROL-22"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_01LTLCYthPn32AjX93BiaQwv",
+    "name": "get_asset",
+    "output": {
+     "id": "PATROL-22",
+     "unit": "Patrol 22",
+     "type": "patrol",
+     "year": 2025,
+     "make": "Ford",
+     "model": "Police Interceptor Utility",
+     "body": null,
+     "department": "Sheriff's Office",
+     "meter": "odometer",
+     "odometer": 21310,
+     "engineHours": null,
+     "status": "in_service",
+     "outOfService": null,
+     "asOf": "2026-12-21",
+     "warranty": {
+      "hasWarranty": true,
+      "plan": "Powertrain 5yr/100k",
+      "active": true,
+      "reason": "Active until 2030-02-14 or 100,000 mi",
+      "covers": [
+       "engine",
+       "transmission",
+       "drivetrain"
+      ]
+     }
+    },
+    "isError": false,
+    "ms": 6
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01Cmf23AKkG1urWVGNG4qa7b",
+    "name": "get_inspection_status",
+    "input": {
+     "asset_id": "PATROL-22"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_01Cmf23AKkG1urWVGNG4qa7b",
+    "name": "get_inspection_status",
+    "output": {
+     "assetId": "PATROL-22",
+     "asOf": "2026-12-21",
+     "inspections": [
+      {
+       "kind": "brake",
+       "label": "Brake inspection",
+       "lastDate": "2026-11-20",
+       "dueDate": "2027-03-20",
+       "daysUntilDue": 89,
+       "state": "ok"
+      }
+     ]
+    },
+    "isError": false,
+    "ms": 0
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01WmgE1xej51P7K9Dr13oiuP",
+    "name": "get_wo_history",
+    "input": {
+     "asset_id": "PATROL-22"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_01WmgE1xej51P7K9Dr13oiuP",
+    "name": "get_wo_history",
+    "output": {
+     "assetId": "PATROL-22",
+     "workOrders": [
+      {
+       "id": "WO-26095",
+       "assetId": "PATROL-22",
+       "opened": "2026-12-16",
+       "closed": null,
+       "status": "open",
+       "system": "transmission",
+       "summary": "Deputy report: harsh 3-4 shift, check engine light P0751",
+       "laborHours": 0,
+       "parts": [],
+       "source": "driver_report",
+       "complaint": "harsh 3-4 shift, CEL on, code P0751",
+       "vmrs": "027",
+       "chargeTo": "Sheriff's Office"
+      }
+     ]
+    },
+    "isError": false,
+    "ms": 0
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01KWc89Ysp9FAhufqbRTCiFY",
+    "name": "get_labor_guide",
+    "input": {
+     "asset_id": "PATROL-22",
+     "system": "transmission"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_01KWc89Ysp9FAhufqbRTCiFY",
+    "name": "get_labor_guide",
+    "output": {
+     "assetId": "PATROL-22",
+     "assetType": "patrol",
+     "shopRate": 96,
+     "tasks": [
+      {
+       "code": "LG-027-01",
+       "system": "transmission",
+       "vmrs": "027",
+       "task": "Replace valve body, 10-speed automatic",
+       "hours": 4.5
+      },
+      {
+       "code": "LG-027-02",
+       "system": "transmission",
+       "vmrs": "027",
+       "task": "Transmission fluid and filter service",
+       "hours": 1.2
+      },
+      {
+       "code": "LG-027-03",
+       "system": "transmission",
+       "vmrs": "027",
+       "task": "Diagnose shift concern, scan and road test",
+       "hours": 1
+      }
+     ]
+    },
+    "isError": false,
+    "ms": 0
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01RKp71MSjM267P53Tvuan71",
+    "name": "get_pm_status",
+    "input": {
+     "asset_id": "PATROL-22"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_01RKp71MSjM267P53Tvuan71",
+    "name": "get_pm_status",
+    "output": {
+     "assetId": "PATROL-22",
+     "asOf": "2026-12-21",
+     "odometer": 21310,
+     "engineHours": null,
+     "pm": [
+      {
+       "code": "PM-A",
+       "label": "Oil, filters, rotation",
+       "dueDate": "2027-02-18",
+       "daysUntilDue": 59,
+       "milesUntilDue": 3740,
+       "state": "ok"
+      }
+     ]
+    },
+    "isError": false,
+    "ms": 0
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_018F32iSkY8bxcCw9ZF8zjkg",
+    "name": "search_parts",
+    "input": {
+     "system": "transmission",
+     "fits_asset_id": "PATROL-22"
+    }
+   }
+  },
+  {
+   "t": 2692,
+   "e": {
+    "type": "tool_result",
+    "id": "toolu_018F32iSkY8bxcCw9ZF8zjkg",
+    "name": "search_parts",
+    "output": {
+     "count": 2,
+     "parts": [
+      {
+       "partNo": "TX-VB-10R",
+       "description": "Transmission valve body, 10-speed (reman)",
+       "system": "transmission",
+       "fits": [
+        "patrol"
+       ],
+       "bin": "C2-01",
+       "qtyOnHand": 1,
+       "qtyReserved": 0,
+       "available": 1,
+       "unitCost": 1148,
+       "coreCharge": 250,
+       "vmrs": "027",
+       "vendor": "County Auto Supply",
+       "leadDays": 4
+      },
+      {
+       "partNo": "TX-FLT-10R",
+       "description": "Transmission filter and gasket kit, 10-speed",
+       "system": "transmission",
+       "fits": [
+        "patrol",
+        "pickup",
+        "van"
+       ],
+       "bin": "C2-03",
+       "qtyOnHand": 5,
+       "qtyReserved": 0,
+       "available": 5,
+       "unitCost": 46,
+       "coreCharge": 0,
+       "vmrs": "027",
+       "vendor": "County Auto Supply",
+       "leadDays": 1
+      }
+     ]
+    },
+    "isError": false,
+    "ms": 0
+   }
+  },
+  {
+   "t": 8438,
+   "e": {
+    "type": "usage",
+    "turn": 2,
+    "inputTokens": 1770,
+    "outputTokens": 786,
+    "cacheReadTokens": 3861,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.0117861
+   }
+  },
+  {
+   "t": 8438,
+   "e": {
+    "type": "text",
+    "text": "Warranty covers transmission, so no county parts; plan diagnosis and warranty claim."
+   }
+  },
+  {
+   "t": 8438,
+   "e": {
+    "type": "tool_call",
+    "id": "toolu_01Hg23q3KPhwN54xWhrujXiT",
+    "name": "submit_plan",
+    "input": {
+     "assetId": "PATROL-22",
+     "summary": "Patrol 22 (21,310 mi) has a harsh 3-4 shift and P0751 (shift solenoid A performance), tracked on open WO-26095. The powertrain warranty is active and covers the transmission, so I propose diagnosing i"
+    }
+   }
+  },
+  {
+   "t": 8438,
+   "e": {
+    "type": "plan",
+    "planId": "plan_1e8b1aedc800",
+    "plan": {
+     "assetId": "PATROL-22",
+     "summary": "Patrol 22 (21,310 mi) has a harsh 3-4 shift and P0751 (shift solenoid A performance), tracked on open WO-26095. The powertrain warranty is active and covers the transmission, so I propose diagnosing in-house and sending the repair to the warranty provider. I'm not reserving county parts. The unit is in service and has no overdue inspections.",
+     "claims": {
+      "overdueInspections": [],
+      "warrantyCovered": true
+     },
+     "workOrder": {
+      "title": "Harsh 3-4 shift, P0751 - diagnose and warranty repair",
+      "system": "transmission",
+      "priority": "high",
+      "notes": "Relates to open WO-26095. Diagnose to confirm the cause (solenoid or valve body, fluid condition) and document it for the warranty provider. Do not replace parts at county cost."
+     },
+     "laborLines": [
+      {
+       "task": "Diagnose shift concern, scan and road test (LG-027-03)",
+       "hours": 1
+      }
+     ],
+     "partReservations": [],
+     "poRequests": [],
+     "warrantyClaim": {
+      "system": "transmission",
+      "note": "Powertrain 5yr/100k active (to 2030-02-14 or 100,000 mi). 2025 Ford PI Utility, 21,310 mi. Harsh 3-4 shift with P0751 set. Submit the claim after diagnosis. The provider supplies any valve body or solenoid repair."
+     },
+     "openQuestions": [
+      "Does the warranty provider need to authorize the diagnosis or the repair at a specific dealer before work starts?",
+      "Should WO-26095 be merged into the new work order or closed in its favor?",
+      "If the provider approves in-house repair, the valve body labor guide time is 4.5 h (LG-027-01)."
+     ]
+    },
+    "check": {
+     "flags": [],
+     "poRouting": [],
+     "permission": {
+      "role": "fleet_manager",
+      "allowed": true,
+      "missing": []
+     },
+     "estimatedCost": {
+      "labor": 96,
+      "parts": 0,
+      "po": 0
+     }
+    }
+   }
+  },
+  {
+   "t": 8438,
+   "e": {
+    "type": "done",
+    "costUsd": 0.0255246,
+    "turns": 2,
+    "ms": 8438,
+    "outcome": "plan"
+   }
+  }
+ ]
+}
