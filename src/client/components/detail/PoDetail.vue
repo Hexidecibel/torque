@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { state, decidePo, roleLabel } from '../../lib/api'
+import { findPo } from '../../lib/entities'
+import { money, time } from '../../lib/format'
+import EntityLink from '../EntityLink.vue'
+import Linkify from '../Linkify.vue'
+
+const props = defineProps<{ id: string }>()
+const po = computed(() => findPo(props.id)!)
+const thr = computed(() => state.value?.org.poReviewThreshold ?? 0)
+const canApprove = computed(() => !!state.value && state.value.roles[state.value.role].permissions.includes('approve_po'))
+const busy = ref(false)
+async function decide(d: 'approve' | 'reject') {
+  busy.value = true
+  await decidePo(po.value.id, d)
+  busy.value = false
+}
+const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Needs review'], submitted: ['info', 'Auto-submitted'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'] }
+</script>
+
+<template>
+  <div class="det">
+    <div class="dhead">
+      <div class="dtitle"><span class="mono">{{ po.id }}</span><span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span></div>
+      <dl class="kv">
+        <dt>Vendor</dt><dd>{{ po.vendor }}</dd>
+        <dt>Asset</dt><dd><EntityLink kind="asset" :id="po.assetId" class="mono" /></dd>
+        <dt>Plan</dt><dd><EntityLink kind="plan" :id="po.planId" class="mono" /></dd>
+        <dt>Requested</dt><dd><EntityLink kind="tech" :id="po.requestedBy" /> <span class="dim">{{ time(po.requestedAt) }}</span></dd>
+        <template v-if="po.decidedBy"><dt>Decided</dt><dd><EntityLink kind="tech" :id="po.decidedBy" /> <span class="dim">{{ po.decidedAt ? time(po.decidedAt) : '' }}</span></dd></template>
+      </dl>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Part #</th><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
+      <tbody><tr><td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td><td class="clip">{{ po.description }}</td><td class="num">{{ po.qty }}</td><td class="num">{{ money(po.unitCost) }}</td><td class="num">{{ money(po.total) }}</td></tr></tbody>
+      <tfoot><tr><td colspan="4" class="muted">Total</td><td class="num strong">{{ money(po.total) }}</td></tr></tfoot>
+    </table>
+    <div class="dsec">
+      <div class="label">Approval</div>
+      <div :class="po.total > thr ? 'warn-t' : 'muted'">{{ po.total > thr ? `Over the ${money(thr)} limit · a fleet manager decides` : `Under ${money(thr)} · submitted without review` }}</div>
+      <div class="muted"><Linkify :text="po.reason" /></div>
+      <div v-if="po.status === 'pending_review'" class="dact">
+        <span v-if="!canApprove" class="dim">{{ roleLabel(state!.role) }} can't approve</span>
+        <span class="sp" />
+        <button class="btn sm" type="button" :disabled="busy" @click="decide('reject')">Reject</button>
+        <button class="btn sm primary" type="button" :disabled="busy" @click="decide('approve')">Approve</button>
+      </div>
+    </div>
+  </div>
+</template>

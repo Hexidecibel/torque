@@ -10,6 +10,8 @@ const props = defineProps<{ assets: Asset[]; selected?: string | null; mini?: bo
 const emit = defineEmits<{ select: [id: string]; failed: []; ready: [] }>()
 const el = ref<HTMLDivElement | null>(null)
 let map: MlMap | null = null
+// Panes resize without a window resize (split handle), so watch the box itself.
+let ro: ResizeObserver | null = null
 const markers = new Map<string, { m: Marker; dot: HTMLElement }>()
 let dead = false
 
@@ -30,10 +32,13 @@ onMounted(async () => {
     const bounds = new ml.LngLatBounds()
     for (const a of pts) bounds.extend([a.location!.lng, a.location!.lat])
     map = new ml.Map({
-      container: el.value, style: STYLE_URL, bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 },
+      container: el.value, style: STYLE_URL,
+      ...(pts.length === 1 ? { center: [pts[0].location!.lng, pts[0].location!.lat] as [number, number], zoom: 12 } : { bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 } }),
       interactive: !props.mini, attributionControl: props.mini ? false : { compact: true }, dragRotate: false, pitchWithRotate: false,
     })
     map.touchZoomRotate?.disableRotation()
+    ro = new ResizeObserver(() => map?.resize())
+    ro.observe(el.value)
     map.on('error', (e) => { if (!map?.loaded() && (e as { error?: { status?: number } }).error) fail() })
     // The dark style names a sprite it doesn't ship; give it a blank so the console stays quiet.
     map.on('styleimagemissing', (e: { id: string }) => { if (!map?.hasImage(e.id)) map?.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }) })
@@ -59,6 +64,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  ro?.disconnect()
   dead = true
   map?.remove()
 })

@@ -3,7 +3,11 @@ import { computed, ref } from 'vue'
 import { state } from '../lib/api'
 import { shortDate, humanize, money } from '../lib/format'
 import { vmrsCode } from '../../shared/vmrs'
+import { openRef, useListNav, isOpen, paneRef, refKey } from '../lib/router'
 import Icon from '../components/Icon.vue'
+import EntityLink from '../components/EntityLink.vue'
+import SplitPane from '../components/SplitPane.vue'
+import PaneDetail from '../components/PaneDetail.vue'
 
 const SOURCE: Record<string, string> = {
   dvir: 'DVIR', pm: 'PM', inspection: 'Inspection', road_call: 'Road call', tech_found: 'Tech found', driver_report: 'Driver', plan: 'Agent plan',
@@ -23,10 +27,14 @@ const counts = computed(() => {
   const all = state.value?.workOrders ?? []
   return { open: all.filter((w) => w.closed === null).length, all: all.length, agent: all.filter((w) => w.planId).length }
 })
+useListNav(() => rows.value.map((w) => ({ kind: 'wo', id: w.id })))
 const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s === 'waiting_parts' || s === 'sublet' ? 'warn' : s === 'closed' || s === 'completed' ? 'plain' : 'plain')
 </script>
 
 <template>
+  <div class="view">
+  <SplitPane :single="!paneRef" :reveal="paneRef && refKey(paneRef)" :label="['Work orders', 'Detail']">
+  <template #top>
   <div class="page">
     <div class="bar">
       <div class="seg" role="group" aria-label="Filter">
@@ -43,16 +51,19 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
         <table class="tbl">
           <thead><tr><th>WO</th><th>Asset</th><th>Opened</th><th class="hide-sm">Source</th><th class="hide-sm">VMRS</th><th>Summary</th><th class="num hide-sm">Hrs</th><th class="hide-sm">Charge to</th><th>Status</th></tr></thead>
           <tbody>
-            <tr v-for="w in rows" :key="w.id">
+            <tr
+              v-for="w in rows" :key="w.id" class="click" :class="{ on: isOpen({ kind: 'wo', id: w.id }) }" :data-ref="`wo:${w.id}`" tabindex="0"
+              @click="openRef({ kind: 'wo', id: w.id })" @keydown.enter.self="openRef({ kind: 'wo', id: w.id })"
+            >
               <td class="mono nowrap">{{ w.id }}</td>
-              <td class="mono nowrap">{{ w.assetId }}</td>
+              <td class="nowrap"><EntityLink kind="asset" :id="w.assetId" class="mono" /></td>
               <td class="nowrap muted">{{ shortDate(w.opened) }}</td>
               <td class="hide-sm muted nowrap">{{ w.source ? SOURCE[w.source] : '—' }}</td>
-              <td class="hide-sm mono muted" :title="humanize(w.system)">{{ w.vmrs ?? vmrsCode(w.system) }}</td>
+              <td class="hide-sm muted" :title="humanize(w.system)"><EntityLink kind="vmrs" :id="w.vmrs ?? vmrsCode(w.system)" class="mono" /></td>
               <td class="clip" :title="w.complaint ?? w.summary">
                 {{ w.summary }}
                 <span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.cost) }}</span>
-                <span v-if="w.planId" class="dim mono" title="Created by an applied plan"> · {{ w.planId }}</span>
+                <span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span>
               </td>
               <td class="num hide-sm">{{ w.laborHours ? w.laborHours.toFixed(1) : '' }}</td>
               <td class="hide-sm muted clip">{{ w.chargeTo ?? '' }}</td>
@@ -63,5 +74,9 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
       </div>
       <div v-if="!rows.length" class="empty"><Icon name="search" :size="14" />No matches</div>
     </div>
+  </div>
+  </template>
+  <template #bottom><PaneDetail /></template>
+  </SplitPane>
   </div>
 </template>

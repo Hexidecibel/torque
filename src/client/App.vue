@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { ROUTES, currentPath, go, onLinkClick, subCrumb } from './lib/router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ROUTES, currentPath, go, onLinkClick, subCrumb, fullRef } from './lib/router'
+import { refTitle } from './lib/entities'
 import { state, loadError, refresh, setRole, resetSandbox, pendingPos, run } from './lib/api'
 import { tour, startTour, shouldAutoStart } from './lib/tour'
 import type { Role } from '../shared/types'
@@ -9,6 +10,9 @@ import Icon from './components/Icon.vue'
 import Help from './components/Help.vue'
 import Toasts from './components/Toasts.vue'
 import Tour from './components/Tour.vue'
+import Drawer from './components/Drawer.vue'
+import Tooltip from './components/Tooltip.vue'
+import DetailPage from './views/DetailPage.vue'
 import ConsoleView from './views/ConsoleView.vue'
 import WorkOrdersView from './views/WorkOrdersView.vue'
 import MapView from './views/MapView.vue'
@@ -21,12 +25,13 @@ const views: Record<string, unknown> = {
   '/': ConsoleView, '/work-orders': WorkOrdersView, '/map': MapView, '/parts': PartsView,
   '/review': ReviewView, '/evals': EvalsView, '/about': AboutView,
 }
-const view = computed(() => views[currentPath.value] ?? ConsoleView)
+const view = computed(() => (fullRef.value ? DetailPage : views[currentPath.value] ?? ConsoleView))
 const title = computed(() => ROUTES.find((r) => r.path === currentPath.value)?.label ?? 'Console')
 
 const crumbs = computed(() => {
   const out = [title.value]
-  if (currentPath.value === '/' && run.plan) {
+  if (fullRef.value) out.push(refTitle(fullRef.value))
+  else if (currentPath.value === '/' && run.plan) {
     out.push(run.plan.plan.assetId)
     out.push(run.applyResult?.created.workOrderId ?? 'Draft')
   } else if (subCrumb.value) out.push(subCrumb.value)
@@ -61,6 +66,29 @@ function onRole(e: Event) {
 function onReset() {
   if (run.status === 'running') return
   void resetSandbox()
+}
+
+// Phone tab bar: five sections plus More (Evals, About, Tour, Reset).
+const TABS = [
+  { path: '/', label: 'Console', icon: 'console' },
+  { path: '/work-orders', label: 'Orders', icon: 'clipboard' },
+  { path: '/map', label: 'Map', icon: 'map' },
+  { path: '/parts', label: 'Parts', icon: 'package' },
+  { path: '/review', label: 'Review', icon: 'inbox' },
+]
+const moreOpen = ref(false)
+const inMore = computed(() => currentPath.value === '/evals' || currentPath.value === '/about')
+function moreGo(path: string) {
+  moreOpen.value = false
+  go(path)
+}
+function moreTour() {
+  moreOpen.value = false
+  void startTour()
+}
+function moreReset() {
+  moreOpen.value = false
+  onReset()
 }
 function focusPrompt() {
   if (currentPath.value !== '/') go('/')
@@ -114,6 +142,7 @@ const stopAuto = watch(state, (s) => {
     <div class="col">
       <header class="top">
         <span class="mlogo"><Logo /></span>
+        <span class="mtitle">{{ fullRef ? refTitle(fullRef) : title }}</span>
         <ol class="crumbs" aria-label="Breadcrumb">
           <li v-for="(c, i) in crumbs" :key="i" :class="{ last: i === crumbs.length - 1, mono: i > 0 }">{{ c }}</li>
         </ol>
@@ -130,8 +159,8 @@ const stopAuto = watch(state, (s) => {
           <select id="role" class="input role-select" :value="state.role" title="Acting as" data-tour="role" @change="onRole">
             <option v-for="r in roles" :key="r" :value="r">{{ state.roles[r].label }}</option>
           </select>
-          <button class="btn ghost icon" type="button" aria-label="Start tour" title="Tour" @click="startTour()"><Icon name="help" :size="16" /></button>
-          <button class="btn ghost icon" type="button" aria-label="Reset sandbox" title="Reset sandbox" :disabled="run.status === 'running'" @click="onReset"><Icon name="reset" :size="15" /></button>
+          <button class="btn ghost icon dsk" type="button" aria-label="Start tour" title="Tour" @click="startTour()"><Icon name="help" :size="16" /></button>
+          <button class="btn ghost icon dsk" type="button" aria-label="Reset sandbox" title="Reset sandbox" :disabled="run.status === 'running'" @click="onReset"><Icon name="reset" :size="15" /></button>
         </template>
       </header>
 
@@ -147,14 +176,26 @@ const stopAuto = watch(state, (s) => {
 
     <nav class="tabs" aria-label="Main">
       <a
-        v-for="r in ROUTES" :key="r.path" :href="r.path" :class="{ on: currentPath === r.path }"
+        v-for="r in TABS" :key="r.path" :href="r.path" :class="{ on: currentPath === r.path }"
         :aria-current="currentPath === r.path ? 'page' : undefined" @click="onLinkClick($event, r.path)"
       >
-        <Icon :name="r.icon" :size="17" /><span>{{ r.label.split(' ')[0] }}</span>
+        <Icon :name="r.icon" :size="18" /><span>{{ r.label }}</span><i v-if="countFor(r.path)" class="badge">{{ countFor(r.path) }}</i>
       </a>
+      <button type="button" :class="{ on: inMore || moreOpen }" :aria-expanded="moreOpen" aria-controls="more-menu" @click="moreOpen = !moreOpen">
+        <Icon name="more" :size="18" /><span>More</span>
+      </button>
     </nav>
+    <div v-if="moreOpen" class="more-scrim" aria-hidden="true" @click="moreOpen = false" />
+    <div v-if="moreOpen" id="more-menu" class="more-menu" role="menu">
+      <button type="button" role="menuitem" :class="{ on: currentPath === '/evals' }" @click="moreGo('/evals')"><Icon name="flask" :size="15" />Evals</button>
+      <button type="button" role="menuitem" :class="{ on: currentPath === '/about' }" @click="moreGo('/about')"><Icon name="info" :size="15" />About</button>
+      <button type="button" role="menuitem" @click="moreTour"><Icon name="play" :size="15" />Tour</button>
+      <button type="button" role="menuitem" :disabled="run.status === 'running'" @click="moreReset"><Icon name="reset" :size="15" />Reset sandbox</button>
+    </div>
   </div>
+  <Drawer />
   <Toasts />
+  <Tooltip />
   <Tour />
 </template>
 
@@ -198,21 +239,45 @@ main:focus { outline: none; }
 .loading .grid { display: grid; grid-template-columns: 1fr 380px; gap: 10px; }
 .tabs { display: none; }
 @media (max-width: 1100px) { .mtext { display: none; } .mshort { display: inline; } }
+.mtitle { display: none; }
 @media (max-width: 760px) {
+  .shell { flex-direction: column; height: calc(100dvh - var(--tour-pad, 0px)); min-height: 0; overflow: hidden; padding-top: env(safe-area-inset-top); }
+  .col { min-height: 0; flex: 1; }
+  .top { position: static; flex: none; height: 40px; }
+  main { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .crumbs, .dsk { display: none; }
+  .mtitle { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .side { display: none; }
   .top { padding: 0 6px 0 10px; gap: 4px; }
-  .mlogo { display: inline-flex; margin-right: 6px; }
+  .mlogo { display: inline-flex; margin-right: 4px; }
+  .mode { margin-right: 2px; }
+  .mode :deep(.help) { display: none; }
   .crumbs { font-size: 12px; }
   .role-select { width: 112px; }
   .loading .grid { grid-template-columns: 1fr; }
   .tabs {
-    display: flex; flex-direction: row; gap: 0; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: 56px;
+    display: flex; flex-direction: row; gap: 0; flex: none; height: calc(52px + env(safe-area-inset-bottom)); z-index: 25;
     background: #0b0c0e; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
   }
-  .tabs a {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    color: var(--text-3); text-decoration: none; font-size: 10px; min-width: 0;
+  .tabs a, .tabs button {
+    position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 52px;
+    color: var(--text-3); text-decoration: none; font-size: 10.5px; min-width: 0; background: none; border: 0; cursor: pointer; padding: 0;
   }
-  .tabs a.on { color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+  .tabs a.on, .tabs button.on { color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+  .badge {
+    position: absolute; top: 5px; left: calc(50% + 6px); min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-2); font: 600 9.5px/13px var(--sans); font-style: normal; text-align: center;
+  }
+  .more-scrim { position: fixed; inset: 0; z-index: 40; }
+  .more-menu {
+    position: fixed; right: 6px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 41; min-width: 180px; padding: 4px;
+    background: #262a30; border: 1px solid #3a3f47; border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, .55); display: flex; flex-direction: column;
+  }
+  .more-menu button {
+    display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 0; background: none; color: var(--text); cursor: pointer;
+    border-radius: 4px; font-size: 14px; text-align: left;
+  }
+  .more-menu button:hover, .more-menu button.on { background: rgba(255, 255, 255, .06); }
+  .more-menu button:disabled { opacity: .45; }
 }
 </style>

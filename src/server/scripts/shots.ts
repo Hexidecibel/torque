@@ -23,6 +23,7 @@ const node = readFileSync(join(root, '.node-path'), 'utf8').trim()
 const tsx = join(root, 'node_modules/tsx/dist/cli.mjs')
 const prompt = (id: string) => PRESETS.find((p) => p.id === id)!.prompt
 const consoleProblems: string[] = []
+const layoutProblems: string[] = []
 
 function prepData() {
   rmSync(out, { recursive: true, force: true })
@@ -82,6 +83,8 @@ async function startServer(cap: string) {
 type Size = { name: string; width: number; height: number; mobile: boolean }
 const DESK: Size = { name: 'desktop', width: 1440, height: 900, mobile: false }
 const PHONE: Size = { name: 'phone', width: 390, height: 844, mobile: true }
+const SMALL: Size = { name: 'phone360', width: 360, height: 780, mobile: true }
+const PHONES = [PHONE, SMALL]
 
 async function ctx(browser: Browser, size: Size, invite?: string, opts: { tour?: boolean; quiet?: boolean; blockTiles?: boolean } = {}) {
   const c = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, hasTouch: size.mobile, reducedMotion: 'reduce' })
@@ -104,8 +107,19 @@ const shot = async (page: Page, name: string, size: Size, full = false) => {
   // offset, so go back to the top first.
   if (full) await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(250)
-  await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full })
+  if (size.mobile) await checkFit(page, `${name}-${size.name}`)
+  await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full && !size.mobile })
   console.log('shot', `${name}-${size.name}.png`)
+}
+
+// On a phone the shell owns the screen: the document must never scroll, and
+// nothing may stick out sideways.
+async function checkFit(page: Page, label: string) {
+  const r = await page.evaluate(() => {
+    const d = document.scrollingElement!
+    return { h: d.scrollHeight, w: d.scrollWidth, ih: innerHeight, iw: innerWidth }
+  })
+  if (r.h > r.ih + 1 || r.w > r.iw + 1) layoutProblems.push(`${label}: page ${r.w}x${r.h} > viewport ${r.iw}x${r.ih}`)
 }
 
 async function runPreset(page: Page, id: string) {
@@ -122,7 +136,7 @@ const go = async (page: Page, path: string) => {
 }
 
 async function phaseNormal(browser: Browser, invite: string) {
-  for (const size of [DESK, PHONE]) {
+  for (const size of [DESK, ...PHONES]) {
     // Visitor without an invite: replay banner, first screen.
     let { c, page } = await ctx(browser, size)
     await shot(page, '01-first-screen-replay', size)
@@ -203,17 +217,17 @@ async function phaseNormal(browser: Browser, invite: string) {
 
 async function phaseMapFallback(browser: Browser) {
   for (const size of [DESK, PHONE]) {
-    // Tiles blocked: the map gives up quietly and shows the asset table.
+    // Tiles blocked: the map gives up quietly; the asset list stays.
     const { c, page } = await ctx(browser, size, undefined, { quiet: true, blockTiles: true })
     await go(page, '/map')
-    await page.waitForSelector('.fallback', { timeout: 20_000 })
+    await page.waitForSelector('.mapbox.off', { timeout: 20_000 })
     await shot(page, '19-map-fallback', size)
     await c.close()
   }
 }
 
 async function phaseTour(browser: Browser) {
-  for (const size of [DESK, PHONE]) {
+  for (const size of [DESK, ...PHONES]) {
     // First visit: the tour starts on its own and drives the recorded Bus 14 run.
     const { c, page } = await ctx(browser, size, undefined, { tour: true })
     await page.waitForSelector('.tour .callout')
@@ -221,6 +235,7 @@ async function phaseTour(browser: Browser) {
     for (let i = 1; ; i++) {
       await page.waitForFunction(() => !document.querySelector('.tour .busy'), null, { timeout: 30_000 })
       await page.waitForTimeout(700)
+      if (size.mobile) await checkFit(page, `tour${i}-${size.name}`)
       await page.screenshot({ path: join(out, `t${String(i).padStart(2, '0')}-tour-${size.name}.png`) })
       console.log('shot', `t${String(i).padStart(2, '0')}-tour-${size.name}.png`)
       const label = (await page.locator('.tour .nx').textContent())?.trim()
@@ -232,6 +247,95 @@ async function phaseTour(browser: Browser) {
     console.log(`tour ${size.name}: ${((Date.now() - t0) / 1000).toFixed(1)}s, focus after: ${focused}`)
     await page.waitForTimeout(400)
     await page.screenshot({ path: join(out, `t99-tour-after-${size.name}.png`) })
+    await c.close()
+  }
+}
+
+// Drill-in: every id opens a detail. Desktop stacks drawers; phones use the lower pane.
+async function phaseDrill(browser: Browser) {
+  for (const size of [DESK, PHONE]) {
+    const { c, page } = await ctx(browser, size)
+    await runPreset(page, 'bus14-brakes')
+    await waitDone(page)
+    await page.locator('.trace .lb').first().click()
+    await page.waitForTimeout(500)
+    await shot(page, 'd1-step-detail', size)
+    await page.keyboard.press('Escape')
+    await page.locator('.plan .flag').first().click()
+    await page.waitForTimeout(500)
+    await shot(page, 'd2-flag-detail', size)
+    await page.keyboard.press('Escape')
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(6000)
+    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await runPreset(page, 'plow07-pump')
+    await waitDone(page)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(6000)
+
+    await go(page, '/work-orders')
+    await page.locator('tr[data-ref^="wo:"]').first().click()
+    await page.waitForTimeout(500)
+    await shot(page, 'd3-wo-detail', size)
+    await page.locator('.dframe a.elink[href^="/assets/"]').first().click()
+    await page.waitForTimeout(700)
+    await shot(page, 'd4-asset-stacked', size)
+    await page.locator('.dframe a.elink[href^="/parts/"]').first().click({ timeout: 3000 }).catch(async () => {
+      await page.locator('.dframe .dtabs button', { hasText: 'Parts' }).click().catch(() => {})
+      await page.waitForTimeout(300)
+      await page.locator('.dframe a.elink[href^="/parts/"]').first().click({ timeout: 3000 }).catch(() => {})
+    })
+    await page.waitForTimeout(500)
+    await shot(page, 'd5-part-stacked', size)
+    await page.locator('.dframe button[aria-label="Expand"], .dframe button[aria-label="Open full page"]').first().click()
+    await page.waitForTimeout(800)
+    await shot(page, 'd6-full-page', size)
+    await go(page, '/review')
+    await page.locator('tr[data-ref^="po:"]').first().click()
+    await page.waitForTimeout(500)
+    await shot(page, 'd7-po-detail', size)
+    await c.close()
+
+    // Deep link straight to a full page.
+    const d = await ctx(browser, size)
+    await d.page.goto(`${BASE}/assets/BUS-14`)
+    await d.page.waitForSelector('.dframe')
+    await d.page.waitForTimeout(1500)
+    await shot(d.page, 'd8-asset-deeplink', size)
+    await d.c.close()
+  }
+}
+
+// Every toast variant, a tooltip and a help popover.
+async function phaseToasts(browser: Browser) {
+  for (const size of [DESK, PHONE]) {
+    const { c, page } = await ctx(browser, size)
+    await page.selectOption('select.role-select', 'technician')
+    await page.waitForTimeout(400)
+    await shot(page, 'n1-toast-info', size)
+    await runPreset(page, 'bus14-brakes')
+    await waitDone(page)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(700)
+    await shot(page, 'n2-toast-blocked', size)
+    await page.selectOption('select.role-select', 'fleet_manager')
+    await page.waitForTimeout(5500)
+    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await runPreset(page, 'plow07-pump')
+    await waitDone(page)
+    await page.locator('button.apply').click()
+    await page.waitForTimeout(700)
+    await shot(page, 'n3-toast-applied-review', size)
+    await page.waitForTimeout(6500)
+    if (!size.mobile) {
+      await page.locator('.plan tfoot [title]').first().hover().catch(() => {})
+      await page.waitForTimeout(700)
+      await shot(page, 'n4-tooltip', size)
+    }
+    await page.mouse.move(5, 5)
+    await page.locator('.plan .help button').first().click()
+    await page.waitForTimeout(400)
+    await shot(page, 'n5-help-popover', size)
     await c.close()
   }
 }
@@ -252,6 +356,8 @@ try {
   await phaseTour(browser)
   await phaseNormal(browser, invite)
   await phaseMapFallback(browser)
+  await phaseDrill(browser)
+  await phaseToasts(browser)
   server.kill(); await new Promise((r) => setTimeout(r, 500))
   server = await startServer('0')
   await phaseCap(browser, invite)
@@ -260,4 +366,6 @@ try {
   await browser.close()
 }
 writeFileSync(join(out, 'console.txt'), consoleProblems.join('\n') + '\n')
+writeFileSync(join(out, 'layout.txt'), layoutProblems.join('\n') + '\n')
+console.log(layoutProblems.length ? `layout problems: ${layoutProblems.length} (shots/layout.txt)` : 'layout: phones fit, no page scroll')
 console.log(consoleProblems.length ? `console problems: ${consoleProblems.length} (shots/console.txt)` : 'console: clean')

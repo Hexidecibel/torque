@@ -2,7 +2,11 @@
 import { computed, ref } from 'vue'
 import { state } from '../lib/api'
 import { money, humanize } from '../lib/format'
+import { openRef, useListNav, isOpen, paneRef, refKey } from '../lib/router'
 import Icon from '../components/Icon.vue'
+import EntityLink from '../components/EntityLink.vue'
+import SplitPane from '../components/SplitPane.vue'
+import PaneDetail from '../components/PaneDetail.vue'
 
 const q = ref('')
 const onlyShort = ref(false)
@@ -15,6 +19,7 @@ const rows = computed(() => {
     return `${p.partNo} ${p.description} ${p.system} ${p.vendor} ${p.fits.join(' ')}`.toLowerCase().includes(s)
   })
 })
+useListNav(() => rows.value.map((p) => ({ kind: 'part', id: p.partNo })))
 const stats = computed(() => ({
   skus: parts.value.length,
   out: parts.value.filter((p) => p.available === 0).length,
@@ -24,6 +29,9 @@ const stats = computed(() => ({
 </script>
 
 <template>
+  <div class="view">
+  <SplitPane :single="!paneRef" :reveal="paneRef && refKey(paneRef)" :label="['Parts', 'Detail']">
+  <template #top>
   <div class="page">
     <div class="stats">
       <div><b>{{ stats.skus }}</b><span>SKUs</span></div>
@@ -43,15 +51,18 @@ const stats = computed(() => ({
     <div class="panel">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Part #</th><th>Description</th><th class="hide-sm">VMRS</th><th class="hide-sm">Bin</th><th class="hide-sm">Fits</th><th class="num">On hand</th><th class="num hide-sm">Rsv</th><th class="num">Avail</th><th class="num">Unit</th><th class="hide-sm">Vendor</th></tr></thead>
+          <thead><tr><th>Part #</th><th>Description</th><th class="hide-sm">VMRS</th><th class="hide-sm">Bin</th><th class="hide-sm">Fits</th><th class="num hide-sm">On hand</th><th class="num hide-sm">Rsv</th><th class="num">Avail</th><th class="num">Unit</th><th class="hide-sm">Vendor</th></tr></thead>
           <tbody>
-            <tr v-for="p in rows" :key="p.partNo">
+            <tr
+              v-for="p in rows" :key="p.partNo" class="click" :class="{ on: isOpen({ kind: 'part', id: p.partNo }) }" :data-ref="`part:${p.partNo}`" tabindex="0"
+              @click="openRef({ kind: 'part', id: p.partNo })" @keydown.enter.self="openRef({ kind: 'part', id: p.partNo })"
+            >
               <td class="mono nowrap">{{ p.partNo }}</td>
               <td class="clip" :title="p.description">{{ p.description }}</td>
-              <td class="hide-sm mono muted" :title="humanize(p.system)">{{ p.vmrs ?? '' }}</td>
+              <td class="hide-sm muted" :title="humanize(p.system)"><EntityLink v-if="p.vmrs" kind="vmrs" :id="p.vmrs" class="mono" /></td>
               <td class="hide-sm mono muted">{{ p.bin }}</td>
               <td class="hide-sm muted clip">{{ p.fits.map(humanize).join(', ') }}</td>
-              <td class="num">{{ p.qtyOnHand }}</td>
+              <td class="num hide-sm">{{ p.qtyOnHand }}</td>
               <td class="num hide-sm muted">{{ p.qtyReserved || '' }}</td>
               <td class="num" :class="{ 'bad-t': p.available === 0, 'warn-t': p.available > 0 && p.available <= 2 }">{{ p.available }}</td>
               <td class="num">{{ money(p.unitCost) }}<span v-if="p.coreCharge" class="dim" :title="`Core charge ${money(p.coreCharge)}`"> +c</span></td>
@@ -63,4 +74,15 @@ const stats = computed(() => ({
       <div v-if="!rows.length" class="empty"><Icon name="search" :size="14" />No matches</div>
     </div>
   </div>
+  </template>
+  <template #bottom><PaneDetail /></template>
+  </SplitPane>
+  </div>
 </template>
+
+<style scoped>
+@media (max-width: 760px) {
+  .stats > div { padding: 5px 10px; flex: 1 1 0; border-bottom: 0; }
+  .stats b { font-size: 14px; }
+}
+</style>

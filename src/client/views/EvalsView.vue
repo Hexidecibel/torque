@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { loadEvals } from '../lib/api'
 import { apiCost, date, secs, humanize } from '../lib/format'
 import Icon from '../components/Icon.vue'
+import SplitPane from '../components/SplitPane.vue'
 
 interface Check { label: string; pass: boolean; detail?: string }
 interface Case { id: string; name: string; category: string; pass: boolean; checks: Check[] }
@@ -32,12 +33,16 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
 </script>
 
 <template>
-  <div class="page">
+  <div v-if="error || runs === null || !runs.length || !current" class="page">
     <div v-if="error" class="panel"><div class="empty">Load failed<button class="btn sm" type="button" @click="load">Retry</button></div></div>
     <div v-else-if="runs === null" class="panel" aria-busy="true"><div class="panel-b"><span class="skel sk4" /><span class="skel sk5" /></div></div>
     <div v-else-if="!runs.length" class="panel"><div class="empty">No eval runs</div></div>
 
-    <template v-else-if="current">
+  </div>
+  <div v-else class="view evals">
+    <SplitPane :label="['Scenarios', 'History']" :ratio="0.62">
+      <template #top>
+      <div class="page ev1">
       <div class="stats">
         <div><span class="label">Score</span><b class="mono" :class="tone(current)">{{ current.passed }}/{{ current.total }}</b></div>
         <div><span class="label">Model</span><b class="mono">{{ current.model }}</b></div>
@@ -46,8 +51,7 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
         <div><span class="label">Time</span><b class="mono">{{ secs(current.ms) }}</b></div>
       </div>
 
-      <div class="cols">
-        <div class="panel">
+        <div class="panel scen">
           <div class="panel-h">Scenarios <span class="count">{{ current.cases.length }}</span><span class="sp" /><span class="dim mono rid">{{ current.id }}</span></div>
           <div class="tbl-wrap">
             <table class="tbl">
@@ -73,7 +77,10 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
             </table>
           </div>
         </div>
-
+      </div>
+      </template>
+      <template #bottom>
+      <div class="page ev2">
         <div class="panel">
           <div class="panel-h">History <span class="count">{{ runs.length }}</span></div>
           <div class="tbl-wrap">
@@ -90,12 +97,16 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
           </div>
         </div>
       </div>
-    </template>
+      </template>
+    </SplitPane>
   </div>
 </template>
 
 <style scoped>
-.cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; align-items: start; }
+.evals { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+.ev1 { padding-right: 5px; }
+.ev2 { padding-left: 5px; }
+.scen { margin-top: 10px; }
 .panel-h .sp { flex: 1; }
 .rid { font-weight: 400; font-size: 11px; }
 .row { cursor: pointer; }
@@ -103,5 +114,6 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
 .mk { width: 22px; }
 .sub td { background: var(--bg); padding-top: 4px; padding-bottom: 8px; }
 .chk { font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; }
-@media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .evals { grid-template-columns: 1fr; } .ev1 { padding-right: 12px; } .ev2 { padding-left: 12px; padding-top: 0; } }
+@media (max-width: 760px) { .evals { display: block; } .scen { margin-top: 0; } .ev1, .ev2 { padding: 0; } }
 </style>

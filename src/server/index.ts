@@ -31,7 +31,7 @@ if (STATIC_ROOT && existsSync(path.join(STATIC_ROOT, 'index.html'))) {
   })
   app.get('*', (c) => {
     const p = c.req.path
-    if (p.startsWith('/api/') || p.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(p)) return c.json({ error: 'Not found.' }, 404)
+    if (p.startsWith('/api/') || /\.[a-z0-9]+$/i.test(p)) return c.json({ error: 'Not found.' }, 404)
     c.header('Cache-Control', 'no-cache')
     return c.html(indexHtml)
   })

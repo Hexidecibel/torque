@@ -51,7 +51,7 @@ export async function setRole(role: Role, quiet = false) {
   try {
     state.value = await call<State>('/api/role', { role })
     const user = state.value.users.find((u) => u.role === role)
-    if (!quiet) toast('info', state.value.roles[role].label, user?.name)
+    if (!quiet) toast('info', `Acting as ${state.value.roles[role].label}`, user?.name)
   } catch (e) {
     toast('bad', 'Failed', friendly(e))
   }
@@ -61,7 +61,7 @@ export async function resetSandbox(quiet = false) {
   try {
     state.value = await call<State>('/api/reset', {})
     clearRun()
-    if (!quiet) toast('info', 'Sandbox reset')
+    if (!quiet) toast('info', 'Sandbox reset', 'Records restored to the seed data')
   } catch (e) {
     toast('bad', 'Failed', friendly(e))
   }
@@ -259,12 +259,12 @@ export async function applyCurrentPlan() {
       run.planStatus = 'applied'
       const c = r.result.created
       const bits = [c.workOrderId, ...c.purchaseOrders.map((p) => p.id)].filter(Boolean)
-      toast('ok', 'Applied', bits.join(' · '))
       const review = c.purchaseOrders.filter((p) => p.status === 'pending_review')
-      if (review.length) toast('warn', 'To review', review.map((p) => p.id).join(', '), 7000)
+      if (review.length) toast('warn', `${review.length} PO${review.length > 1 ? 's' : ''} need review`, review.map((p) => p.id).join(', '), { action: { label: 'Open review queue', path: '/review' }, ms: 6000 })
+      toast('ok', 'Plan applied', bits.join(' · '), c.workOrderId ? { action: { label: `View ${c.workOrderId}`, ref: { kind: 'wo', id: c.workOrderId } } } : {})
     } else {
       run.planStatus = 'blocked'
-      toast('bad', 'Blocked', r.result.blockedReasons[0])
+      toast('bad', 'Blocked at apply', r.result.blockedReasons[0])
     }
   } catch (e) {
     toast('bad', 'Failed', friendly(e))
@@ -278,7 +278,7 @@ export async function discardCurrentPlan() {
   try {
     state.value = await call<State>(`/api/plans/${encodeURIComponent(run.plan.planId)}/discard`, {})
     run.planStatus = 'discarded'
-    toast('info', 'Discarded')
+    toast('info', 'Plan discarded', 'Nothing was written')
   } catch (e) {
     toast('bad', 'Failed', friendly(e))
   }
@@ -288,7 +288,7 @@ export async function decidePo(poId: string, decision: 'approve' | 'reject') {
   try {
     const r = await call<{ result: { ok: boolean; message?: string }; state: State }>(`/api/pos/${encodeURIComponent(poId)}/decision`, { decision })
     state.value = r.state
-    if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', decision === 'approve' ? 'Approved' : 'Rejected', poId)
+    if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', `${poId} ${decision === 'approve' ? 'approved' : 'rejected'}`, undefined, { action: { label: `View ${poId}`, ref: { kind: 'po', id: poId } } })
     else toast('bad', 'Not allowed', r.result.message)
   } catch (e) {
     toast('bad', 'Failed', friendly(e))

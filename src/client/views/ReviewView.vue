@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { state, pendingPos, decidePo, roleLabel, draftPrompt } from '../lib/api'
-import { go } from '../lib/router'
+import { go, openRef, useListNav, isOpen, paneRef, refKey } from '../lib/router'
 import { money, time, humanize } from '../lib/format'
 import Help from '../components/Help.vue'
+import EntityLink from '../components/EntityLink.vue'
+import Linkify from '../components/Linkify.vue'
+import SplitPane from '../components/SplitPane.vue'
+import PaneDetail from '../components/PaneDetail.vue'
 
 const busy = ref<string | null>(null)
 const planFilter = ref('')
@@ -11,6 +15,8 @@ const canApprove = computed(() => !!state.value && state.value.roles[state.value
 const pos = computed(() => state.value?.purchaseOrders ?? [])
 const audit = computed(() => (state.value?.audit ?? []).filter((a) => !planFilter.value || a.planId === planFilter.value))
 const planIds = computed(() => [...new Set((state.value?.audit ?? []).map((a) => a.planId).filter((x): x is string => !!x))])
+
+useListNav(() => pos.value.map((p) => ({ kind: 'po', id: p.id })))
 
 async function decide(id: string, d: 'approve' | 'reject') {
   busy.value = id + d
@@ -31,7 +37,10 @@ const ACTION_TONE: Record<string, string> = {
 </script>
 
 <template>
-  <div class="page">
+  <div class="view">
+  <SplitPane :reveal="paneRef && refKey(paneRef)" :label="['Purchase orders', 'Audit log']">
+  <template #top>
+  <div class="page pg1">
     <div class="panel" data-tour="review">
       <div class="panel-h">
         Purchase orders
@@ -42,23 +51,26 @@ const ACTION_TONE: Record<string, string> = {
       </div>
       <div class="tbl-wrap">
         <table v-if="pos.length" class="tbl">
-          <thead><tr><th>PO</th><th class="num">Qty</th><th>Part #</th><th class="hide-sm">Description</th><th>Asset</th><th class="num">Total</th><th class="hide-sm">Requested</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>PO</th><th class="num hide-sm">Qty</th><th>Part #</th><th class="hide-sm">Description</th><th class="hide-sm">Asset</th><th class="num">Total</th><th class="hide-sm">Requested</th><th>Status</th><th /></tr></thead>
           <tbody>
-            <tr v-for="po in pos" :key="po.id" :class="{ pend: po.status === 'pending_review' }">
+            <tr
+              v-for="po in pos" :key="po.id" class="click" :class="{ pend: po.status === 'pending_review', on: isOpen({ kind: 'po', id: po.id }) }" :data-ref="`po:${po.id}`" tabindex="0"
+              @click="openRef({ kind: 'po', id: po.id })" @keydown.enter.self="openRef({ kind: 'po', id: po.id })"
+            >
               <td class="mono nowrap">{{ po.id }}</td>
-              <td class="num">{{ po.qty }}</td>
-              <td class="mono nowrap">{{ po.partNo }}</td>
+              <td class="num hide-sm">{{ po.qty }}</td>
+              <td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td>
               <td class="hide-sm clip" :title="po.reason">{{ po.description }}</td>
-              <td class="mono nowrap">{{ po.assetId }}</td>
+              <td class="nowrap hide-sm"><EntityLink kind="asset" :id="po.assetId" class="mono" /></td>
               <td class="num">{{ money(po.total) }}</td>
-              <td class="hide-sm muted nowrap">{{ po.requestedBy }}</td>
+              <td class="hide-sm muted nowrap"><EntityLink kind="tech" :id="po.requestedBy" /></td>
               <td><span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span></td>
               <td class="num nowrap">
                 <template v-if="po.status === 'pending_review'">
-                  <button class="btn sm" type="button" :disabled="!!busy" @click="decide(po.id, 'reject')">Reject</button>
-                  <button class="btn sm primary" type="button" :disabled="!!busy" :title="canApprove ? undefined : `${roleLabel(state!.role)} can't approve`" @click="decide(po.id, 'approve')">Approve</button>
+                  <button class="btn sm" type="button" :disabled="!!busy" @click.stop="decide(po.id, 'reject')">Reject</button>
+                  <button class="btn sm primary" type="button" :disabled="!!busy" :title="canApprove ? undefined : `${roleLabel(state!.role)} can't approve`" @click.stop="decide(po.id, 'approve')">Approve</button>
                 </template>
-                <span v-else class="dim">{{ po.decidedBy ?? '' }}</span>
+                <EntityLink v-else-if="po.decidedBy" kind="tech" :id="po.decidedBy" class="dim" />
               </td>
             </tr>
           </tbody>
@@ -66,7 +78,11 @@ const ACTION_TONE: Record<string, string> = {
         <div v-else class="empty">No POs yet<button class="btn sm" type="button" @click="tryPlow">Try Plow 07</button></div>
       </div>
     </div>
-
+  </div>
+  </template>
+  <template #bottom>
+  <PaneDetail>
+  <div class="page pg2">
     <div class="panel audit">
       <div class="panel-h">
         Audit log <span class="count">{{ audit.length }}</span>
@@ -79,14 +95,17 @@ const ACTION_TONE: Record<string, string> = {
       </div>
       <div class="tbl-wrap">
         <table v-if="audit.length" class="tbl">
-          <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th class="hide-sm">Plan</th><th>Detail</th></tr></thead>
+          <thead><tr><th>Time</th><th>Action</th><th class="hide-sm">Actor</th><th class="hide-sm">Plan</th><th>Detail</th></tr></thead>
           <tbody>
-            <tr v-for="a in audit" :key="a.id">
+            <tr
+              v-for="a in audit" :key="a.id" :class="{ click: !!a.planId, on: !!a.planId && isOpen({ kind: 'plan', id: a.planId }) }" :tabindex="a.planId ? 0 : undefined"
+              @click="a.planId && openRef({ kind: 'plan', id: a.planId })" @keydown.enter.self="a.planId && openRef({ kind: 'plan', id: a.planId })"
+            >
               <td class="mono nowrap muted">{{ time(a.at) }}</td>
               <td class="nowrap" :class="ACTION_TONE[a.action] ?? ''">{{ humanize(a.action) }}</td>
-              <td class="nowrap">{{ a.actor }} <span class="dim">· {{ roleLabel(a.role) }}</span></td>
-              <td class="hide-sm mono muted nowrap">{{ a.planId ?? '' }}</td>
-              <td class="clip" :title="a.detail">{{ a.detail }}</td>
+              <td class="nowrap hide-sm"><EntityLink kind="tech" :id="a.actor" /> <span class="dim">· {{ roleLabel(a.role) }}</span></td>
+              <td class="hide-sm nowrap"><EntityLink v-if="a.planId" kind="plan" :id="a.planId" class="mono" /></td>
+              <td class="clip" :title="a.detail"><Linkify :text="a.detail" /></td>
             </tr>
           </tbody>
         </table>
@@ -94,12 +113,19 @@ const ACTION_TONE: Record<string, string> = {
       </div>
     </div>
   </div>
+  </PaneDetail>
+  </template>
+  </SplitPane>
+  </div>
 </template>
 
 <style scoped>
 .panel-h .sp { flex: 1; }
 .thr { font-weight: 400; font-size: 12px; }
+.pg1 { padding-bottom: 0; }
+.pg2 { padding-top: 0; }
 .audit { margin-top: 10px; }
+@media (max-width: 760px) { .audit { margin-top: 0; } }
 .sel { height: 24px; font-size: 12px; font-weight: 400; }
 .pend td:first-child { box-shadow: inset 2px 0 0 var(--warn); }
 .tbl td .btn + .btn { margin-left: 4px; }

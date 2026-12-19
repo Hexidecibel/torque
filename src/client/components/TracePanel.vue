@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { run } from '../lib/api'
-import { apiCost, secs, tokens, toReadable } from '../lib/format'
+import { apiCost, secs, tokens } from '../lib/format'
 import Icon from './Icon.vue'
 import Help from './Help.vue'
+import Linkify from './Linkify.vue'
+import { openRef, isOpen } from '../lib/router'
 
 const open = ref<Record<string, boolean>>({})
 const toggle = (k: string) => (open.value[k] = !open.value[k])
@@ -65,17 +67,19 @@ const cached = computed(() => {
       <li v-if="!run.steps.length" class="ln dim"><span class="spin" />starting</li>
       <template v-for="s in run.steps" :key="s.key">
         <li v-if="s.kind === 'tool'" class="ln" :class="{ err: s.isError }">
-          <button class="lb" type="button" :aria-expanded="!!open[s.key]" @click="toggle(s.key)">
-            <span v-if="!s.done" class="spin" /><Icon v-else :name="open[s.key] ? 'chevronDown' : 'chevron'" :size="11" class="dim" />
+          <button
+            class="lb" type="button" :class="{ on: isOpen({ kind: 'step', id: s.key }) }" :disabled="!s.done" :data-ref="`step:${s.key}`"
+            @click="openRef({ kind: 'step', id: s.key })"
+          >
+            <span v-if="!s.done" class="spin" /><Icon v-else name="chevron" :size="11" class="dim" />
             <span class="fn">{{ s.name }}</span>
             <span class="arg">{{ argLine(s.input) }}</span>
             <span v-if="s.done" class="res" :class="s.isError ? 'bad-t' : tone(s.name, s.output)">{{ resultLine(s.name, s.output, s.isError) }}</span>
             <span v-if="s.done" class="ms">{{ s.ms ?? 0 }}ms</span>
           </button>
-          <pre v-if="open[s.key] && s.done" class="data">{{ toReadable(s.output).trim() }}</pre>
         </li>
         <li v-else-if="s.kind === 'text'" class="ln say">
-          <p :class="{ clamp: !open[s.key] }">{{ s.text }}</p>
+          <p :class="{ clamp: !open[s.key] }"><Linkify :text="s.text" /></p>
           <button v-if="s.text.length > 140" class="more" type="button" @click="toggle(s.key)">{{ open[s.key] ? 'less' : 'details' }}</button>
         </li>
         <li v-else-if="s.kind === 'plan'" class="ln">
@@ -110,6 +114,9 @@ const cached = computed(() => {
   font: inherit; color: var(--text); text-align: left; cursor: pointer; border-radius: 3px; flex-wrap: wrap;
 }
 .lb:hover { background: var(--hover); }
+.lb:disabled { cursor: default; }
+.lb:disabled:hover { background: none; }
+.lb.on { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }
 .lb.static { cursor: default; }
 .lb.static:hover { background: none; }
 .fn { color: var(--accent); }
@@ -117,7 +124,6 @@ const cached = computed(() => {
 .res { color: var(--text-2); }
 .res::before { content: '→ '; color: var(--text-3); }
 .ms { margin-left: auto; color: var(--text-3); }
-.data { margin: 2px 0 6px 22px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; font-size: 11px; color: var(--text-2); white-space: pre-wrap; max-height: 220px; overflow: auto; }
 .say { font-family: var(--sans); font-size: 12px; color: var(--text-2); padding: 4px 12px; }
 .say p { margin: 0; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -127,4 +133,5 @@ const cached = computed(() => {
 .spin { width: 10px; height: 10px; border: 1.5px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; display: inline-block; }
 .ln.dim { display: flex; align-items: center; gap: 7px; padding: 4px 12px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { .log { max-height: none; } }
 </style>

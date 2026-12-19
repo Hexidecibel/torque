@@ -2,10 +2,12 @@
 import { computed, ref } from 'vue'
 import { vmrsCode } from '../../shared/vmrs'
 import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel } from '../lib/api'
-import { go } from '../lib/router'
+import { go, openRef, isOpen } from '../lib/router'
 import { money, humanize } from '../lib/format'
 import type { Permission } from '../../shared/types'
 import Help from './Help.vue'
+import EntityLink from './EntityLink.vue'
+import Linkify from './Linkify.vue'
 
 const p = computed(() => run.plan!.plan)
 const check = computed(() => run.plan!.check)
@@ -33,7 +35,7 @@ const missing = computed(() => {
   return need.filter((x) => !have.has(x))
 })
 
-const flags = computed(() => check.value.flags.filter((f) => f.code !== 'ROLE_NOT_PERMITTED'))
+const flags = computed(() => check.value.flags.map((f, i) => ({ ...f, idx: String(i) })).filter((f) => f.code !== 'ROLE_NOT_PERMITTED'))
 const SEV = { block: { chip: 'bad', t: 'Block' }, warn: { chip: 'warn', t: 'Check' }, info: { chip: 'info', t: 'Verified' } } as const
 
 const status = computed(() => run.planStatus)
@@ -88,34 +90,37 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   <div class="panel plan" :class="status" data-tour="plan">
     <div class="panel-h">
       <span>{{ applied && created?.workOrderId ? created.workOrderId : 'Draft WO' }}</span>
-      <span class="mono dim">{{ p.assetId }}</span>
+      <EntityLink class="mono" kind="asset" :id="asset?.id ?? p.assetId" />
       <span v-if="asset" class="dim hide-sm">{{ asset.year }} {{ asset.make }} {{ asset.model }}</span>
       <span class="chip" :class="{ draft: 'pending', applied: 'ok', blocked: 'bad', discarded: 'plain' }[status]">
         {{ { draft: 'Draft', applied: 'Applied', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
       </span>
       <span class="sp" />
-      <span class="mono dim id" :title="`Plan ${run.plan!.planId}`">{{ run.plan!.planId }}</span>
+      <EntityLink class="mono id" kind="plan" :id="run.plan!.planId" />
     </div>
 
     <div v-if="p.workOrder" class="head">
       <div class="title">{{ p.workOrder.title }}</div>
       <dl class="kv">
-        <div><dt>System</dt><dd>{{ humanize(p.workOrder.system) }} <span class="mono dim" title="VMRS system code">{{ vmrsCode(p.workOrder.system) }}</span></dd></div>
+        <div><dt>System</dt><dd>{{ humanize(p.workOrder.system) }} <EntityLink class="mono" kind="vmrs" :id="vmrsCode(p.workOrder.system)" /></dd></div>
         <div><dt>Priority</dt><dd><span class="chip" :class="PRIO[p.workOrder.priority] || 'plain'">{{ humanize(p.workOrder.priority) }}</span></dd></div>
         <div v-if="asset"><dt>Charge to</dt><dd>{{ asset.department }}</dd></div>
         <div><dt>Warranty</dt><dd>{{ p.warrantyClaim ? 'Claim' : 'No' }}</dd></div>
       </dl>
-      <p class="sum" :class="{ clamp: !showDetails }">{{ p.summary }}</p>
-      <p v-if="showDetails && p.workOrder.notes" class="sum notes">{{ p.workOrder.notes }}</p>
+      <p class="sum" :class="{ clamp: !showDetails }"><Linkify :text="p.summary" /></p>
+      <p v-if="showDetails && p.workOrder.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
       <button class="more" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">{{ showDetails ? 'less' : 'details' }}</button>
     </div>
-    <div v-else class="head"><p class="sum">{{ p.summary }}</p></div>
+    <div v-else class="head"><p class="sum"><Linkify :text="p.summary" /></p></div>
 
     <div v-if="flags.length" class="flags" data-tour="flags">
-      <div v-for="(f, i) in flags" :key="i" class="flag">
+      <div
+        v-for="(f, i) in flags" :key="i" class="flag click" :class="{ on: isOpen({ kind: 'flag', id: f.idx }) }" :data-ref="`flag:${f.idx}`" tabindex="0" role="button"
+        @click="openRef({ kind: 'flag', id: f.idx })" @keydown.enter.self="openRef({ kind: 'flag', id: f.idx })"
+      >
         <span class="chip" :class="SEV[f.severity].chip">{{ SEV[f.severity].t }}</span>
         <span class="fmsg">{{ f.message }}<span v-if="f.claimed || f.expected" class="dim"> · plan: {{ f.claimed ?? '—' }} · records: {{ f.expected ?? '—' }}</span></span>
-        <Help v-if="i === 0" label="About guardrail flags">Code, not the model, recomputes inspections, warranty, stock, fitment and PO routing from the records and flags any claim that disagrees. Block flags stop Apply.</Help>
+        <Help v-if="i === 0" @click.stop label="About guardrail flags">Code, not the model, recomputes inspections, warranty, stock, fitment and PO routing from the records and flags any claim that disagrees. Block flags stop Apply.</Help>
       </div>
     </div>
 
@@ -126,7 +131,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
           <tr v-for="(r, i) in rows" :key="i" :class="r.chip">
             <td class="muted">{{ r.kind }}</td>
             <td class="num">{{ r.qty }}</td>
-            <td class="mono nowrap">{{ r.code }}</td>
+            <td class="mono nowrap"><EntityLink v-if="r.kind !== 'Labor' && r.code" kind="part" :id="partBy(r.code)?.partNo ?? r.code" /><template v-else>{{ r.code }}</template></td>
             <td class="clip" :title="r.title ?? r.desc">{{ r.desc }}</td>
             <td class="num hide-sm">{{ r.hrs }}</td>
             <td class="num">{{ r.amt ? money(r.amt) : '' }}</td>
@@ -148,13 +153,16 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 
     <div v-if="p.openQuestions.length" class="qs">
       <button class="qbtn" type="button" :aria-expanded="showQs" @click="showQs = !showQs">Questions <span class="count">{{ p.openQuestions.length }}</span></button>
-      <ol v-if="showQs"><li v-for="(q, i) in p.openQuestions" :key="i">{{ q }}</li></ol>
+      <ol v-if="showQs"><li v-for="(q, i) in p.openQuestions" :key="i"><Linkify :text="q" /></li></ol>
     </div>
 
     <div class="foot" data-tour="apply">
       <template v-if="applied && created">
         <span class="ok-t strong">Written</span>
-        <span class="mono">{{ [created.workOrderId, ...created.purchaseOrders.map((x) => x.id)].filter(Boolean).join(' · ') }}</span>
+        <span class="mono written">
+          <EntityLink v-if="created.workOrderId" kind="wo" :id="created.workOrderId" />
+          <EntityLink v-for="x in created.purchaseOrders" :key="x.id" kind="po" :id="x.id" />
+        </span>
         <span class="sp" />
         <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
         <button class="btn sm" type="button" @click="go('/review')">Audit</button>
@@ -195,7 +203,9 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .more, .qbtn { background: none; border: 0; padding: 0; color: var(--text-3); font-size: 11px; cursor: pointer; text-decoration: underline; }
 .qbtn { text-decoration: none; font-size: 12px; color: var(--text-2); }
 .flags { padding: 6px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.flag { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; }
+.flag { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; margin: 0 -6px; padding: 3px 6px; border-radius: 3px; cursor: pointer; }
+.flag:hover, .flag.on { background: var(--hover); }
+.written { display: inline-flex; gap: 8px; }
 .flag .chip { margin-top: 1px; min-width: 62px; }
 .fmsg { flex: 1; min-width: 0; }
 .lines tbody tr.pending td { color: var(--text-2); }
@@ -215,6 +225,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .plan.blocked { border-color: rgba(224, 96, 90, .4); }
 .plan.discarded { opacity: .65; }
 @media (max-width: 760px) {
+  .foot { position: sticky; bottom: 0; background: var(--surface); z-index: 2; }
   .hide-sm { display: none; }
   .lines .clip { max-width: 120px; }
   .tsplit { display: none; }

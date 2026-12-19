@@ -93,6 +93,8 @@ export interface WorkOrder {
   planId?: string
   laborLines?: { task: string; hours: number }[]
   createdBy?: string
+  // Technician who did (or is doing) the work.
+  tech?: string
   // Where the work came from: a driver's DVIR defect, a scheduled PM, an
   // inspection finding, a road call, or something a tech found.
   source?: 'dvir' | 'pm' | 'inspection' | 'road_call' | 'tech_found' | 'driver_report' | 'plan'

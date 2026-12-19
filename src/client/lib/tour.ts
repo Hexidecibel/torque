@@ -2,7 +2,7 @@
 // Runs are forced to replay (tour: true), so the tour never needs an invite or spends.
 import { reactive } from 'vue'
 import { state, run, composer, startRun, clearRun, setRole, resetSandbox, applyCurrentPlan } from './api'
-import { go, currentPath } from './router'
+import { go, currentPath, stack, fullRef } from './router'
 
 export const TOUR_KEY = 'torque.tour.v1'
 
@@ -138,7 +138,7 @@ async function show(i: number) {
   tour.busy = true
   hurry = false
   tour.i = i
-  if (currentPath.value !== s.route) go(s.route)
+  if (currentPath.value !== s.route || stack.value.length || fullRef.value) go(s.route)
   if (s.enter && !tour.entered[i]) {
     tour.entered[i] = true
     await s.enter()

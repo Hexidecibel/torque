@@ -1217,7 +1217,7 @@
       "bin": "A3-12",
       "qtyOnHand": 6,
       "qtyReserved": 0,
-      "unitCost": 186.0,
+      "unitCost": 186,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013"
@@ -1232,7 +1232,7 @@
       "bin": "A3-14",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 418.0,
+      "unitCost": 418,
       "vendor": "Midstate Truck Parts",
       "leadDays": 3,
       "vmrs": "013"
@@ -1253,7 +1253,7 @@
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013",
-      "coreCharge": 25.0
+      "coreCharge": 25
     },
     {
       "partNo": "SA-0330",
@@ -1267,7 +1267,7 @@
       "bin": "A4-05",
       "qtyOnHand": 3,
       "qtyReserved": 0,
-      "unitCost": 71.0,
+      "unitCost": 71,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013"
@@ -1282,7 +1282,7 @@
       "bin": "B1-03",
       "qtyOnHand": 8,
       "qtyReserved": 2,
-      "unitCost": 64.0,
+      "unitCost": 64,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "013"
@@ -1297,7 +1297,7 @@
       "bin": "B1-04",
       "qtyOnHand": 4,
       "qtyReserved": 0,
-      "unitCost": 88.0,
+      "unitCost": 88,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "013"
@@ -1312,11 +1312,11 @@
       "bin": "C2-01",
       "qtyOnHand": 1,
       "qtyReserved": 0,
-      "unitCost": 1148.0,
+      "unitCost": 1148,
       "vendor": "County Auto Supply",
       "leadDays": 4,
       "vmrs": "027",
-      "coreCharge": 250.0
+      "coreCharge": 250
     },
     {
       "partNo": "TX-FLT-10R",
@@ -1330,7 +1330,7 @@
       "bin": "C2-03",
       "qtyOnHand": 5,
       "qtyReserved": 0,
-      "unitCost": 46.0,
+      "unitCost": 46,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "027"
@@ -1345,11 +1345,11 @@
       "bin": "D1-01",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 6240.0,
+      "unitCost": 6240,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 6,
       "vmrs": "065",
-      "coreCharge": 800.0
+      "coreCharge": 800
     },
     {
       "partNo": "HH-0412",
@@ -1363,7 +1363,7 @@
       "bin": "D1-08",
       "qtyOnHand": 12,
       "qtyReserved": 0,
-      "unitCost": 38.0,
+      "unitCost": 38,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 2,
       "vmrs": "065"
@@ -1381,7 +1381,7 @@
       "bin": "D1-10",
       "qtyOnHand": 9,
       "qtyReserved": 0,
-      "unitCost": 54.0,
+      "unitCost": 54,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 2,
       "vmrs": "065"
@@ -1396,7 +1396,7 @@
       "bin": "D2-02",
       "qtyOnHand": 2,
       "qtyReserved": 0,
-      "unitCost": 212.0,
+      "unitCost": 212,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 5,
       "vmrs": "065"
@@ -1411,7 +1411,7 @@
       "bin": "Y-OUT-3",
       "qtyOnHand": 5,
       "qtyReserved": 0,
-      "unitCost": 612.0,
+      "unitCost": 612,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 6,
       "vmrs": "002"
@@ -1429,7 +1429,7 @@
       "bin": "E1-01",
       "qtyOnHand": 22,
       "qtyReserved": 0,
-      "unitCost": 21.0,
+      "unitCost": 21,
       "vendor": "Midstate Truck Parts",
       "leadDays": 1,
       "vmrs": "045"
@@ -1447,7 +1447,7 @@
       "bin": "E1-02",
       "qtyOnHand": 14,
       "qtyReserved": 0,
-      "unitCost": 33.0,
+      "unitCost": 33,
       "vendor": "Midstate Truck Parts",
       "leadDays": 1,
       "vmrs": "045"
@@ -1484,7 +1484,7 @@
       "bin": "E2-01",
       "qtyOnHand": 30,
       "qtyReserved": 0,
-      "unitCost": 9.0,
+      "unitCost": 9,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "045"
@@ -1501,11 +1501,11 @@
       "bin": "F1-01",
       "qtyOnHand": 2,
       "qtyReserved": 0,
-      "unitCost": 268.0,
+      "unitCost": 268,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "031",
-      "coreCharge": 22.0
+      "coreCharge": 22
     },
     {
       "partNo": "ALT-160",
@@ -1518,11 +1518,11 @@
       "bin": "F1-06",
       "qtyOnHand": 1,
       "qtyReserved": 1,
-      "unitCost": 540.0,
+      "unitCost": 540,
       "vendor": "Midstate Truck Parts",
       "leadDays": 3,
       "vmrs": "031",
-      "coreCharge": 120.0
+      "coreCharge": 120
     },
     {
       "partNo": "LT-LED-4",
@@ -1539,7 +1539,7 @@
       "bin": "F3-10",
       "qtyOnHand": 18,
       "qtyReserved": 0,
-      "unitCost": 24.0,
+      "unitCost": 24,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "034"
@@ -1556,7 +1556,7 @@
       "bin": "F4-01",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 17.0,
+      "unitCost": 17,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "002"
@@ -1573,7 +1573,7 @@
       "bin": "T-RACK-2",
       "qtyOnHand": 6,
       "qtyReserved": 2,
-      "unitCost": 465.0,
+      "unitCost": 465,
       "vendor": "Tri-County Tire",
       "leadDays": 2,
       "vmrs": "017"
@@ -1586,9 +1586,10 @@
       "opened": "2026-03-11",
       "closed": "2026-03-12",
       "status": "closed",
+      "tech": "Dana Ortiz",
       "system": "brakes",
       "summary": "Front brake pads replaced, rotors measured at minimum spec, flagged for next service",
-      "laborHours": 3.0,
+      "laborHours": 3,
       "parts": [
         {
           "partNo": "BP-4410",
@@ -1609,6 +1610,7 @@
       "opened": "2026-08-27",
       "closed": "2026-08-27",
       "status": "closed",
+      "tech": "Luis Moreno",
       "system": "brakes",
       "summary": "Quarterly air brake inspection, passed; front rotor wear noted near limit",
       "laborHours": 1.5,
@@ -1627,9 +1629,10 @@
       "opened": "2026-09-10",
       "closed": "2026-09-10",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "engine",
       "summary": "PM-A service",
-      "laborHours": 2.0,
+      "laborHours": 2,
       "parts": [
         {
           "partNo": "OF-1500",
@@ -1658,6 +1661,7 @@
       "opened": "2026-12-15",
       "closed": null,
       "status": "open",
+      "tech": "Dana Ortiz",
       "system": "brakes",
       "summary": "Driver report: grinding from front brakes at low speed",
       "laborHours": 0,
@@ -1673,6 +1677,7 @@
       "opened": "2026-09-30",
       "closed": "2026-09-30",
       "status": "closed",
+      "tech": "Luis Moreno",
       "system": "brakes",
       "summary": "Quarterly air brake inspection, passed",
       "laborHours": 1.5,
@@ -1690,6 +1695,7 @@
       "opened": "2026-05-04",
       "closed": "2026-05-06",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "electrical",
       "summary": "Alternator replaced",
       "laborHours": 2.5,
@@ -1713,9 +1719,10 @@
       "opened": "2026-12-02",
       "closed": null,
       "status": "waiting_parts",
+      "tech": "Dana Ortiz",
       "system": "engine",
       "summary": "EGR cooler leak, out of service pending dealer",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [],
       "source": "driver_report",
       "complaint": "losing coolant, no visible leak, white smoke on startup",
@@ -1723,7 +1730,7 @@
       "sublet": {
         "vendor": "Central States Bus Sales (dealer)",
         "description": "EGR cooler replacement, warranty denied (out of coverage)",
-        "cost": 3860.0
+        "cost": 3860
       },
       "vmrs": "045",
       "chargeTo": "Student Transportation"
@@ -1734,9 +1741,10 @@
       "opened": "2026-11-15",
       "closed": "2026-11-15",
       "status": "closed",
+      "tech": "Luis Moreno",
       "system": "engine",
       "summary": "PM-A service",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [
         {
           "partNo": "OF-0120",
@@ -1757,6 +1765,7 @@
       "opened": "2026-12-14",
       "closed": null,
       "status": "open",
+      "tech": "Kim Tran",
       "system": "transmission",
       "summary": "Deputy report: harsh 2-3 upshift, slipping under load",
       "laborHours": 0,
@@ -1772,6 +1781,7 @@
       "opened": "2026-12-16",
       "closed": null,
       "status": "open",
+      "tech": "Dana Ortiz",
       "system": "transmission",
       "summary": "Deputy report: harsh 3-4 shift, check engine light P0751",
       "laborHours": 0,
@@ -1787,9 +1797,10 @@
       "opened": "2026-09-14",
       "closed": "2026-09-14",
       "status": "closed",
+      "tech": "Luis Moreno",
       "system": "brakes",
       "summary": "Front pads and rotors replaced",
-      "laborHours": 2.0,
+      "laborHours": 2,
       "parts": [
         {
           "partNo": "BP-7720",
@@ -1813,9 +1824,10 @@
       "opened": "2026-03-19",
       "closed": "2026-03-19",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "inspection",
       "summary": "DOT annual inspection, passed",
-      "laborHours": 3.0,
+      "laborHours": 3,
       "parts": [],
       "source": "inspection",
       "complaint": "Annual DOT inspection due",
@@ -1830,9 +1842,10 @@
       "opened": "2026-11-30",
       "closed": "2026-12-01",
       "status": "closed",
+      "tech": "Dana Ortiz",
       "system": "hydraulics",
       "summary": "Plow lift slow; replaced leaking pressure hose, pump whine noted",
-      "laborHours": 2.0,
+      "laborHours": 2,
       "parts": [
         {
           "partNo": "HH-0412",
@@ -1853,9 +1866,10 @@
       "opened": "2026-12-17",
       "closed": null,
       "status": "open",
+      "tech": "Luis Moreno",
       "system": "hydraulics",
       "summary": "Hydraulic pump failed during storm route, no lift pressure, unit towed in",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [],
       "source": "road_call",
       "complaint": "Road call: plow wont lift mid route, no hyd pressure, towed in",
@@ -1868,9 +1882,10 @@
       "opened": "2025-12-12",
       "closed": "2025-12-12",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "inspection",
       "summary": "DOT annual inspection, passed",
-      "laborHours": 3.0,
+      "laborHours": 3,
       "parts": [],
       "source": "inspection",
       "complaint": "Annual DOT inspection due",
@@ -1885,9 +1900,10 @@
       "opened": "2026-10-15",
       "closed": "2026-10-15",
       "status": "closed",
+      "tech": "Dana Ortiz",
       "system": "hydraulics",
       "summary": "PM-B service, packer cylinder weeping noted",
-      "laborHours": 3.0,
+      "laborHours": 3,
       "parts": [
         {
           "partNo": "HF-2201",
@@ -1908,6 +1924,7 @@
       "opened": "2026-12-18",
       "closed": null,
       "status": "open",
+      "tech": "Luis Moreno",
       "system": "hydraulics",
       "summary": "Packer cylinder leaking hydraulic fluid on route",
       "laborHours": 0,
@@ -1923,9 +1940,10 @@
       "opened": "2026-08-20",
       "closed": "2026-08-20",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "engine",
       "summary": "PM-A service",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [
         {
           "partNo": "OF-0120",
@@ -1946,9 +1964,10 @@
       "opened": "2026-07-14",
       "closed": "2026-07-14",
       "status": "closed",
+      "tech": "Dana Ortiz",
       "system": "brakes",
       "summary": "Brake inspection, rear pads at 4 mm",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [],
       "source": "inspection",
       "complaint": "Brake inspection due",
@@ -1963,9 +1982,10 @@
       "opened": "2026-11-05",
       "closed": "2026-11-05",
       "status": "closed",
+      "tech": "Luis Moreno",
       "system": "engine",
       "summary": "PM-A service",
-      "laborHours": 1.0,
+      "laborHours": 1,
       "parts": [
         {
           "partNo": "OF-0120",
@@ -1986,9 +2006,10 @@
       "opened": "2026-08-01",
       "closed": "2026-08-02",
       "status": "closed",
+      "tech": "Kim Tran",
       "system": "hydraulics",
       "summary": "PM-B service, bucket cylinder hose replaced",
-      "laborHours": 4.0,
+      "laborHours": 4,
       "parts": [
         {
           "partNo": "HF-2201",
@@ -2017,7 +2038,7 @@
       "fits": [
         "school_bus"
       ],
-      "hours": 2.0
+      "hours": 2
     },
     {
       "code": "LG-013-02",
@@ -2037,7 +2058,7 @@
         "plow",
         "refuse"
       ],
-      "hours": 1.0
+      "hours": 1
     },
     {
       "code": "LG-013-04",
@@ -2089,7 +2110,7 @@
         "van",
         "ambulance"
       ],
-      "hours": 1.0
+      "hours": 1
     },
     {
       "code": "LG-065-01",
@@ -2098,7 +2119,7 @@
       "fits": [
         "plow"
       ],
-      "hours": 6.0
+      "hours": 6
     },
     {
       "code": "LG-065-02",
@@ -2109,7 +2130,7 @@
         "refuse",
         "loader"
       ],
-      "hours": 2.0
+      "hours": 2
     },
     {
       "code": "LG-065-03",
@@ -2118,7 +2139,7 @@
       "fits": [
         "refuse"
       ],
-      "hours": 5.0
+      "hours": 5
     },
     {
       "code": "LG-065-04",
@@ -2165,7 +2186,7 @@
         "loader",
         "sweeper"
       ],
-      "hours": 4.0
+      "hours": 4
     }
   ]
 }

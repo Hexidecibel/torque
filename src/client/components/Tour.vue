@@ -8,12 +8,25 @@ const TOP = 52 // sticky top bar + margin
 const box = ref<HTMLElement | null>(null)
 const nextBtn = ref<HTMLButtonElement | null>(null)
 const hole = reactive({ x: 0, y: 0, w: 0, h: 0, on: false })
-const pos = reactive({ x: 0, y: 0 })
+const pos = reactive({ x: 0, y: 0, ax: 0, side: 0 }) // side: 1 callout below target, -1 above, 0 none
 const vw = ref(innerWidth)
 const docked = computed(() => vw.value <= 760)
 const step = computed(() => STEPS[tour.i])
 const last = computed(() => tour.i === STEPS.length - 1)
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** The part of an element its scrolling ancestors actually show. */
+function visible(el: Element): DOMRect | null {
+  const b = el.getBoundingClientRect()
+  let l = b.left, t = b.top, r = b.right, bt = b.bottom
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if (o === 'visible' || o === '') continue
+    const pb = p.getBoundingClientRect()
+    l = Math.max(l, pb.left); t = Math.max(t, pb.top); r = Math.min(r, pb.right); bt = Math.min(bt, pb.bottom)
+  }
+  return r > l && bt > t ? new DOMRect(l, t, r - l, bt - t) : null
+}
 
 /** Union of every target that is rendered right now, in viewport coordinates. */
 function measure(): DOMRect | null {
@@ -21,8 +34,8 @@ function measure(): DOMRect | null {
   for (const sel of step.value?.target ?? []) {
     const el = document.querySelector(sel)
     if (!el) continue
-    const b = el.getBoundingClientRect()
-    if (!b.width && !b.height) continue
+    const b = visible(el)
+    if (!b) continue
     r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }
   }
   return r ? new DOMRect(r.l, r.t, r.r - r.l, r.b - r.t) : null
@@ -35,6 +48,12 @@ function bottomLimit() {
 
 /** Bring the target into the free area (below the top bar, above a docked callout). */
 function reveal() {
+  if (docked.value) {
+    // Phone: the page never scrolls; the panes do. The shell already ends above the callout.
+    const el = document.querySelector(step.value?.target[0] ?? '')
+    el?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+    return
+  }
   const r = measure()
   if (!r) return
   const lo = TOP
@@ -47,6 +66,8 @@ function reveal() {
 
 function layout() {
   vw.value = innerWidth
+  const pad = docked.value && tour.active ? `${(box.value?.offsetHeight ?? 150) + 16}px` : ''
+  if (document.documentElement.style.getPropertyValue('--tour-pad') !== pad) document.documentElement.style.setProperty('--tour-pad', pad || '0px')
   const r = measure()
   const W = innerWidth
   const H = innerHeight
@@ -85,7 +106,10 @@ function layout() {
     x = clampX(hole.x + hole.w - cw - GAP)
     y = clampY(hole.y + hole.h - ch - GAP)
   }
-  set(pos, { x: clampX(x), y: clampY(y) })
+  x = clampX(x)
+  y = clampY(y)
+  const side = hole.on && y >= hole.y + hole.h ? 1 : hole.on && y + ch <= hole.y ? -1 : 0
+  set(pos, { x, y, ax: Math.min(Math.max(14, hole.x + hole.w / 2 - x), cw - 14), side })
 }
 function set<T extends Record<string, number | boolean>>(o: T, v: T) {
   for (const k in v) {
@@ -106,8 +130,11 @@ watch(
   async ([active, , busy]) => {
     cancelAnimationFrame(raf)
     // Room to scroll the last element on the page clear of a docked callout.
-    document.body.style.paddingBottom = active ? '200px' : ''
-    if (!active) return
+    document.body.style.paddingBottom = active && !docked.value ? '200px' : ''
+    if (!active) {
+      document.documentElement.style.setProperty('--tour-pad', '0px')
+      return
+    }
     await nextTick()
     loop()
     if (!busy) {
@@ -140,7 +167,7 @@ onBeforeUnmount(() => {
 })
 
 const holeStyle = computed(() => ({ transform: `translate(${hole.x}px, ${hole.y}px)`, width: `${hole.w}px`, height: `${hole.h}px` }))
-const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${pos.x}px, ${pos.y}px)` }))
+const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${pos.x}px, ${pos.y}px)`, '--ax': `${pos.ax}px` }))
 </script>
 
 <template>
@@ -148,7 +175,7 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
     <div v-if="tour.active" class="tour" :class="{ docked, still: reduced }">
       <div class="catch" aria-hidden="true" />
       <div class="hole" :class="{ off: !hole.on }" :style="holeStyle" aria-hidden="true" />
-      <div ref="box" class="callout" :style="boxStyle" role="dialog" aria-modal="true" aria-labelledby="tour-tx">
+      <div ref="box" class="callout pop-surface" :class="{ below: !docked && pos.side === 1, noarrow: docked || pos.side === 0 }" :style="boxStyle" role="dialog" aria-modal="true" aria-labelledby="tour-tx">
         <div v-if="tour.busy" class="busy" aria-hidden="true" />
         <div class="ct">
           <span class="tag">{{ String(tour.i + 1).padStart(2, '0') }} · {{ step.tag }}</span>
@@ -184,16 +211,15 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
 }
 .hole.off { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 9999px rgba(4, 5, 7, 0.66); }
 .callout {
-  position: absolute; left: 0; top: 0; width: min(320px, calc(100vw - 16px)); overflow: hidden;
-  background: #17191c; border: 1px solid var(--line-2); border-radius: 6px; padding: 10px 12px 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  position: absolute; left: 0; top: 0; width: min(320px, calc(100vw - 16px)); max-width: none; padding: 10px 12px 10px;
   transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .ct { display: flex; align-items: center; gap: 8px; }
 .tag { font-family: var(--mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; flex: 1; }
 .x { background: none; border: 0; color: var(--text-3); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; cursor: pointer; margin-right: -4px; }
 .x:hover { color: var(--text); background: var(--hover); }
-.tx { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; color: var(--text); }
+.noarrow::after { display: none; }
+.tx { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
 .cf { display: flex; align-items: center; gap: 6px; }
 .cf .sp { flex: 1; }
 .dots { display: flex; gap: 4px; }
@@ -202,7 +228,7 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
 .dots i.on { background: var(--accent); width: 14px; border-radius: 3px; }
 .prog { font-family: var(--mono); font-size: 11px; color: var(--text-3); margin-left: 4px; }
 .nx { min-width: 56px; justify-content: center; }
-.busy { position: absolute; left: 0; right: 0; top: 0; height: 2px; overflow: hidden; }
+.busy { position: absolute; left: 0; right: 0; top: 0; height: 2px; overflow: hidden; border-radius: 6px 6px 0 0; }
 .busy::after { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; background: var(--accent); animation: slide 1s ease-in-out infinite; }
 @keyframes slide { from { left: -30%; } to { left: 100%; } }
 
