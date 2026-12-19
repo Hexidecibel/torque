@@ -9,16 +9,19 @@ import { computed, onBeforeUnmount, ref, watchEffect } from 'vue'
 export interface RouteDef {
   path: string
   label: string
+  short: string
   icon: string
+  fleet?: boolean
 }
+// Ask is the product; the records sit one tap away under Fleet.
 export const ROUTES: RouteDef[] = [
-  { path: '/', label: 'Console', icon: 'console' },
-  { path: '/work-orders', label: 'Work Orders', icon: 'clipboard' },
-  { path: '/map', label: 'Fleet Map', icon: 'map' },
-  { path: '/parts', label: 'Parts', icon: 'package' },
-  { path: '/review', label: 'Review', icon: 'inbox' },
-  { path: '/evals', label: 'Evals', icon: 'flask' },
-  { path: '/about', label: 'About', icon: 'info' },
+  { path: '/', label: 'Ask', short: 'Ask', icon: 'console' },
+  { path: '/map', label: 'Map', short: 'Map', icon: 'map', fleet: true },
+  { path: '/work-orders', label: 'Work orders', short: 'Orders', icon: 'clipboard', fleet: true },
+  { path: '/parts', label: 'Parts', short: 'Parts', icon: 'package', fleet: true },
+  { path: '/review', label: 'Review', short: 'Review', icon: 'inbox', fleet: true },
+  { path: '/evals', label: 'Evals', short: 'Evals', icon: 'flask', fleet: true },
+  { path: '/about', label: 'About', short: 'About', icon: 'info' },
 ]
 
 export type Kind = 'asset' | 'wo' | 'part' | 'po' | 'tech' | 'vmrs' | 'plan' | 'step' | 'flag'

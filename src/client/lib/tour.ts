@@ -57,11 +57,10 @@ async function typeInto(text: string) {
 
 export const STEPS: TourStep[] = [
   {
-    tag: 'Request',
+    tag: 'Ask',
     route: '/',
-    // Just the field and its Run button: the chips around it made the spotlight harder to read.
     target: ['[data-tour=field]'],
-    text: 'A mechanic types the problem, the way they would say it out loud.',
+    text: 'Describe the problem the way a mechanic would say it.',
     async enter() {
       clearRun()
       if (state.value?.role !== 'fleet_manager') await setRole('fleet_manager', true)
@@ -69,26 +68,15 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Trace',
+    tag: 'Watch',
     route: '/',
     target: ['[data-tour=trace]'],
-    text: 'The AI pulls up the bus, its repair history and parts on hand. Nothing changes.',
+    text: 'It digs through the records. Every card is a real lookup. Nothing changes yet.',
     async enter() {
       tour.mutated = true
       void startRun(composer.value.trim() || preset('bus14-brakes'), { tour: true })
       await waitFor('[data-tour=trace]')
-      // Let a few reads land so the trace has something to show.
       await until(() => run.status !== 'running' || run.steps.filter((x) => x.kind === 'tool').length >= 3, 4000)
-    },
-  },
-  {
-    tag: 'Guardrails',
-    route: '/',
-    target: ['[data-tour=flags]'],
-    text: 'Each claim is checked against the records. It caught an overdue inspection.',
-    async enter() {
-      await until(() => run.status !== 'running')
-      await waitFor('[data-tour=flags]')
     },
   },
   {
@@ -96,10 +84,14 @@ export const STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=plan]'],
     planFocus: true,
-    text: 'A ready-to-go repair plan: labor, parts, cost. Nothing is saved yet.',
+    text: 'A ready plan with cost, parts and labor. It caught an overdue inspection.',
+    async enter() {
+      await until(() => run.status !== 'running')
+      await waitFor('[data-tour=plan]')
+    },
   },
   {
-    tag: 'Re-check',
+    tag: 'Blocked',
     route: '/',
     target: ['[data-tour=refused]', '[data-tour=apply]'],
     planFocus: true,
@@ -111,33 +103,14 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Apply',
+    tag: 'Approved',
     route: '/',
     target: ['[data-tour=payoff]', '[data-tour=apply]'],
     planFocus: true,
-    text: 'The fleet manager approves. Work order opened, every change logged.',
+    text: 'A manager approves. Work order open, every change logged. Orders over $5,000 wait for a second manager.',
     async enter() {
       await setRole('fleet_manager', true)
       await applyCurrentPlan()
-    },
-  },
-  {
-    tag: 'Review',
-    route: '/review',
-    target: ['[data-tour=review]'],
-    text: 'Big purchases (over $5,000) wait for a second manager before any money is spent.',
-  },
-  {
-    tag: 'Your turn',
-    route: '/',
-    target: ['[data-tour=composer]'],
-    noBack: true,
-    text: 'Your turn. Plow 07 needs a new pump. Press Run.',
-    async enter() {
-      await resetSandbox(true)
-      clearRun()
-      tour.mutated = false
-      composer.value = preset('plow07-pump')
     },
   },
 ]

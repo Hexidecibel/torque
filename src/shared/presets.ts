@@ -1,4 +1,4 @@
-// Suggested prompts. The first three are the chips on the first screen; every
+// Suggested prompts. The chip ones are the problem cards on the first screen; every
 // preset has a recorded run in data/replays/ (bin/record-replays), which is
 // what visitors without an invite key see.
 import type { Preset } from './schemas'
@@ -29,7 +29,7 @@ export const PRESETS: Preset[] = [
     id: 'ref03-packer',
     label: 'Refuse 03 packer leak',
     assetId: 'REF-03',
-    chip: false,
+    chip: true,
     prompt: 'Refuse 03 packer cyl leaking on route, puddle under the hopper. Was weeping at last PM-B. Plan the fix.',
   },
   {
