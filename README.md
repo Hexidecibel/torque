@@ -1,5 +1,7 @@
 # Torque
 
+[![CI](https://github.com/Hexidecibel/torque/actions/workflows/ci.yml/badge.svg)](https://github.com/Hexidecibel/torque/actions/workflows/ci.yml)
+
 An AI agent for fleet maintenance that can't change anything on its own.
 
 ![Torque: a drafted repair plan with its guardrail checks next to the agent's trace](assets/screenshot.png)
