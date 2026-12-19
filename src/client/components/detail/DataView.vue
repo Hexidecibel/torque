@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Tool data as tables: objects as key/value rows, lists of objects as a grid.
 import { computed } from 'vue'
-import { humanize, toReadable } from '../../lib/format'
+import { HIDDEN_FIELDS, humanize, meterField, toReadable } from '../../lib/format'
 import Linkify from '../Linkify.vue'
 
 const props = defineProps<{ data: unknown }>()
@@ -9,7 +9,7 @@ type Row = Record<string, unknown>
 const isObj = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v)
 const scalar = (v: unknown) =>
   v === null || v === undefined ? '—' : typeof v === 'object' ? toReadable(v).trim().replace(/\n\s*/g, ' · ') : String(v)
-const entries = computed(() => (isObj(props.data) ? Object.entries(props.data) : []))
+const entries = computed(() => (isObj(props.data) ? Object.entries(props.data).filter(([k]) => !HIDDEN_FIELDS.has(k)) : []))
 const gridOf = (v: unknown) => {
   if (!Array.isArray(v) || !v.length || !v.every(isObj)) return null
   const cols = [...new Set(v.flatMap((r) => Object.keys(r)))].slice(0, 7)
@@ -34,7 +34,7 @@ const gridOf = (v: unknown) => {
               </thead>
               <tbody>
                 <tr v-for="(r, i) in gridOf(v)!.rows" :key="i">
-                  <td v-for="c in gridOf(v)!.cols" :key="c" class="clip"><Linkify :text="scalar(r[c])" /></td>
+                  <td v-for="c in gridOf(v)!.cols" :key="c" class="clip"><Linkify :text="meterField(c, r[c]) ?? scalar(r[c])" /></td>
                 </tr>
               </tbody>
             </table>
@@ -45,7 +45,7 @@ const gridOf = (v: unknown) => {
         <template v-for="[k, v] in entries" :key="k">
           <template v-if="!gridOf(v)"
             ><dt>{{ humanize(k) }}</dt>
-            <dd><Linkify :text="Array.isArray(v) && !v.length ? 'none' : scalar(v)" /></dd
+            <dd><Linkify :text="Array.isArray(v) && !v.length ? 'none' : (meterField(k, v) ?? scalar(v))" /></dd
           ></template>
         </template>
       </dl>
@@ -59,7 +59,7 @@ const gridOf = (v: unknown) => {
         </thead>
         <tbody>
           <tr v-for="(r, i) in gridOf(data)!.rows" :key="i">
-            <td v-for="c in gridOf(data)!.cols" :key="c" class="clip"><Linkify :text="scalar(r[c])" /></td>
+            <td v-for="c in gridOf(data)!.cols" :key="c" class="clip"><Linkify :text="meterField(c, r[c]) ?? scalar(r[c])" /></td>
           </tr>
         </tbody>
       </table>

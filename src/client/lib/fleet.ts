@@ -12,10 +12,3 @@ export function fleetStatus(a: Asset): FleetStatus {
   if (a.pm.some((p) => p.state !== 'ok')) return 'pm'
   return 'ok'
 }
-
-export const meter = (a: Asset) =>
-  a.odometer != null
-    ? `${a.odometer.toLocaleString('en-US')} mi`
-    : a.engineHours != null
-      ? `${a.engineHours.toLocaleString('en-US')} h`
-      : '—'

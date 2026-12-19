@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { run } from '../lib/api'
-import { apiCost, secs, tokens } from '../lib/format'
+import { apiCost, secs, tokens, meterReadings } from '../lib/format'
 import Icon from './Icon.vue'
 import Help from './Help.vue'
 import Linkify from './Linkify.vue'
@@ -25,11 +25,8 @@ function resultLine(name: string, out: unknown, isError?: boolean): string {
   switch (name) {
     case 'get_asset': {
       const oos = o.outOfService as { daysDown?: number } | null
-      const meter = o.odometer
-        ? `${Number(o.odometer).toLocaleString()} mi`
-        : o.engineHours
-          ? `${Number(o.engineHours).toLocaleString()} h`
-          : ''
+      const m = meterReadings(o as { odometer?: number | null; engineHours?: number | null })[0]
+      const meter = m ? `${m.label} ${m.text}` : ''
       return [[o.year, o.make, o.model].filter(Boolean).join(' '), meter, oos ? `OOS ${oos.daysDown ?? 0}d` : '']
         .filter(Boolean)
         .join(' · ')

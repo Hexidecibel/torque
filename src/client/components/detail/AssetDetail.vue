@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { state, draftPrompt } from '../../lib/api'
 import { go, openRef, isMobile } from '../../lib/router'
 import { findAsset, findPart } from '../../lib/entities'
-import { fleetStatus, meter, STATUS_CHIP, STATUS_LABEL } from '../../lib/fleet'
-import { humanize, shortDate } from '../../lib/format'
+import { fleetStatus, STATUS_CHIP, STATUS_LABEL } from '../../lib/fleet'
+import { humanize, meterReadings, meterValue, shortDate } from '../../lib/format'
 import { vmrsCode } from '../../../shared/vmrs'
 import EntityLink from '../EntityLink.vue'
 import FleetMap from '../FleetMap.vue'
@@ -50,8 +50,10 @@ function request() {
       <dl class="kv">
         <dt>Yard</dt>
         <dd>{{ yard }}</dd>
-        <dt>Meter</dt>
-        <dd class="mono">{{ meter(a) }}</dd>
+        <template v-for="m in meterReadings(a)" :key="m.kind"
+          ><dt>{{ m.label }}</dt>
+          <dd class="mono">{{ m.text }}</dd></template
+        >
         <dt>Dept</dt>
         <dd>{{ a.department }}</dd>
         <template v-if="a.oos"
@@ -137,8 +139,8 @@ function request() {
             <td>{{ p.label }}</td>
             <td class="muted nowrap">{{ shortDate(p.dueDate) }}</td>
             <td class="num mono" :class="st(p.state)">
-              {{ due(p.daysUntilDue)
-              }}<template v-if="p.milesUntilDue != null"> · {{ p.milesUntilDue.toLocaleString('en-US') }} mi</template>
+              {{ due(p.daysUntilDue) }}<template v-if="p.milesUntilDue != null"> · {{ meterValue('odometer', p.milesUntilDue) }}</template
+              ><template v-if="p.hoursUntilDue != null"> · {{ meterValue('engineHours', p.hoursUntilDue) }}</template>
             </td>
           </tr>
         </tbody>
