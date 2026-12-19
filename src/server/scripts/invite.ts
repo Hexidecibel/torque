@@ -1,10 +1,11 @@
 // bin/invite: mint, list and revoke invite keys. Keys are stored only as
 // SHA-256 hashes in state/invites.json (gitignored); the raw key is printed once.
+import '../env'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { DEFAULT_KEY_CAP_USD, STATE_DIR, hashKey, keySpend, loadInvites, writeJsonAtomic } from '../spend'
 
-const BASE = process.env.TORQUE_PUBLIC_URL || 'https://fleet.ccushman.com'
+const BASE = process.env.TORQUE_PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`
 const file = path.join(STATE_DIR, 'invites.json')
 const args = process.argv.slice(2)
 const data = structuredClone(loadInvites())

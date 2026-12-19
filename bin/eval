@@ -3,8 +3,8 @@
 #   bin/eval [--only id,id] [--record] [--dry]
 # --record also saves the preset cases as replay recordings (data/replays).
 case " $* " in *" -h "*|*" --help "*) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_env.sh"
 ensure_deps
 cd "$ROOT"
 [[ " $* " == *" --dry "* ]] || load_secrets
-exec "$NODE_BIN/npx" tsx src/server/evals/run.ts "$@"
+exec tsx src/server/evals/run.ts "$@"

@@ -7,6 +7,7 @@
 //   bin/eval --dry           list cases and exit (no API calls)
 //
 // Each case gets a fresh sandbox. A run-wide spend ceiling stops the set early.
+import '../env'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PRESETS } from '../../shared/presets'

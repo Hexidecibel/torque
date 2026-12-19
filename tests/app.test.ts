@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import path from 'node:path'
 import { createApp } from '../src/server/app'
-import { hashKey, STATE_DIR, writeJsonAtomic, _resetSpendForTests } from '../src/server/spend'
+import { decideMode, hashKey, STATE_DIR, writeJsonAtomic, _resetSpendForTests } from '../src/server/spend'
 import { bus14Responses, scripted } from './fixtures'
 
 const KEY = 'testkey_abcdefghijklmnop'
@@ -152,5 +152,31 @@ describe('runs', () => {
     const res = await app.request('/api/state', { headers: { cookie: sid } })
     const body = await res.text()
     expect(body).not.toMatch(/\/home\/|node_modules|at .*\.ts:\d+|sk-test/)
+  })
+})
+
+describe('live mode without an invite', () => {
+  beforeEach(() => _resetSpendForTests())
+
+  it('needs an invite by default', () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key'
+    try {
+      expect(decideMode(null, '127.0.0.1')).toEqual({ mode: 'replay', reason: 'no_invite' })
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY
+    }
+  })
+
+  it('opens to everyone with TORQUE_OPEN_LIVE=1 (local dev), still behind the key and caps', () => {
+    process.env.TORQUE_OPEN_LIVE = '1'
+    delete process.env.ANTHROPIC_API_KEY
+    try {
+      expect(decideMode(null, '127.0.0.1')).toEqual({ mode: 'replay', reason: 'no_api_key' })
+      process.env.ANTHROPIC_API_KEY = 'test-key'
+      expect(decideMode(null, '127.0.0.1')).toEqual({ mode: 'live' })
+    } finally {
+      delete process.env.TORQUE_OPEN_LIVE
+      delete process.env.ANTHROPIC_API_KEY
+    }
   })
 })

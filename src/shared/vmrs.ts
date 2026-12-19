@@ -3,7 +3,6 @@
 // System-Assembly-Component, e.g. 013-xxx-xxx for brakes. This demo codes work
 // orders and parts at the SYSTEM level only (the first three digits); I did not
 // want to invent assembly/component numbers I can't verify.
-// The system codes follow the published VMRS list as best I can tell.
 export const VMRS_SYSTEM: Record<string, { code: string; label: string }> = {
   hvac: { code: '001', label: 'Air conditioning, heating and ventilation' },
   body: { code: '002', label: 'Cab and sheet metal' },

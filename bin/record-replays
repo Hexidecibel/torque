@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 # Re-record the replay runs visitors without an invite see (the 5 presets).
 # Live API, about $0.25. Runs them through the eval harness so they are graded too.
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_env.sh"
 exec "$ROOT/bin/eval" --only bus14-brakes,plow07-pump,patrol22-trans,ref03-packer,patrol09-trans --record

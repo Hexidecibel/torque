@@ -21,9 +21,9 @@ const root = join(import.meta.dirname, '../../..')
 const out = join(root, 'shots')
 const data = join(out, 'data')
 const state = join(out, 'state')
-const PORT = Number(process.env.SHOTS_PORT || 9448)
+const PORT = Number(process.env.SHOTS_PORT || 3001)
 const BASE = `http://127.0.0.1:${PORT}`
-const node = readFileSync(join(root, '.node-path'), 'utf8').trim()
+const node = process.execPath
 const tsx = join(root, 'node_modules/tsx/dist/cli.mjs')
 const prompt = (id: string) => PRESETS.find((p) => p.id === id)!.prompt
 const consoleProblems: string[] = []

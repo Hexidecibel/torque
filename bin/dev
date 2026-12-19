@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Local dev: API on :9446 (watch) + Vite on :5174 proxying /api.
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
+# Local dev: the API on $PORT (default 3000, restarts on change) and Vite on 5173 proxying /api.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_env.sh"
 ensure_deps
-load_secrets
 cd "$ROOT"
-export PORT=9446 TORQUE_STATE_DIR="$ROOT/state/dev"
-"$NODE_BIN/npx" tsx watch src/server/index.ts &
-API=$!
-trap 'kill $API 2>/dev/null' EXIT
-PORT=9446 "$NODE_BIN/npx" vite
+exec tsx scripts/dev.ts

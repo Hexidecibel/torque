@@ -8,6 +8,7 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), 'torque-test-'))
 process.env.TORQUE_STATE_DIR = path.join(tmp, 'state')
 process.env.DATA_DIR = path.join(tmp, 'data')
 delete process.env.ANTHROPIC_API_KEY
+delete process.env.TORQUE_OPEN_LIVE
 mkdirSync(path.join(tmp, 'data', 'replays'), { recursive: true })
 copyFileSync(path.resolve(import.meta.dirname, '../data/seed.json'), path.join(tmp, 'data', 'seed.json'))
 

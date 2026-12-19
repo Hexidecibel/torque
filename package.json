@@ -1,13 +1,31 @@
 {
-  "name": "fleet-copilot",
-  "private": true,
+  "name": "torque",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
-  "description": "Torque: an approval-gated AI agent for fleet maintenance (demo)",
+  "description": "An approval-gated AI agent for fleet maintenance: it reads the fleet, drafts a plan, checks it against guardrails, and only writes after a person approves.",
+  "author": "Chris Cushman",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hexidecibel/torque.git"
+  },
+  "homepage": "https://fleet.ccushman.com",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
+    "dev": "tsx scripts/dev.ts",
+    "start": "NODE_ENV=production STATIC_ROOT=dist/public tsx src/server/index.ts",
     "build": "vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b",
-    "test": "vitest run"
+    "lint": "eslint . && prettier --check . && knip",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "eval": "tsx src/server/evals/run.ts",
+    "invite": "tsx src/server/scripts/invite.ts",
+    "shots": "tsx src/server/scripts/shots.ts",
+    "images": "tsx src/server/scripts/make-images.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

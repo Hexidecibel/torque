@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { state } from '../lib/api'
 import { onLinkClick } from '../lib/router'
+
+// Set at build time; the About page shows no source link without it.
+const sourceUrl: string | undefined = import.meta.env.VITE_SOURCE_URL
 </script>
 
 <template>
@@ -52,6 +55,7 @@ import { onLinkClick } from '../lib/router'
     <p class="links">
       <a href="/" class="btn primary" @click="onLinkClick($event, '/')">Try it</a>
       <a href="/evals" class="btn" @click="onLinkClick($event, '/evals')">Evals</a>
+      <a v-if="sourceUrl" :href="sourceUrl" class="btn" target="_blank" rel="noopener">Source</a>
     </p>
   </div>
 </template>

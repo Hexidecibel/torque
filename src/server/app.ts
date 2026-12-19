@@ -83,7 +83,7 @@ export function createApp(opts: AppOptions = {}) {
   })
 
   // Every error the client can see is one plain sentence. Details go to the
-  // journal only, and never with a stack in a response.
+  // server log only, and never with a stack in a response.
   app.onError((err, c) => {
     console.error(`[http] ${c.req.method} ${c.req.path}: ${err.name}: ${err.message.slice(0, 300)}`)
     return c.json({ error: 'Something went wrong on our side. Please try again.' }, 500)

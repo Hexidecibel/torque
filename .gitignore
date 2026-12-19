@@ -5,7 +5,9 @@ release.new/
 release.old/
 .env
 .env.*
+!.env.example
 .node-path
 state/
 shots/
 *.tsbuildinfo
+.ops

@@ -3,8 +3,8 @@ import { configDefaults } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 
-// bin/dev runs the Hono server next to Vite; Vite proxies /api to it.
-const API_PORT = process.env.PORT || '9444'
+// npm run dev runs the API next to Vite; Vite proxies /api to it.
+const API_PORT = process.env.PORT || '3000'
 
 export default defineConfig({
   root: 'src/client',
@@ -13,7 +13,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: {
     host: '127.0.0.1',
-    port: 5174,
+    port: Number(process.env.VITE_PORT || 5173),
     proxy: { '/api': { target: `http://127.0.0.1:${API_PORT}`, changeOrigin: false } },
   },
   build: {

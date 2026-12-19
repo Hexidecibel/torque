@@ -23,6 +23,8 @@ export const STATE_DIR = process.env.TORQUE_STATE_DIR || path.join(ROOT, 'state'
 // Read on every call so tests (and a restart with new env) see the current value.
 export const dailyCapUsd = () => Number(process.env.TORQUE_DAILY_CAP_USD ?? '2')
 export const perIpRunsPerHour = () => Number(process.env.TORQUE_PER_IP_RUNS ?? '20')
+// Local dev: anyone reaching this server may run live (daily cap and per-IP limit still apply).
+const openLive = () => process.env.TORQUE_OPEN_LIVE === '1'
 export const DEFAULT_KEY_CAP_USD = 1
 
 export type { InviteRecord }
@@ -132,10 +134,10 @@ export const REPLAY_COPY: Record<ReplayReason, string> = {
 }
 
 export function decideMode(invite: InviteRecord | null, ip: string): { mode: 'live' | 'replay'; reason?: ReplayReason } {
-  if (!invite) return { mode: 'replay', reason: 'no_invite' }
+  if (!invite && !openLive()) return { mode: 'replay', reason: 'no_invite' }
   if (!process.env.ANTHROPIC_API_KEY) return { mode: 'replay', reason: 'no_api_key' }
   if (spentToday() >= dailyCapUsd()) return { mode: 'replay', reason: 'daily_cap' }
-  if (keySpend(invite.id) >= invite.capUsd) return { mode: 'replay', reason: 'key_cap' }
+  if (invite && keySpend(invite.id) >= invite.capUsd) return { mode: 'replay', reason: 'key_cap' }
   if (ipRunsThisHour(ip) >= perIpRunsPerHour()) return { mode: 'replay', reason: 'ip_limit' }
   return { mode: 'live' }
 }
