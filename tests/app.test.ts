@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import path from 'node:path'
 import { createApp } from '../src/server/app'
-import { decideMode, hashKey, STATE_DIR, writeJsonAtomic, _resetSpendForTests } from '../src/server/spend'
+import { decideMode, hashKey, parseInviteArgs, STATE_DIR, writeJsonAtomic, _resetSpendForTests } from '../src/server/spend'
 import { bus14Responses, scripted } from './fixtures'
 
 const KEY = 'testkey_abcdefghijklmnop'
@@ -178,5 +178,33 @@ describe('live mode without an invite', () => {
       delete process.env.TORQUE_OPEN_LIVE
       delete process.env.ANTHROPIC_API_KEY
     }
+  })
+})
+
+describe('bin/invite args', () => {
+  it('treats --help and -h as usage, never a label', () => {
+    expect(parseInviteArgs(['--help']).cmd).toBe('help')
+    expect(parseInviteArgs(['-h']).cmd).toBe('help')
+    expect(parseInviteArgs([]).cmd).toBe('help')
+    expect(parseInviteArgs(['alice', '--help']).cmd).toBe('help')
+  })
+  it('refuses unknown flags and flag-like labels', () => {
+    for (const a of [
+      ['--hlep'],
+      ['-x'],
+      ['-alice'],
+      ['alice', '--cpa', '2'],
+      ['alice', 'bob'],
+      ['--revoke'],
+      ['--revoke', '--all'],
+      ['--list', 'x'],
+    ])
+      expect(parseInviteArgs(a).cmd, a.join(' ')).toBe('error')
+  })
+  it('mints with a valid label and cap', () => {
+    expect(parseInviteArgs(['alice'])).toEqual({ cmd: 'mint', label: 'alice', capUsd: 1 })
+    expect(parseInviteArgs(['a.b-c', '--cap', '2.5'])).toEqual({ cmd: 'mint', label: 'a.b-c', capUsd: 2.5 })
+    expect(parseInviteArgs(['alice', '--cap', '50']).cmd).toBe('error')
+    expect(parseInviteArgs(['--revoke', 'alice'])).toEqual({ cmd: 'revoke', who: 'alice' })
   })
 })

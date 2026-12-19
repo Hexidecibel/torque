@@ -3,6 +3,7 @@
 #   bin/invite <label> [--cap USD]   mint; prints <TORQUE_PUBLIC_URL>/?k=<key> once
 #   bin/invite --list
 #   bin/invite --revoke <label|id>
+#   bin/invite --help                usage; unknown flags and labels starting with - are refused
 # Takes effect without a restart (the server re-reads invites.json on change).
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_env.sh"
 ensure_deps

@@ -59,7 +59,8 @@ export const STEPS: TourStep[] = [
   {
     tag: 'Request',
     route: '/',
-    target: ['[data-tour=composer]'],
+    // Just the field and its Run button: the chips around it made the spotlight harder to read.
+    target: ['[data-tour=field]'],
     text: 'A tech reports a problem in plain words.',
     async enter() {
       clearRun()

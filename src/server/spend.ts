@@ -25,7 +25,7 @@ export const dailyCapUsd = () => Number(process.env.TORQUE_DAILY_CAP_USD ?? '2')
 export const perIpRunsPerHour = () => Number(process.env.TORQUE_PER_IP_RUNS ?? '20')
 // Local dev: anyone reaching this server may run live (daily cap and per-IP limit still apply).
 const openLive = () => process.env.TORQUE_OPEN_LIVE === '1'
-export const DEFAULT_KEY_CAP_USD = 1
+const DEFAULT_KEY_CAP_USD = 1
 
 export type { InviteRecord }
 
@@ -147,4 +147,36 @@ export function _resetSpendForTests() {
   spend = { day: today(), totalUsd: 0, byKey: {}, liveRuns: 0 }
   ipRuns.clear()
   inviteCache = null
+}
+
+export type InviteCmd =
+  | { cmd: 'help' }
+  | { cmd: 'list' }
+  | { cmd: 'revoke'; who: string }
+  | { cmd: 'mint'; label: string; capUsd: number }
+  | { cmd: 'error'; message: string }
+
+// bin/invite argument parsing. Strict on purpose: `bin/invite --help` once
+// minted a real key labelled "--help", so unknown flags and labels that look
+// like flags are errors, never invites.
+export function parseInviteArgs(args: string[]): InviteCmd {
+  const [first, ...rest] = args
+  if (first === undefined || first === '-h' || first === '--help') return { cmd: 'help' }
+  if (first === '--list') return rest.length ? { cmd: 'error', message: '--list takes no arguments' } : { cmd: 'list' }
+  if (first === '--revoke') {
+    const [who, ...extra] = rest
+    if (!who || who.startsWith('-') || extra.length) return { cmd: 'error', message: '--revoke takes one label or id' }
+    return { cmd: 'revoke', who }
+  }
+  if (first.startsWith('-')) return { cmd: 'error', message: `unknown option ${first}` }
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}$/.test(first))
+    return { cmd: 'error', message: `bad label "${first}" (letters, digits, _ . -, max 32)` }
+  let capUsd = DEFAULT_KEY_CAP_USD
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '-h' || rest[i] === '--help') return { cmd: 'help' }
+    if (rest[i] !== '--cap') return { cmd: 'error', message: `unexpected ${rest[i]}` }
+    capUsd = Number(rest[++i])
+    if (!(capUsd > 0 && capUsd <= 20)) return { cmd: 'error', message: '--cap must be a number above 0 and at most 20' }
+  }
+  return { cmd: 'mint', label: first, capUsd }
 }

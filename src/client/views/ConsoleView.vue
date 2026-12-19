@@ -105,7 +105,7 @@ const idle = computed(() => run.status === 'idle')
         </div>
         <form class="compose" @submit.prevent="submit">
           <label class="sr" for="prompt">Request</label>
-          <div class="field">
+          <div class="field" data-tour="field">
             <textarea
               id="prompt"
               ref="box"
