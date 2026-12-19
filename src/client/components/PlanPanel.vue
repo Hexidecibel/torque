@@ -6,6 +6,7 @@ import { go, openRef, isOpen, isMobile } from '../lib/router'
 import { planFocus, tour } from '../lib/tour'
 import { money, humanize } from '../lib/format'
 import { laborCents } from '../../shared/money'
+import { unitIcon } from '../../shared/showcards'
 import type { Permission } from '../../shared/schemas'
 import Help from './Help.vue'
 import EntityLink from './EntityLink.vue'
@@ -185,6 +186,33 @@ const core = computed(() => {
   return n
 })
 const nothing = computed(() => !p.value.workOrder && !rows.value.length)
+// The plan in a few plain lines: what gets opened, worked, used and bought.
+const partName = (no: string, fallback: string) => (partBy(no)?.description ?? fallback).split(',')[0].trim()
+const plines = computed(() => {
+  const out: { icon: string; text: string; amt?: number; chip?: string; tone?: string }[] = []
+  const c = created.value
+  if (p.value.workOrder) out.push({ icon: 'clipboard', text: c?.workOrderId ? `Work order ${c.workOrderId}` : 'Open a work order' })
+  if (hours.value) out.push({ icon: 'wrench', text: `Labor ${hours.value.toFixed(1)} h`, amt: est.value.laborCents })
+  const res = p.value.partReservations
+  if (res.length === 1)
+    out.push({ icon: 'package', text: `${res[0].qty} × ${partName(res[0].partNo, res[0].partNo)} from stock`, amt: est.value.partsCents })
+  else if (res.length)
+    out.push({ icon: 'package', text: `${res.reduce((n, r) => n + r.qty, 0)} parts from stock`, amt: est.value.partsCents })
+  for (const po of p.value.poRequests) {
+    const route = check.value.poRouting.find((r) => r.partNo.toUpperCase() === po.partNo.toUpperCase())
+    const made = c?.purchaseOrders.find((x) => x.partNo.toUpperCase() === po.partNo.toUpperCase())
+    const review = made ? made.status === 'pending_review' : route?.route === 'review'
+    out.push({
+      icon: 'cart',
+      text: `Order ${po.qty} × ${partName(po.partNo, po.reason)}`,
+      amt: route?.totalCents ?? po.qty * po.estimatedUnitCostCents,
+      chip: review ? 'Manager review' : made ? 'Sent' : 'To vendor',
+      tone: review ? 'warn' : 'plain',
+    })
+  }
+  if (p.value.warrantyClaim) out.push({ icon: 'shieldCheck', text: 'File a warranty claim' })
+  return out
+})
 const replan = computed(() => !!(run.applyResult?.replan && run.prompt))
 // On a phone the lines are list rows: a row with a part opens it.
 function openLine(part?: string) {
@@ -200,47 +228,46 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 <template>
   <div class="panel plan" :class="[status, { pfocus: planFocus }]" data-tour="plan">
     <div class="panel-h">
-      <span>{{ applied && created?.workOrderId ? created.workOrderId : 'Draft WO' }}</span>
-      <EntityLink :id="asset?.id ?? p.assetId" class="mono" kind="asset" />
-      <span v-if="asset" class="dim hide-sm">{{ asset.year }} {{ asset.make }} {{ asset.model }}</span>
+      <span>Plan</span>
       <span class="chip" :class="{ draft: 'pending', applied: 'ok', blocked: 'bad', discarded: 'plain' }[status]">
-        {{ { draft: 'Draft', applied: 'Applied', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
+        {{ { draft: 'Draft', applied: 'Approved', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
       </span>
       <span class="sp" />
-      <EntityLink :id="run.plan!.planId" class="mono id hide-sm" kind="plan" />
-    </div>
-
-    <div v-if="p.workOrder" class="head">
-      <div class="title">{{ p.workOrder.title }}</div>
-      <dl class="kv">
-        <div>
-          <dt>System</dt>
-          <dd>{{ humanize(p.workOrder.system) }} <EntityLink :id="vmrsCode(p.workOrder.system)" class="mono" kind="vmrs" /></dd>
-        </div>
-        <div>
-          <dt>Priority</dt>
-          <dd>
-            <span class="chip" :class="PRIO[p.workOrder.priority] || 'plain'">{{ humanize(p.workOrder.priority) }}</span>
-          </dd>
-        </div>
-        <div v-if="asset">
-          <dt>Charge to</dt>
-          <dd>{{ asset.department }}</dd>
-        </div>
-        <div>
-          <dt>Warranty</dt>
-          <dd>{{ p.warrantyClaim ? 'Claim' : 'No' }}</dd>
-        </div>
-      </dl>
-      <p class="sum" :class="{ clamp: !showDetails }"><Linkify :text="p.summary" /></p>
-      <p v-if="showDetails && p.workOrder.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
-      <button class="more" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">
-        {{ showDetails ? 'less' : 'details' }}
+      <button class="btn sm ghost dbtn" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+        {{ showDetails ? 'Hide details' : 'Details' }}
       </button>
     </div>
-    <div v-else class="head">
-      <p class="sum"><Linkify :text="p.summary" /></p>
+
+    <div class="hero">
+      <span class="uic"><Icon :name="unitIcon(asset?.type)" :size="22" /></span>
+      <div class="hl">
+        <div class="unit">
+          <EntityLink :id="asset?.id ?? p.assetId" class="mono" kind="asset" /><span
+            v-if="p.workOrder && PRIO[p.workOrder.priority]"
+            class="chip"
+            :class="PRIO[p.workOrder.priority]"
+            >{{ humanize(p.workOrder.priority) }}</span
+          >
+        </div>
+        <div class="title">{{ p.workOrder?.title ?? 'No repair needed' }}</div>
+      </div>
+      <div v-if="total" class="total">
+        <span class="big">{{ money(total) }}</span><span class="tl">{{ hours ? `${hours.toFixed(1)} h labor` : 'Total' }}</span>
+      </div>
     </div>
+    <ul v-if="plines.length" class="plines">
+      <li v-for="(l, i) in plines" :key="i" :class="l.tone">
+        <Icon :name="l.icon" :size="16" class="li" /><span class="lt">{{ l.text }}</span
+        ><span
+          v-if="l.chip"
+          class="chip"
+          :class="l.tone"
+          :title="l.tone === 'warn' ? `Over ${money(threshold)}: a second manager approves` : undefined"
+          >{{ l.chip }}</span
+        ><span class="la">{{ l.amt ? money(l.amt) : '' }}</span>
+      </li>
+    </ul>
+    <div v-else-if="nothing" class="empty">No writes proposed.</div>
 
     <div v-if="flags.length" class="flags" data-tour="flags">
       <div
@@ -268,82 +295,105 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
       </div>
     </div>
 
-    <div v-if="rows.length" class="tbl-wrap">
-      <table class="tbl lines list">
-        <thead>
-          <tr>
-            <th>Type</th>
-            <th class="num">Qty</th>
-            <th>Code / Part #</th>
-            <th>Description</th>
-            <th class="num hide-sm">Hrs</th>
-            <th class="num">Amount</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(r, i) in rows"
-            :key="i"
-            :class="[r.chip, { click: isMobile && r.part }]"
-            :tabindex="isMobile && r.part ? 0 : undefined"
-            @click="openLine(r.part)"
-          >
-            <td class="mcell">
-              <div class="ml1">
-                <span class="mid">{{ r.code || r.kind }}</span><span class="mt">{{ r.desc }}</span
-                ><span class="mr">{{ r.amt ? money(r.amt) : '' }}</span>
-              </div>
-              <div class="ml2">
-                <span class="chip" :class="r.chip">{{ r.st }}</span><span
-                  >{{ r.kind }}<template v-if="r.qty"> · qty {{ r.qty }}</template
-                  ><template v-if="r.hrs"> · {{ r.hrs }} h</template></span
-                >
-              </div>
-            </td>
-            <td class="muted">{{ r.kind }}</td>
-            <td class="num">{{ r.qty }}</td>
-            <td class="mono nowrap">
-              <EntityLink v-if="r.kind !== 'Labor' && r.code" :id="partBy(r.code)?.partNo ?? r.code" kind="part" /><template v-else>{{
-                r.code
-              }}</template>
-            </td>
-            <td class="clip" :title="r.title ?? r.desc">{{ r.desc }}</td>
-            <td class="num hide-sm">{{ r.hrs }}</td>
-            <td class="num">{{ r.amt ? money(r.amt) : '' }}</td>
-            <td>
-              <span class="chip" :class="r.chip">{{ r.st }}</span>
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td class="mcell">
-              <div class="ml1">
-                <span class="mt muted"
-                  >Total<template v-if="hours"> · {{ hours.toFixed(1) }} h</template></span
-                ><span class="mr strong">{{ money(total) }}</span>
-              </div>
-              <div class="ml2">
-                <span>Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents) }}</span
-                ><span class="mr">PO review over {{ money(threshold) }}</span>
-              </div>
-            </td>
-            <td colspan="2" class="muted">Total</td>
-            <td colspan="2" class="dim tsplit">
-              Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents)
-              }}<template v-if="core"> · Core {{ money(core) }}</template>
-            </td>
-            <td class="num hide-sm">{{ hours.toFixed(1) }}</td>
-            <td class="num strong">{{ money(total) }}</td>
-            <td>
-              <span class="dim" :title="`POs over ${money(threshold)} wait for a person`">Review &gt; {{ money(threshold) }}</span>
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+    <div v-if="showDetails" class="details">
+      <div class="head">
+        <dl class="kv">
+          <div v-if="p.workOrder">
+            <dt>System</dt>
+            <dd>{{ humanize(p.workOrder.system) }} <EntityLink :id="vmrsCode(p.workOrder.system)" class="mono" kind="vmrs" /></dd>
+          </div>
+          <div v-if="asset">
+            <dt>Unit</dt>
+            <dd>{{ asset.year }} {{ asset.make }} {{ asset.model }}</dd>
+          </div>
+          <div v-if="asset">
+            <dt>Charge to</dt>
+            <dd>{{ asset.department }}</dd>
+          </div>
+          <div>
+            <dt>Plan</dt>
+            <dd><EntityLink :id="run.plan!.planId" class="mono" kind="plan" /></dd>
+          </div>
+        </dl>
+        <p class="sum"><Linkify :text="p.summary" /></p>
+        <p v-if="p.workOrder?.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
+      </div>
+      <div v-if="rows.length" class="tbl-wrap">
+        <table class="tbl lines list">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th class="num">Qty</th>
+              <th>Code / Part #</th>
+              <th>Description</th>
+              <th class="num hide-sm">Hrs</th>
+              <th class="num">Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(r, i) in rows"
+              :key="i"
+              :class="[r.chip, { click: isMobile && r.part }]"
+              :tabindex="isMobile && r.part ? 0 : undefined"
+              @click="openLine(r.part)"
+            >
+              <td class="mcell">
+                <div class="ml1">
+                  <span class="mid">{{ r.code || r.kind }}</span><span class="mt">{{ r.desc }}</span
+                  ><span class="mr">{{ r.amt ? money(r.amt) : '' }}</span>
+                </div>
+                <div class="ml2">
+                  <span class="chip" :class="r.chip">{{ r.st }}</span><span
+                    >{{ r.kind }}<template v-if="r.qty"> · qty {{ r.qty }}</template
+                    ><template v-if="r.hrs"> · {{ r.hrs }} h</template></span
+                  >
+                </div>
+              </td>
+              <td class="muted">{{ r.kind }}</td>
+              <td class="num">{{ r.qty }}</td>
+              <td class="mono nowrap">
+                <EntityLink v-if="r.kind !== 'Labor' && r.code" :id="partBy(r.code)?.partNo ?? r.code" kind="part" /><template v-else>{{
+                  r.code
+                }}</template>
+              </td>
+              <td class="clip" :title="r.title ?? r.desc">{{ r.desc }}</td>
+              <td class="num hide-sm">{{ r.hrs }}</td>
+              <td class="num">{{ r.amt ? money(r.amt) : '' }}</td>
+              <td>
+                <span class="chip" :class="r.chip">{{ r.st }}</span>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td class="mcell">
+                <div class="ml1">
+                  <span class="mt muted"
+                    >Total<template v-if="hours"> · {{ hours.toFixed(1) }} h</template></span
+                  ><span class="mr strong">{{ money(total) }}</span>
+                </div>
+                <div class="ml2">
+                  <span>Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents) }}</span
+                  ><span class="mr">PO review over {{ money(threshold) }}</span>
+                </div>
+              </td>
+              <td colspan="2" class="muted">Total</td>
+              <td colspan="2" class="dim tsplit">
+                Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents)
+                }}<template v-if="core"> · Core {{ money(core) }}</template>
+              </td>
+              <td class="num hide-sm">{{ hours.toFixed(1) }}</td>
+              <td class="num strong">{{ money(total) }}</td>
+              <td>
+                <span class="dim" :title="`POs over ${money(threshold)} wait for a person`">Review &gt; {{ money(threshold) }}</span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </div>
-    <div v-else-if="nothing" class="empty">No writes proposed.</div>
 
     <div v-if="p.openQuestions.length" ref="qsEl" class="qs" :class="{ acked: acked || status !== 'draft', flash }">
       <button class="qbtn" type="button" :aria-expanded="showQs" @click="showQs = !showQs">
@@ -374,7 +424,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     <div class="foot abar" data-tour="apply">
       <template v-if="applied && created">
         <span class="sp" />
-        <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
+        <button class="btn sm" type="button" @click="go('/work-orders')">{{ isMobile ? 'Orders' : 'Work orders' }}</button>
         <button class="btn sm" type="button" @click="go('/review')">Audit</button>
         <button v-if="isMobile" class="btn primary newreq" type="button" @click="newRequest">New request</button>
       </template>
@@ -404,7 +454,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
           :disabled="run.applying || nothing"
           @click="applyCurrentPlan"
         >
-          Apply
+          <Icon name="check" :size="16" />Approve
         </button>
         <button v-if="replan" class="btn primary replan" type="button" @click="startRun(run.prompt!)">Re-plan</button>
       </template>
@@ -453,14 +503,6 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .notes {
   margin-top: 6px;
 }
-.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.more,
 .qbtn {
   background: none;
   border: 0;
@@ -474,6 +516,97 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   text-decoration: none;
   font-size: 12px;
   color: var(--text-2);
+}
+.dbtn {
+  color: var(--text-3);
+}
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 10px;
+}
+.uic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.hl {
+  flex: 1;
+  min-width: 0;
+}
+.unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.hero .title {
+  font-size: 17px;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.total {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.big {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.tl {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.plines {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.plines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.plines .li {
+  color: var(--text-3);
+  flex: none;
+}
+.plines .lt {
+  flex: 1;
+  min-width: 0;
+}
+.plines .la {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.details {
+  border-top: 1px solid var(--line);
+}
+.apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 140px;
+  height: 40px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .flags {
   padding: 6px 12px;
@@ -720,7 +853,6 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   .flag:active {
     background: var(--surface-2);
   }
-  .more,
   .qbtn {
     min-height: 44px;
     min-width: 44px;
@@ -750,31 +882,44 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   .tsplit {
     display: none;
   }
-  /* tour on a phone: title, flags, lines, total and Apply must fit above the callout */
-  .pfocus .kv,
-  .pfocus .sum,
-  .pfocus .more {
-    display: none;
+  .hero {
+    padding: 14px 16px 10px;
   }
-  .pfocus .title {
-    font-size: 13px;
+  .plines {
+    padding: 0 16px 8px;
   }
-  .pfocus .head,
+  .plines li {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .dbtn {
+    min-height: 44px;
+  }
+  .abar .apply {
+    flex: 1;
+    height: 48px;
+    font-size: 16px;
+  }
+  .abar .review {
+    flex: 1;
+    height: 48px;
+  }
+  /* tour on a phone: hero, lines, the caught flag and Approve fit above the callout */
+  .pfocus .hero {
+    padding-top: 10px;
+    padding-bottom: 4px;
+  }
+  .pfocus .plines li {
+    min-height: 34px;
+    font-size: 14px;
+  }
   .pfocus .flags {
     padding-top: 6px;
     padding-bottom: 6px;
   }
-  /* one line per row, no flags or signer line: the whole plan fits above the callout */
   .pfocus .qs ol,
-  .pfocus .flags,
-  .pfocus .foot .note,
-  .pfocus .lines tbody .ml2 {
+  .pfocus .foot .note {
     display: none;
-  }
-  .pfocus .lines tbody td.mcell {
-    height: 48px;
-    padding-top: 4px;
-    padding-bottom: 4px;
   }
 }
 </style>

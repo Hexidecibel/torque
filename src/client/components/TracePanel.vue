@@ -63,7 +63,7 @@ const cached = computed(() => {
 </script>
 
 <template>
-  <div class="panel trace" data-tour="trace">
+  <div class="panel trace">
     <div class="panel-h">
       Trace
       <span v-if="running" class="chip pending">Running</span>

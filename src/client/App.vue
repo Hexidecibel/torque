@@ -32,7 +32,14 @@ const views: Record<string, unknown> = {
   '/about': AboutView,
 }
 const view = computed(() => (fullRef.value ? DetailPage : (views[currentPath.value] ?? ConsoleView)))
-const title = computed(() => ROUTES.find((r) => r.path === currentPath.value)?.label ?? 'Console')
+const title = computed(() => ROUTES.find((r) => r.path === currentPath.value)?.label ?? 'Ask')
+const FLEET = ROUTES.filter((r) => r.fleet)
+const inFleet = computed(() => FLEET.some((r) => r.path === currentPath.value))
+// The Fleet tab returns to the records screen you last used.
+const lastFleet = ref('/map')
+watch(currentPath, (p) => {
+  if (FLEET.some((r) => r.path === p)) lastFleet.value = p
+})
 
 const crumbs = computed(() => {
   const out = [title.value]
@@ -75,16 +82,10 @@ function onReset() {
   void resetSandbox()
 }
 
-// Phone tab bar: five sections plus More (Evals, About, Tour, Reset).
-const TABS = [
-  { path: '/', label: 'Console', icon: 'console' },
-  { path: '/work-orders', label: 'Orders', icon: 'clipboard' },
-  { path: '/map', label: 'Map', icon: 'map' },
-  { path: '/parts', label: 'Parts', icon: 'package' },
-  { path: '/review', label: 'Review', icon: 'inbox' },
-]
+// Phone tab bar: Ask, Fleet (the records, with a strip to switch between them), More.
+const fleetCount = computed(() => pendingPos.value.length || null)
 const moreOpen = ref(false)
-const inMore = computed(() => currentPath.value === '/evals' || currentPath.value === '/about')
+const inMore = computed(() => currentPath.value === '/about')
 function moreGo(path: string) {
   moreOpen.value = false
   go(path)
@@ -152,7 +153,20 @@ const stopAuto = watch(state, (s) => {
       <a class="brand" href="/" @click="onLinkClick($event, '/')"><Logo wordmark /></a>
       <nav>
         <a
-          v-for="r in ROUTES"
+          v-for="r in ROUTES.filter((x) => x.path === '/')"
+          :key="r.path"
+          :href="r.path"
+          class="nav"
+          :class="{ on: currentPath === r.path }"
+          :aria-current="currentPath === r.path ? 'page' : undefined"
+          data-tour="nav-console"
+          @click="onLinkClick($event, r.path)"
+        >
+          <Icon :name="r.icon" :size="15" /><span>{{ r.label }}</span>
+        </a>
+        <span class="group">Fleet</span>
+        <a
+          v-for="r in FLEET"
           :key="r.path"
           :href="r.path"
           class="nav"
@@ -166,6 +180,15 @@ const stopAuto = watch(state, (s) => {
         </a>
       </nav>
       <div class="side-foot">
+        <a
+          href="/about"
+          class="nav"
+          :class="{ on: currentPath === '/about' }"
+          :aria-current="currentPath === '/about' ? 'page' : undefined"
+          data-tour="nav-about"
+          @click="onLinkClick($event, '/about')"
+          ><Icon name="info" :size="15" /><span>About</span></a
+        >
         <button class="nav" type="button" @click="startTour()"><Icon name="play" :size="15" /><span>Tour</span></button>
       </div>
     </aside>
@@ -228,21 +251,40 @@ const stopAuto = watch(state, (s) => {
             <div class="skel sk5" />
           </div>
         </div>
-        <component :is="view" v-else />
+        <template v-else>
+          <nav v-if="isMobile && inFleet && !fullRef" class="fstrip" aria-label="Fleet">
+            <a
+              v-for="r in FLEET"
+              :key="r.path"
+              :href="r.path"
+              :class="{ on: currentPath === r.path }"
+              :aria-current="currentPath === r.path ? 'page' : undefined"
+              @click="onLinkClick($event, r.path)"
+              >{{ r.short }}<i v-if="countFor(r.path)" class="fn">{{ countFor(r.path) }}</i></a
+            >
+          </nav>
+          <component :is="view" />
+        </template>
       </main>
     </div>
 
     <nav class="tabs" aria-label="Main">
       <a
-        v-for="r in TABS"
-        :key="r.path"
-        :href="r.path"
-        :class="{ on: currentPath === r.path }"
-        :aria-current="currentPath === r.path ? 'page' : undefined"
-        @click="onLinkClick($event, r.path)"
+        href="/"
+        :class="{ on: currentPath === '/' }"
+        :aria-current="currentPath === '/' ? 'page' : undefined"
+        @click="onLinkClick($event, '/')"
       >
-        <Icon :name="r.icon" :size="18" /><span>{{ r.label }}</span
-        ><i v-if="countFor(r.path)" class="badge">{{ countFor(r.path) }}</i>
+        <Icon name="console" :size="18" /><span>Ask</span>
+      </a>
+      <a
+        :href="lastFleet"
+        :class="{ on: inFleet }"
+        :aria-current="inFleet ? 'page' : undefined"
+        data-tour="tab-fleet"
+        @click="onLinkClick($event, lastFleet)"
+      >
+        <Icon name="grid" :size="18" /><span>Fleet</span><i v-if="fleetCount" class="badge">{{ fleetCount }}</i>
       </a>
       <button
         type="button"
@@ -256,9 +298,6 @@ const stopAuto = watch(state, (s) => {
     </nav>
     <div v-if="moreOpen" class="more-scrim" aria-hidden="true" @click="moreOpen = false" />
     <div v-if="moreOpen" id="more-menu" class="more-menu" role="menu">
-      <button type="button" role="menuitem" :class="{ on: currentPath === '/evals' }" @click="moreGo('/evals')">
-        <Icon name="flask" :size="15" />Evals
-      </button>
       <button type="button" role="menuitem" :class="{ on: currentPath === '/about' }" @click="moreGo('/about')">
         <Icon name="info" :size="15" />About
       </button>
@@ -472,6 +511,48 @@ main:focus {
 }
 .mtitle {
   display: none;
+}
+.group {
+  margin: 14px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.fstrip {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  padding: 8px 16px 8px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  /* on narrow phones the row scrolls: the right edge fades so the cut reads as "more" */
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.fstrip a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 14px;
+}
+.fstrip a.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+.fn {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--text-3);
 }
 @media (max-width: 760px) {
   .shell {

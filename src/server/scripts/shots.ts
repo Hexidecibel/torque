@@ -258,10 +258,10 @@ async function checkStickyScroll(page: Page, label: string) {
   if (r.page || r.main) layoutProblems.push(`${label}: page/main scrolled`)
 }
 
-// Desktop: "New" in the Request header. Phone: "New request" in the bottom bar.
+// "New request" under the steps (desktop) or in the bottom bar (phone).
 // Phone with a pending plan: the bar offers Discard first, then New request.
 const newRequest = async (page: Page) => {
-  const btn = page.locator('.ch button:visible, .newreq:visible').first()
+  const btn = page.locator('.newreq:visible').first()
   if (!(await btn.count())) {
     await page.locator('.abar button:visible', { hasText: 'Discard' }).click()
     await page.waitForTimeout(300)
@@ -420,19 +420,17 @@ async function phaseMapFallback(browser: Browser) {
 // What each tour step is about. Every one of these must be on screen, inside its scroll
 // box, and not under a sticky bar or the callout, or the step points at nothing.
 const TOUR_KEYS: Record<string, string[]> = {
-  Request: ['[data-tour=composer] textarea'],
-  Trace: ['[data-tour=trace] .panel-h'],
-  Guardrails: ['[data-tour=flags]'],
+  Ask: ['[data-tour=field]'],
+  Watch: ['[data-tour=trace] .panel-h', '[data-tour=trace] .card'],
   Plan: [
-    '[data-tour=plan] .title',
-    '[data-tour=plan] tbody tr:last-child td.mcell, [data-tour=plan] tbody tr:last-child td:nth-child(2)',
-    '[data-tour=plan] tfoot .strong',
+    '[data-tour=plan] .hero .title',
+    '[data-tour=plan] .total .big',
+    '[data-tour=plan] .plines li:last-child',
+    '[data-tour=flags]',
     '[data-tour=plan] .apply',
   ],
-  'Re-check': ['[data-tour=refused]'],
-  Apply: ['[data-tour=payoff]', '[data-tour=apply]'],
-  Review: ['[data-tour=review] .panel-h'],
-  'Your turn': ['[data-tour=run]'],
+  Blocked: ['[data-tour=refused]'],
+  Approved: ['[data-tour=payoff]', '[data-tour=apply]'],
 }
 
 // Settled = highlight and callout unchanged for 20 frames in a row. Passed as a string
@@ -514,7 +512,7 @@ async function phaseTour(browser: Browser) {
       const tag = (await page.locator('.tour .tag').textContent())?.split('·')[1]?.trim() ?? ''
       for (const p of await tourKeyProblems(page, TOUR_KEYS[tag] ?? [])) layoutProblems.push(`${name} (${tag}): ${p}`)
       // The prefilled request must read in full, not scroll inside its box.
-      if (size.mobile && tag === 'Request') {
+      if (size.mobile && tag === 'Ask') {
         const t = await page.evaluate(() => {
           const el = document.querySelector<HTMLTextAreaElement>('[data-tour=composer] textarea')!
           return { sh: el.scrollHeight, ch: el.clientHeight, len: el.value.length }
@@ -543,7 +541,9 @@ async function phaseDrill(browser: Browser) {
     const { c, page } = await ctx(browser, size)
     await runPreset(page, 'bus14-brakes')
     await waitDone(page)
-    await page.locator('.trace .lb').first().click()
+    // On a phone the steps fold once the plan is up.
+    if (await page.locator('.fbtn:visible').count()) await page.locator('.fbtn').click()
+    await page.locator('.show .card').first().click()
     await page.waitForTimeout(500)
     await shot(page, 'd1-step-detail', size)
     await page.keyboard.press('Escape')
@@ -668,7 +668,7 @@ async function phaseToasts(browser: Browser) {
     await page.waitForTimeout(6500)
     if (!size.mobile) {
       await page
-        .locator('.plan tfoot [title]')
+        .locator('.plan .plines [title], .plan .hero [title]')
         .first()
         .hover()
         .catch(() => {})

@@ -1,58 +1,47 @@
 <script setup lang="ts">
+// Home is the one moment: describe a problem, watch the AI check the records,
+// get a plan, approve it. Everything else lives under Fleet.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { state, run, startRun, stopRun, clearRun, draftPrompt, composer } from '../lib/api'
 import { planFocus } from '../lib/tour'
-import { go, openRef, isOpen, useListNav, paneRef, isMobile } from '../lib/router'
-import { fleetStatus, type Asset } from '../lib/fleet'
+import { paneRef, isMobile } from '../lib/router'
+import { revealed } from '../lib/show'
+import { unitIcon } from '../../shared/showcards'
 import Icon from '../components/Icon.vue'
-import TracePanel from '../components/TracePanel.vue'
+import Help from '../components/Help.vue'
+import StepCards from '../components/StepCards.vue'
 import PlanPanel from '../components/PlanPanel.vue'
-import FleetMap from '../components/FleetMap.vue'
 import PaneDetail from '../components/PaneDetail.vue'
 
 const box = ref<HTMLTextAreaElement | null>(null)
-const mapFailed = ref(false)
 const max = computed(() => state.value?.limits.maxPromptChars ?? 600)
 const tooLong = computed(() => composer.value.length > max.value)
 // The counter stays out of the way until the request gets close to the limit.
 const nearLimit = computed(() => composer.value.length > max.value - 100)
 const canRun = computed(() => composer.value.trim().length >= 3 && !tooLong.value && run.status !== 'running')
-const presets = computed(() => state.value?.presets ?? [])
-const assets = computed(() => state.value?.assets ?? [])
 
-// Open items straight from the records, worst first.
-const attention = computed(() => {
-  const out: { a: Asset; issue: string; chip: string; status: string }[] = []
-  for (const a of assets.value) {
-    if (a.oos) out.push({ a, issue: a.oos.reason, chip: 'bad', status: `OOS ${a.oos.daysDown}d` })
-  }
-  for (const a of assets.value) {
-    for (const i of a.inspections)
-      if (i.state === 'overdue') out.push({ a, issue: i.label, chip: 'orange', status: `${-i.daysUntilDue}d overdue` })
-  }
-  for (const a of assets.value) {
-    for (const p of a.pm) if (p.state === 'overdue') out.push({ a, issue: `${p.code} ${p.label}`, chip: 'warn', status: 'PM overdue' })
-  }
-  return out.slice(0, 8)
-})
-
-useListNav(() => (run.plan ? [] : attention.value.map((r) => ({ kind: 'asset' as const, id: r.a.id }))))
+// One-tap problems: the recorded runs, as unit + problem.
+const problems = computed(() =>
+  (state.value?.presets ?? [])
+    .filter((p) => p.chip)
+    .map((p) => {
+      const a = state.value?.assets.find((x) => x.id === p.assetId)
+      const unit = a?.unit ?? p.assetId
+      const rest = p.label.startsWith(unit) ? p.label.slice(unit.length).trim() : p.label
+      return { id: p.id, prompt: p.prompt, unit, problem: rest.charAt(0).toUpperCase() + rest.slice(1), icon: unitIcon(a?.type) }
+    }),
+)
 
 function submit() {
   if (!canRun.value) return
   void startRun(composer.value.trim())
 }
-// The fade on the chip row is a "scrolls sideways" cue; drop it once the end is in view.
-const chipsEnd = ref(false)
-function onChips(e: Event) {
-  const el = e.target as HTMLElement
-  chipsEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+function runProblem(prompt: string) {
+  if (run.status === 'running') return
+  composer.value = prompt
+  void startRun(prompt)
 }
-function usePreset(text: string) {
-  composer.value = text
-  void nextTick(() => box.value?.focus())
-}
-// The request box grows with its text; CSS caps it (6 lines on a phone).
+// The request box grows with its text; CSS caps it.
 function grow() {
   const el = box.value
   if (!el) return
@@ -66,9 +55,10 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
     e.preventDefault()
     submit()
-  } else if (e.key === 'Escape' && run.status === 'running') {
-    stopRun()
   }
+}
+function onStageKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && run.status === 'running') stopRun()
 }
 function newRun() {
   clearRun()
@@ -78,33 +68,50 @@ function newRun() {
 watch(
   draftPrompt,
   (v) => {
-    if (v) {
-      composer.value = v
-      draftPrompt.value = ''
-      void nextTick(() => {
-        box.value?.focus()
-        box.value?.setSelectionRange(v.length, v.length)
-      })
-    }
+    if (!v) return
+    if (run.status !== 'idle' && run.status !== 'running') clearRun()
+    composer.value = v
+    draftPrompt.value = ''
+    void nextTick(() => {
+      box.value?.focus()
+      box.value?.setSelectionRange(v.length, v.length)
+    })
   },
   { immediate: true },
 )
 const idle = computed(() => run.status === 'idle')
+const running = computed(() => run.status === 'running')
+const showPlan = computed(() => !!run.plan && revealed.value)
+// Below the wide layout the plan takes the stage once it is ready; the steps fold to one line.
+const wide = ref(typeof matchMedia === 'function' && matchMedia('(min-width: 1101px)').matches)
+if (typeof matchMedia === 'function') matchMedia('(min-width: 1101px)').addEventListener('change', (e) => (wide.value = e.matches))
+const fold = computed(() => showPlan.value && (!wide.value || planFocus.value))
 </script>
 
 <template>
-  <div class="view console" :class="{ detail: !!paneRef, pfocus: planFocus, idle, running: run.status === 'running', hasplan: !!run.plan }">
-    <aside class="agent">
-      <div class="panel cpanel" data-tour="composer">
-        <div class="panel-h ch">
-          Request
-          <span class="sp" />
-          <button v-if="!idle && run.status !== 'running'" class="btn sm ghost" type="button" @click="newRun">
-            <Icon name="plus" :size="13" />New
-          </button>
-        </div>
-        <form class="compose" @submit.prevent="submit">
-          <label class="sr" for="prompt">Request</label>
+  <div class="view console" :class="{ detail: !!paneRef, pfocus: planFocus, idle, running, hasplan: showPlan }" @keydown="onStageKey">
+    <PaneDetail>
+      <div v-if="idle" class="home">
+        <h1 class="hh">
+          What's wrong?<Help label="How it works"
+            >Describe a problem. The AI checks the unit's records and drafts a repair plan. Nothing is saved until a person approves
+            it.</Help
+          >
+        </h1>
+        <ul class="probs" aria-label="Try one">
+          <li v-for="p in problems" :key="p.id">
+            <button class="prob" type="button" :title="p.prompt" @click="runProblem(p.prompt)">
+              <span class="pic"><Icon :name="p.icon" :size="20" /></span>
+              <span class="pt"
+                ><span class="pu">{{ p.unit }}</span
+                ><span class="pp">{{ p.problem }}</span></span
+              >
+              <Icon name="arrowRight" :size="16" class="pgo" />
+            </button>
+          </li>
+        </ul>
+        <form class="compose" data-tour="composer" @submit.prevent="submit">
+          <label class="sr" for="prompt">Describe the problem</label>
           <div class="field" data-tour="field">
             <textarea
               id="prompt"
@@ -113,175 +120,145 @@ const idle = computed(() => run.status === 'idle')
               class="input"
               rows="1"
               :maxlength="max + 50"
-              placeholder="Unit and problem, e.g. Bus 22 no heat"
-              :disabled="run.status === 'running'"
+              placeholder="Or describe it: unit and problem"
               @keydown="onKey"
             />
-            <button v-if="run.status === 'running'" class="btn go stop" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun">
-              <Icon name="stop" :size="13" /><span class="bl">Stop</span>
-            </button>
-            <button
-              v-else
-              class="btn primary go run"
-              type="submit"
-              :disabled="!canRun"
-              aria-label="Run"
-              title="Run (Ctrl+Enter)"
-              data-tour="run"
-            >
-              <Icon name="play" :size="13" /><span class="bl">Run</span>
+            <button class="btn primary go run" type="submit" :disabled="!canRun" aria-label="Run" title="Run (Ctrl+Enter)" data-tour="run">
+              <Icon name="play" :size="14" /><span class="bl">Run</span>
             </button>
           </div>
           <div v-if="nearLimit" class="cnt mono" :class="{ 'bad-t': tooLong }" aria-live="polite">{{ composer.length }}/{{ max }}</div>
-          <div v-if="idle" class="chips" :class="{ end: chipsEnd }" aria-label="Suggested requests" @scroll.passive="onChips">
-            <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">
-              {{ p.label }}
-            </button>
-          </div>
-          <div v-else-if="run.status !== 'running'" class="mnew">
-            <button class="btn primary newreq" type="button" @click="newRun"><Icon name="plus" :size="15" />New request</button>
-          </div>
         </form>
       </div>
 
-      <TracePanel v-if="!idle && !isMobile" />
-
-      <button
-        v-if="!mapFailed"
-        class="minimap panel"
-        :class="{ busy: run.status !== 'idle' }"
-        type="button"
-        aria-label="Open fleet map"
-        title="Fleet map"
-        @click="go('/map')"
-      >
-        <FleetMap :assets="assets" mini @failed="mapFailed = true" />
-        <span class="mm-label">Fleet map · {{ assets.filter((a) => fleetStatus(a) !== 'ok').length }} need attention</span>
-      </button>
-    </aside>
-
-    <section class="main">
-      <PaneDetail>
-        <div v-if="!idle" class="cscroll">
-          <TracePanel v-if="isMobile && !planFocus" />
-          <PlanPanel v-if="run.plan" />
-          <div v-else-if="run.status === 'running'" class="panel" aria-busy="true">
-            <div class="panel-h">Draft WO <span class="chip pending">Reading records</span></div>
+      <div v-else class="stage">
+        <div class="scol">
+          <StepCards :fold="fold" />
+        </div>
+        <div class="pcol">
+          <PlanPanel v-if="showPlan" />
+          <div v-else-if="running || (run.plan && !revealed)" class="panel drafting" aria-busy="true">
+            <div class="panel-h">Plan <span class="chip pending">Drafting</span></div>
             <div class="panel-b wait">
               <div class="skel sk2" />
               <div class="skel sk3" />
-              <div class="skel sk4" />
               <div class="skel sk4" />
               <div class="skel sk4" />
             </div>
           </div>
           <div v-else class="panel">
             <div class="panel-h">
-              Draft WO <span class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid plan' : 'No plan' }}</span>
+              Plan <span class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid' : 'None' }}</span>
             </div>
-            <div class="empty">Nothing was written.<button class="btn sm" type="button" @click="newRun">New request</button></div>
+            <div class="empty">Nothing was written.</div>
           </div>
         </div>
-        <div v-else class="panel tpanel att">
-          <div class="panel-h">
-            Needs attention <span class="count">{{ attention.length }}</span><span class="sp" /><span class="dim hint"
-              >Select a row to open the unit</span
-            >
-          </div>
-          <div class="tbox">
-            <table class="tbl rows2 list">
-              <thead>
-                <tr>
-                  <th>Asset</th>
-                  <th>Issue</th>
-                  <th>Status</th>
-                  <th class="hide-sm">Dept</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(r, i) in attention"
-                  :key="i"
-                  class="click"
-                  :class="{ on: isOpen({ kind: 'asset', id: r.a.id }) }"
-                  :data-ref="`asset:${r.a.id}`"
-                  tabindex="0"
-                  @click="openRef({ kind: 'asset', id: r.a.id })"
-                  @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
-                >
-                  <td class="mcell">
-                    <div class="ml1">
-                      <span class="mid">{{ r.a.id }}</span><span class="mt muted">{{ r.a.department }}</span>
-                    </div>
-                    <div class="ml2">
-                      <span class="chip" :class="r.chip">{{ r.status }}</span><span class="clip1">{{ r.issue }}</span>
-                    </div>
-                  </td>
-                  <td class="mono nowrap">{{ r.a.id }}</td>
-                  <td class="clip m2 grow" :title="r.issue">
-                    <span class="lc2">{{ r.issue }}</span>
-                  </td>
-                  <td class="nowrap">
-                    <span class="chip" :class="r.chip">{{ r.status }}</span>
-                  </td>
-                  <td class="hide-sm muted clip">{{ r.a.department }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-if="!attention.length" class="tempty">Nothing overdue or out of service</div>
-          </div>
+        <div v-if="running || !showPlan || !isMobile" class="sbar">
+          <button v-if="running" class="btn stop" type="button" title="Stop (Esc)" @click="stopRun">
+            <Icon name="stop" :size="13" />Stop
+          </button>
+          <button v-else class="btn newreq" :class="isMobile ? 'primary' : 'sm ghost'" type="button" @click="newRun">
+            <Icon name="plus" :size="14" />New request
+          </button>
         </div>
-      </PaneDetail>
-    </section>
+      </div>
+    </PaneDetail>
   </div>
 </template>
 
 <style scoped>
 .console {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* ---------- home ---------- */
+.home {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: min(12vh, 96px) 20px 24px;
+}
+.hh {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.probs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding: 10px 12px 12px;
 }
-.main {
-  min-width: 0;
-  min-height: 0;
-  grid-column: 1;
-  grid-row: 1;
+.prob {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
-.agent {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  grid-column: 2;
-  grid-row: 1;
+.prob:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
 }
-.agent > * {
+.pic {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
 }
-.cscroll {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.pt {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
-.cscroll > * {
+.pu {
+  font-weight: 600;
+  font-size: 15px;
+}
+.pp {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.pgo {
   flex: none;
+  color: var(--text-3);
+}
+.prob:hover .pgo {
+  color: var(--accent);
 }
 .compose {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
 }
 .field {
   position: relative;
@@ -291,235 +268,154 @@ const idle = computed(() => run.status === 'idle')
   width: 100%;
   resize: none;
   overflow-y: auto;
-  min-height: 64px;
+  min-height: 56px;
   max-height: 200px;
-  padding-right: 74px;
-  padding-bottom: 8px;
+  padding: 14px 92px 12px 14px;
+  font-size: 15px;
+  border-radius: 10px;
 }
 .go {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: 8px;
+  bottom: 8px;
+  height: 40px;
+  padding: 0 16px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
 }
 .cnt {
   font-size: 11px;
   color: var(--text-3);
   text-align: right;
-  margin-top: -4px;
 }
-.chips {
+/* ---------- the run ---------- */
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+}
+.sbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 8px;
 }
-.sugg {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
-  border-radius: 3px;
-  border: 1px solid var(--line-2);
-  background: transparent;
-  color: var(--text-2);
-  cursor: pointer;
-  white-space: nowrap;
-  flex: none;
+.scol {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
 }
-.sugg:hover {
-  color: var(--text);
-  border-color: var(--text-3);
-}
-.mnew {
-  display: none;
+.pcol {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
 }
 .wait {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.hint {
-  font-weight: 400;
-  font-size: 11.5px;
-}
-.minimap {
-  position: relative;
-  display: block;
-  height: 150px;
-  padding: 0;
-  overflow: hidden;
-  cursor: pointer;
-  text-align: left;
-}
-.minimap:hover {
-  border-color: var(--line-2);
-}
-.mm-label {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  font-size: 11px;
-  color: var(--text-2);
-  background: rgba(14, 15, 17, 0.85);
-  padding: 2px 6px;
-  border-radius: 3px;
-  pointer-events: none;
-}
-.panel-h .sp {
-  flex: 1;
-}
-/* narrow desktop: request on top (capped), the table or plan below */
+/* narrow desktop / tablet: one column, steps then plan */
 @media (max-width: 1100px) {
-  .console {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
   }
-  .agent {
+  .scol,
+  .pcol {
     grid-column: 1;
-    grid-row: 1;
-    max-height: 45vh;
   }
-  .main {
-    grid-column: 1;
+  .scol {
     grid-row: 2;
   }
-  .minimap {
-    display: none;
-  }
-  /* tour on the plan: the request and trace fold away so the plan gets the height */
-  .pfocus .agent {
-    display: none;
-  }
-  .pfocus .main {
-    grid-row: 1 / -1;
+  .pcol {
+    grid-row: 3;
   }
 }
-/* phone: the list fills the screen; the request box is docked at the bottom, in thumb reach */
+/* ---------- phone ---------- */
 @media (max-width: 760px) {
-  .console {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    gap: 0;
+  .home {
+    padding: 20px 16px calc(12px + var(--sab, 0px));
+    gap: 14px;
   }
-  .agent {
-    order: 2;
-    flex: none;
-    max-height: none;
-    overflow: visible;
-    gap: 0;
-    padding-bottom: var(--sab, 0px);
-    background: #0b0c0e;
-    border-top: 1px solid var(--line-2);
+  .hh {
+    font-size: 24px;
   }
-  .main {
-    order: 1;
-    flex: 1 1 0;
+  .probs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .console.detail .agent,
-  .console.hasplan .agent {
-    display: none;
+  .prob {
+    min-height: 60px;
   }
-  .cscroll {
-    gap: 0;
-  }
-  .cpanel {
-    border-width: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-  .ch {
-    display: none;
-  }
+  /* the request box sits at the bottom, in thumb reach */
   .compose {
-    padding: 10px 16px;
-    gap: 8px;
-  }
-  .compose .chips {
-    order: -1;
-  }
-  .field {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
+    margin-top: auto;
   }
   .field textarea {
-    flex: 1;
-    min-height: 44px;
-    /* six lines, so a prefilled request reads in full; past that it scrolls without a bar */
+    font-size: 16px;
     max-height: 162px;
     scrollbar-width: none;
-    font-size: 16px;
-    line-height: 1.45;
-    padding: 10px 12px;
+    padding-right: 64px;
+  }
+  .field textarea::-webkit-scrollbar {
+    display: none;
   }
   .go {
-    position: static;
-    flex: none;
     width: 44px;
     height: 44px;
     padding: 0;
+    justify-content: center;
+    right: 6px;
+    bottom: 6px;
   }
   .go .bl {
     display: none;
   }
-  /* while the agent works, Stop is the one action */
-  .running .field textarea {
-    display: none;
-  }
-  .running .go {
-    flex: 1;
-    width: auto;
-  }
-  .running .go .bl {
-    display: inline;
-  }
-  .cnt {
-    margin-top: -4px;
-  }
-  .chips {
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 0 16px;
-  }
-  .field textarea::-webkit-scrollbar,
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-  /* the row scrolls sideways: fade the right edge so the next chip reads as "more" */
-  .chips {
-    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
-  }
-  .chips.end {
-    mask-image: none;
-  }
-  .sugg {
-    height: 44px;
-    padding: 0 14px;
-    font-size: 14px;
-    border-radius: 22px;
-  }
-  .sugg:active {
-    background: var(--hover);
-  }
-  .mnew {
+  .stage {
     display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
   }
-  .mnew .btn {
+  .scol,
+  .pcol {
+    flex: none;
+  }
+  .hasplan .pcol {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .sbar {
+    order: 3;
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    padding: 10px 16px calc(10px + var(--sab, 0px));
+    background: #0b0c0e;
+    border-top: 1px solid var(--line-2);
+  }
+  .sbar .btn {
     flex: 1;
+    height: 44px;
+    justify-content: center;
   }
-  .att {
-    flex: 1 1 auto;
+  .drafting {
     border-width: 0;
     border-radius: 0;
-  }
-  .hint {
-    display: none;
   }
 }
 </style>
