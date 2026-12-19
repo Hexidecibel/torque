@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { state, decidePo, roleLabel, selfApplied, SELF_APPROVAL } from '../../lib/api'
 import { findPo } from '../../lib/entities'
+import { openRef, isMobile } from '../../lib/router'
 import { money, time } from '../../lib/format'
 import EntityLink from '../EntityLink.vue'
 import Linkify from '../Linkify.vue'
@@ -49,7 +50,7 @@ const PO_CHIP: Record<string, [string, string]> = {
         >
       </dl>
     </div>
-    <table class="tbl">
+    <table class="tbl list">
       <thead>
         <tr>
           <th>Part #</th>
@@ -60,7 +61,20 @@ const PO_CHIP: Record<string, [string, string]> = {
         </tr>
       </thead>
       <tbody>
-        <tr>
+        <tr
+          :class="{ click: isMobile }"
+          :tabindex="isMobile ? 0 : undefined"
+          @click="isMobile && openRef({ kind: 'part', id: po.partNo }, 'push')"
+        >
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mid">{{ po.partNo }}</span><span class="mt">{{ po.description }}</span>
+            </div>
+            <div class="ml2">
+              <span>{{ po.qty }} × {{ money(po.unitCostCents) }}</span
+              ><span class="mr">{{ money(po.totalCents) }}</span>
+            </div>
+          </td>
           <td class="nowrap"><EntityLink :id="po.partNo" kind="part" class="mono" /></td>
           <td class="clip">{{ po.description }}</td>
           <td class="num">{{ po.qty }}</td>
@@ -70,6 +84,11 @@ const PO_CHIP: Record<string, [string, string]> = {
       </tbody>
       <tfoot>
         <tr>
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mt muted">Total</span><span class="mr strong">{{ money(po.totalCents) }}</span>
+            </div>
+          </td>
           <td colspan="4" class="muted">Total</td>
           <td class="num strong">{{ money(po.totalCents) }}</td>
         </tr>
@@ -81,18 +100,19 @@ const PO_CHIP: Record<string, [string, string]> = {
         {{ po.totalCents > thr ? `Over the ${money(thr)} limit · a manager decides` : `Under ${money(thr)} · submitted without review` }}
       </div>
       <div class="muted"><Linkify :text="po.reason" /></div>
-      <div v-if="po.status === 'pending_review'" class="dact">
-        <span v-if="!canApprove" class="dim">{{ roleLabel(state!.role) }} can't approve</span>
-        <span class="sp" />
-        <span v-if="selfApplied(po)" class="sod" :title="SELF_APPROVAL">
-          <button class="btn sm" type="button" disabled>Reject</button>
-          <button class="btn sm primary" type="button" disabled>Approve</button>
-        </span>
-        <template v-else>
-          <button class="btn sm" type="button" :disabled="busy" @click="decide('reject')">Reject</button>
-          <button class="btn sm primary" type="button" :disabled="busy" @click="decide('approve')">Approve</button>
-        </template>
-      </div>
+    </div>
+    <div v-if="po.status === 'pending_review'" class="dact abar">
+      <span v-if="!canApprove" class="dim note">{{ roleLabel(state!.role) }} can't approve</span>
+      <span v-if="selfApplied(po) && canApprove" class="dim note only-ph">{{ SELF_APPROVAL }}</span>
+      <span class="sp" />
+      <span v-if="selfApplied(po)" class="sod" :title="SELF_APPROVAL">
+        <button class="btn sm" type="button" disabled>Reject</button>
+        <button class="btn sm primary" type="button" disabled>Approve</button>
+      </span>
+      <template v-else>
+        <button class="btn sm" type="button" :disabled="busy" @click="decide('reject')">Reject</button>
+        <button class="btn sm primary" type="button" :disabled="busy" @click="decide('approve')">Approve</button>
+      </template>
     </div>
   </div>
 </template>

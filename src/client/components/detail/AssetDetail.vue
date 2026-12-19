@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { state, draftPrompt } from '../../lib/api'
-import { go } from '../../lib/router'
+import { go, openRef, isMobile } from '../../lib/router'
 import { findAsset, findPart } from '../../lib/entities'
 import { fleetStatus, meter, STATUS_CHIP, STATUS_LABEL } from '../../lib/fleet'
 import { humanize, shortDate } from '../../lib/format'
@@ -59,7 +59,7 @@ function request() {
           <dd class="bad-t">{{ a.oos.daysDown }}d · {{ a.oos.reason }}</dd></template
         >
       </dl>
-      <div class="dact"><button class="btn sm primary" type="button" @click="request">New request</button></div>
+      <div v-if="!isMobile" class="dact"><button class="btn sm primary" type="button" @click="request">New request</button></div>
     </div>
     <div class="dtabs" role="tablist">
       <button v-for="t in TABS" :key="t" type="button" role="tab" :aria-selected="tab === t" @click="tab = t">
@@ -83,7 +83,7 @@ function request() {
     </div>
 
     <div v-else-if="tab === 'Work orders'" class="tbox">
-      <table class="tbl">
+      <table class="tbl list">
         <thead>
           <tr>
             <th>WO</th>
@@ -94,7 +94,22 @@ function request() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="w in wos" :key="w.id">
+          <tr
+            v-for="w in wos"
+            :key="w.id"
+            :class="{ click: isMobile }"
+            :tabindex="isMobile ? 0 : undefined"
+            @click="isMobile && openRef({ kind: 'wo', id: w.id }, 'push')"
+          >
+            <td class="mcell">
+              <div class="ml1">
+                <span class="mid">{{ w.id }}</span><span class="mt">{{ w.summary }}</span>
+              </div>
+              <div class="ml2">
+                <span>{{ humanize(w.status) }}</span><span class="muted">{{ shortDate(w.opened) }}</span
+                ><span class="mono muted">{{ w.vmrs ?? vmrsCode(w.system) }}</span>
+              </div>
+            </td>
             <td class="nowrap"><EntityLink :id="w.id" kind="wo" class="mono" /></td>
             <td class="muted nowrap">{{ shortDate(w.opened) }}</td>
             <td><EntityLink :id="w.vmrs ?? vmrsCode(w.system)" kind="vmrs" class="mono" /></td>
@@ -154,7 +169,7 @@ function request() {
     </div>
 
     <div v-else class="tbox">
-      <table class="tbl">
+      <table class="tbl list">
         <thead>
           <tr>
             <th>Part #</th>
@@ -164,7 +179,22 @@ function request() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in partsUsed" :key="p.partNo">
+          <tr
+            v-for="p in partsUsed"
+            :key="p.partNo"
+            :class="{ click: isMobile }"
+            :tabindex="isMobile ? 0 : undefined"
+            @click="isMobile && openRef({ kind: 'part', id: p.partNo }, 'push')"
+          >
+            <td class="mcell">
+              <div class="ml1">
+                <span class="mid">{{ p.partNo }}</span><span class="mt">{{ p.part?.description ?? '' }}</span
+                ><span class="mr">× {{ p.qty }}</span>
+              </div>
+              <div class="ml2">
+                <span class="mono muted">{{ p.wos.join(', ') }}</span>
+              </div>
+            </td>
             <td class="nowrap"><EntityLink :id="p.partNo" kind="part" class="mono" /></td>
             <td class="clip">{{ p.part?.description ?? '' }}</td>
             <td class="num">{{ p.qty }}</td>
@@ -177,6 +207,9 @@ function request() {
         </tbody>
       </table>
       <div v-if="!partsUsed.length" class="tempty">No parts used yet</div>
+    </div>
+    <div v-if="isMobile" class="dact abar">
+      <button class="btn primary" type="button" @click="request">New request for {{ a.id }}</button>
     </div>
   </div>
 </template>

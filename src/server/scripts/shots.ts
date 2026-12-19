@@ -108,7 +108,8 @@ type Size = { name: string; width: number; height: number; mobile: boolean }
 const DESK: Size = { name: 'desktop', width: 1440, height: 900, mobile: false }
 const PHONE: Size = { name: 'phone', width: 390, height: 844, mobile: true }
 const SMALL: Size = { name: 'phone360', width: 360, height: 780, mobile: true }
-const PHONES = [PHONE, SMALL]
+const BIG: Size = { name: 'phone430', width: 430, height: 932, mobile: true }
+const PHONES = [PHONE, SMALL, BIG]
 const LAPTOP: Size = { name: 'laptop', width: 1280, height: 720, mobile: false }
 const TABLET: Size = { name: 'tablet', width: 1024, height: 768, mobile: false }
 
@@ -143,6 +144,7 @@ const shot = async (page: Page, name: string, size: Size, full = false) => {
   await page.waitForTimeout(250)
   await checkFit(page, `${name}-${size.name}`)
   for (const p of await affordanceProblems(page)) affordance.add(p)
+  if (size.mobile) for (const p of await touchProblems(page)) touch.add(`${p} [${size.name}]`)
   await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full && !size.mobile })
   console.log('shot', `${name}-${size.name}.png`)
 }
@@ -165,6 +167,34 @@ async function affordanceProblems(page: Page): Promise<string[]> {
       } else if (ptr && !(el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer')) {
         if (!el.closest(ACT + ', label, summary, .maplibregl-canvas-container')) out.push(`pointer on non-interactive: ${name}`)
       }
+    }
+    return out
+  })
+}
+
+// Phones: every tap target is at least 44x44, and the screen's primary action sits
+// in the bottom half, under the thumb. Keyed by element, like affordance.
+const touch = new Set<string>()
+async function touchProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const ACT = 'button:not(:disabled), a[href], [role=button], [role=tab], select:not(:disabled), input, textarea, [tabindex="0"]'
+    const out: string[] = []
+    for (const el of document.querySelectorAll<HTMLElement>(ACT)) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue
+      // Map attribution is legal small print, not a control.
+      if (el.closest('.maplibregl-canvas, .maplibregl-ctrl-attrib-inner, [inert], .inl, .tour .catch')) continue
+      const r = el.getBoundingClientRect()
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue
+      const c = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+      const name = el.tagName.toLowerCase() + c + (el.textContent?.trim() ? ` "${el.textContent.trim().slice(0, 20)}"` : '')
+      if (r.width < 43 || r.height < 43) out.push(`tap target ${Math.round(r.width)}x${Math.round(r.height)}: ${name}`)
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('.btn.primary')) {
+      if (!el.getClientRects().length || el.closest('.tour, .toasts, .about')) continue
+      const r = el.getBoundingClientRect()
+      if (r.bottom < 0 || r.top > innerHeight) continue
+      if (r.top < innerHeight / 2)
+        out.push(`primary in the top half (${Math.round(r.top)}px): button "${el.textContent?.trim().slice(0, 20)}"`)
     }
     return out
   })
@@ -198,7 +228,7 @@ async function tableProblems(page: Page): Promise<string[]> {
       const block = (b.closest('.tpanel') as HTMLElement | null) ?? b
       let next = block.nextElementSibling as HTMLElement | null
       while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling as HTMLElement | null
-      const host = b.closest('.dframe, .view') as HTMLElement | null
+      const host = b.closest('.dframe, .console > .main, .view') as HTMLElement | null
       const limit = next ? next.getBoundingClientRect().top : (host?.getBoundingClientRect().bottom ?? innerHeight)
       if (limit - r.bottom > 16) out.push(`table box ends ${Math.round(limit - r.bottom)}px above its area`)
     }
@@ -210,13 +240,14 @@ async function tableProblems(page: Page): Promise<string[]> {
 async function checkStickyScroll(page: Page, label: string) {
   const r = await page.evaluate(async () => {
     const b = document.querySelector<HTMLElement>('.tbox')!
-    const th = b.querySelector('thead th')!
-    const before = th.getBoundingClientRect().top
+    // Phone list tables have no visible header; then only the scroll itself is checked.
+    const th = Array.from(b.querySelectorAll('thead th')).find((e) => e.getClientRects().length)
+    const before = th?.getBoundingClientRect().top ?? 0
     b.scrollTop = 400
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))
     return {
       scrolled: b.scrollTop,
-      drift: Math.abs(th.getBoundingClientRect().top - before),
+      drift: th ? Math.abs(th.getBoundingClientRect().top - before) : 0,
       page: document.scrollingElement!.scrollTop,
       main: document.querySelector('main')!.scrollTop,
     }
@@ -226,8 +257,16 @@ async function checkStickyScroll(page: Page, label: string) {
   if (r.page || r.main) layoutProblems.push(`${label}: page/main scrolled`)
 }
 
-// Desktop: "New" in the Request header. Phone: the "New request" chip under the field.
-const newRequest = (page: Page) => page.locator('.ch button:visible, .mnew button:visible').first().click()
+// Desktop: "New" in the Request header. Phone: "New request" in the bottom bar.
+// Phone with a pending plan: the bar offers Discard first, then New request.
+const newRequest = async (page: Page) => {
+  const btn = page.locator('.ch button:visible, .newreq:visible').first()
+  if (!(await btn.count())) {
+    await page.locator('.abar button:visible', { hasText: 'Discard' }).click()
+    await page.waitForTimeout(300)
+  }
+  await btn.click()
+}
 
 async function runPreset(page: Page, id: string) {
   await page.locator('textarea').fill(prompt(id))
@@ -354,7 +393,7 @@ const TOUR_KEYS: Record<string, string[]> = {
   Guardrails: ['[data-tour=flags]'],
   Plan: [
     '[data-tour=plan] .title',
-    '[data-tour=plan] tbody tr:last-child td:first-child',
+    '[data-tour=plan] tbody tr:last-child td.mcell, [data-tour=plan] tbody tr:last-child td:nth-child(2)',
     '[data-tour=plan] tfoot .strong',
     '[data-tour=plan] .apply',
   ],
@@ -394,7 +433,7 @@ async function tourKeyProblems(page: Page, keys: string[]): Promise<string[]> {
     tour.style.pointerEvents = catcher.style.pointerEvents = 'none'
     callout.style.pointerEvents = 'auto'
     for (const sel of keys) {
-      const el = document.querySelector(sel)
+      const el = Array.from(document.querySelectorAll(sel)).find((e) => e.getClientRects().length)
       if (!el) {
         out.push(`${sel} missing`)
         continue
@@ -633,6 +672,7 @@ try {
 }
 writeFileSync(join(out, 'console.txt'), consoleProblems.join('\n') + '\n')
 layoutProblems.push(...[...affordance].map((p) => `affordance: ${p}`))
+layoutProblems.push(...[...touch].map((p) => `touch: ${p}`))
 writeFileSync(join(out, 'layout.txt'), layoutProblems.join('\n') + '\n')
 console.log(layoutProblems.length ? `layout problems: ${layoutProblems.length} (shots/layout.txt)` : 'layout: phones fit, no page scroll')
 console.log(consoleProblems.length ? `console problems: ${consoleProblems.length} (shots/console.txt)` : 'console: clean')

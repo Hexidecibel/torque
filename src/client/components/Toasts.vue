@@ -279,5 +279,15 @@ function up(t: Toast) {
   .stack {
     align-items: stretch;
   }
+  .x {
+    width: 44px;
+    height: 44px;
+    margin: -12px -12px -12px 0;
+  }
+  .act {
+    min-height: 44px;
+    margin: -2px 0 -8px;
+    font-size: 14px;
+  }
 }
 </style>

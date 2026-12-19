@@ -463,6 +463,13 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
   width: 100%;
   opacity: 0.5;
 }
+@media (max-width: 760px) {
+  .x {
+    width: 44px;
+    height: 44px;
+    margin: -12px -12px -12px 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .tour-enter-active,
   .tour-leave-active,

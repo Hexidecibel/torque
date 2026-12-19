@@ -6,6 +6,7 @@ import { humanize, money, date, time } from '../../lib/format'
 import { laborCents } from '../../../shared/money'
 import { vmrsCode } from '../../../shared/vmrs'
 import EntityLink from '../EntityLink.vue'
+import { openRef, isMobile } from '../../lib/router'
 import Linkify from '../Linkify.vue'
 
 const props = defineProps<{ id: string }>()
@@ -95,7 +96,7 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
       <dd><Linkify :text="w.correction ?? '—'" /></dd>
     </dl>
 
-    <table class="tbl">
+    <table class="tbl list">
       <thead>
         <tr>
           <th>Line</th>
@@ -106,29 +107,60 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
       </thead>
       <tbody>
         <tr v-for="(l, i) in labor" :key="`l${i}`">
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mt">{{ l.task }}</span><span class="mr">{{ money(laborCents(l.hours, rate)) }}</span>
+            </div>
+            <div class="ml2">Labor · {{ l.hours.toFixed(1) }} h</div>
+          </td>
           <td class="muted">Labor</td>
           <td class="clip">{{ l.task }}</td>
           <td class="num">{{ l.hours.toFixed(1) }}</td>
           <td class="num">{{ money(laborCents(l.hours, rate)) }}</td>
         </tr>
-        <tr v-for="p in parts" :key="p.partNo">
+        <tr
+          v-for="p in parts"
+          :key="p.partNo"
+          :class="{ click: isMobile }"
+          :tabindex="isMobile ? 0 : undefined"
+          @click="isMobile && openRef({ kind: 'part', id: p.partNo }, 'push')"
+        >
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mid">{{ p.partNo }}</span><span class="mt">{{ p.part?.description }}</span
+              ><span class="mr">{{ money((p.part?.unitCostCents ?? 0) * p.qty) }}</span>
+            </div>
+            <div class="ml2">Part · qty {{ p.qty }}</div>
+          </td>
           <td class="nowrap"><EntityLink :id="p.partNo" kind="part" class="mono" /></td>
           <td class="clip">{{ p.part?.description }}</td>
           <td class="num">{{ p.qty }}</td>
           <td class="num">{{ money((p.part?.unitCostCents ?? 0) * p.qty) }}</td>
         </tr>
         <tr v-if="w.sublet">
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mt">{{ w.sublet.vendor }}</span><span class="mr">{{ money(w.sublet.costCents) }}</span>
+            </div>
+            <div class="ml2">Sublet · {{ w.sublet.description }}</div>
+          </td>
           <td class="muted">Sublet</td>
           <td class="clip">{{ w.sublet.vendor }} · {{ w.sublet.description }}</td>
           <td />
           <td class="num">{{ money(w.sublet.costCents) }}</td>
         </tr>
         <tr v-if="!labor.length && !parts.length && !w.sublet">
+          <td class="mcell dim">No lines</td>
           <td colspan="4" class="dim">No lines</td>
         </tr>
       </tbody>
       <tfoot>
         <tr>
+          <td class="mcell">
+            <div class="ml1">
+              <span class="mt muted">Total</span><span class="mr strong">{{ money(total) }}</span>
+            </div>
+          </td>
           <td colspan="3" class="muted">Total</td>
           <td class="num strong">{{ money(total) }}</td>
         </tr>

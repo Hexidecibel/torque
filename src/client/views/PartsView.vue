@@ -56,7 +56,7 @@ const stats = computed(() => ({
         </div>
         <div class="panel tpanel">
           <div class="tbox">
-            <table class="tbl rows2">
+            <table class="tbl rows2 list">
               <thead>
                 <tr>
                   <th>Part #</th>
@@ -82,6 +82,18 @@ const stats = computed(() => ({
                   @click="openRef({ kind: 'part', id: p.partNo })"
                   @keydown.enter.self="openRef({ kind: 'part', id: p.partNo })"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mid">{{ p.partNo }}</span><span class="mt">{{ p.description }}</span
+                      ><span class="mr">{{ money(p.unitCostCents) }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span :class="p.available === 0 ? 'chip bad' : p.available <= 2 ? 'chip warn' : 'chip ok'"
+                        >{{ p.available }} avail</span
+                      ><span class="mono muted">Bin {{ p.bin }}</span
+                      ><span class="muted">{{ p.vendor }} · {{ p.leadDays }}d</span>
+                    </div>
+                  </td>
                   <td class="mono nowrap">{{ p.partNo }}</td>
                   <td class="clip m2 grow" :title="p.description">
                     <span class="lc2">{{ p.description }}</span>

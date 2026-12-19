@@ -87,7 +87,7 @@ const idle = computed(() => run.status === 'idle')
 </script>
 
 <template>
-  <div class="view console" :class="{ detail: !!paneRef, pfocus: planFocus }">
+  <div class="view console" :class="{ detail: !!paneRef, pfocus: planFocus, idle, running: run.status === 'running', hasplan: !!run.plan }">
     <aside class="agent">
       <div class="panel cpanel" data-tour="composer">
         <div class="panel-h ch">
@@ -111,7 +111,7 @@ const idle = computed(() => run.status === 'idle')
               :disabled="run.status === 'running'"
               @keydown="onKey"
             />
-            <button v-if="run.status === 'running'" class="btn go" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun">
+            <button v-if="run.status === 'running'" class="btn go stop" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun">
               <Icon name="stop" :size="13" /><span class="bl">Stop</span>
             </button>
             <button
@@ -132,8 +132,8 @@ const idle = computed(() => run.status === 'idle')
               {{ p.label }}
             </button>
           </div>
-          <div v-else-if="run.status !== 'running'" class="chips mnew">
-            <button class="sugg" type="button" @click="newRun"><Icon name="plus" :size="12" />New request</button>
+          <div v-else-if="run.status !== 'running'" class="mnew">
+            <button class="btn primary newreq" type="button" @click="newRun"><Icon name="plus" :size="15" />New request</button>
           </div>
         </form>
       </div>
@@ -183,7 +183,7 @@ const idle = computed(() => run.status === 'idle')
             >
           </div>
           <div class="tbox">
-            <table class="tbl rows2">
+            <table class="tbl rows2 list">
               <thead>
                 <tr>
                   <th>Asset</th>
@@ -203,6 +203,14 @@ const idle = computed(() => run.status === 'idle')
                   @click="openRef({ kind: 'asset', id: r.a.id })"
                   @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mid">{{ r.a.id }}</span><span class="mt muted">{{ r.a.department }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span class="chip" :class="r.chip">{{ r.status }}</span><span class="clip1">{{ r.issue }}</span>
+                    </div>
+                  </td>
                   <td class="mono nowrap">{{ r.a.id }}</td>
                   <td class="clip m2 grow" :title="r.issue">
                     <span class="lc2">{{ r.issue }}</span>
@@ -381,7 +389,7 @@ const idle = computed(() => run.status === 'idle')
     grid-row: 1 / -1;
   }
 }
-/* phone: a compact composer, then one area that fills the rest */
+/* phone: the list fills the screen; the request box is docked at the bottom, in thumb reach */
 @media (max-width: 760px) {
   .console {
     display: flex;
@@ -390,70 +398,107 @@ const idle = computed(() => run.status === 'idle')
     gap: 0;
   }
   .agent {
+    order: 2;
     flex: none;
     max-height: none;
     overflow: visible;
     gap: 0;
-  }
-  .console.detail .agent {
-    display: none;
+    padding-bottom: var(--sab, 0px);
+    background: #0b0c0e;
+    border-top: 1px solid var(--line-2);
   }
   .main {
+    order: 1;
     flex: 1 1 0;
+  }
+  .console.detail .agent,
+  .console.hasplan .agent {
+    display: none;
   }
   .cscroll {
     gap: 0;
   }
   .cpanel {
-    border-width: 0 0 1px;
+    border-width: 0;
     border-radius: 0;
+    background: transparent;
   }
   .ch {
     display: none;
   }
   .compose {
-    padding: 8px 12px 8px 16px;
-    gap: 6px;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .compose .chips {
+    order: -1;
+  }
+  .field {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
   }
   .field textarea {
-    min-height: 40px;
-    max-height: 87px;
+    flex: 1;
+    min-height: 44px;
+    max-height: 95px;
     font-size: 16px;
     line-height: 1.45;
-    padding: 8px 44px 8px 10px;
+    padding: 10px 12px;
   }
   .go {
-    right: 4px;
-    bottom: 4px;
-    width: 32px;
-    height: 32px;
+    position: static;
+    flex: none;
+    width: 44px;
+    height: 44px;
     padding: 0;
-    justify-content: center;
   }
   .go .bl {
     display: none;
   }
+  /* while the agent works, Stop is the one action */
+  .running .field textarea {
+    display: none;
+  }
+  .running .go {
+    flex: 1;
+    width: auto;
+  }
+  .running .go .bl {
+    display: inline;
+  }
   .cnt {
-    margin-top: -2px;
+    margin-top: -4px;
   }
   .chips {
     flex-wrap: nowrap;
+    gap: 8px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
-    margin: 0 -12px 0 -16px;
-    padding: 0 12px 0 16px;
+    margin: 0 -16px;
+    padding: 0 16px;
   }
   .chips::-webkit-scrollbar {
     display: none;
   }
   .sugg {
-    height: 28px;
-    font-size: 12.5px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    border-radius: 22px;
+  }
+  .sugg:active {
+    background: var(--hover);
   }
   .mnew {
     display: flex;
   }
+  .mnew .btn {
+    flex: 1;
+  }
   .att {
+    flex: 1 1 auto;
     border-width: 0;
     border-radius: 0;
   }

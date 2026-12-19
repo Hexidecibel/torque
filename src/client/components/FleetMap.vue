@@ -5,6 +5,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MlMap, Marker } from 'maplibre-gl'
 import { fleetStatus, type Asset } from '../lib/fleet'
 import { focusAsset } from '../lib/api'
+import { isMobile } from '../lib/router'
 
 const props = defineProps<{ assets: Asset[]; selected?: string | null; mini?: boolean }>()
 const emit = defineEmits<{ select: [id: string]; failed: []; ready: [] }>()
@@ -36,7 +37,7 @@ onMounted(async () => {
       style: STYLE_URL,
       ...(pts.length === 1
         ? { center: [pts[0].location!.lng, pts[0].location!.lat] as [number, number], zoom: 12 }
-        : { bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 } }),
+        : { bounds, fitBoundsOptions: { padding: props.mini ? 18 : isMobile.value ? 28 : 60 } }),
       interactive: !props.mini,
       attributionControl: props.mini ? false : { compact: true },
       dragRotate: false,
@@ -54,6 +55,8 @@ onMounted(async () => {
     })
     map.once('load', () => {
       clearTimeout(timer)
+      // A phone has no room for the open credits strip; it stays one tap away on the (i).
+      if (isMobile.value) el.value?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
       emit('ready')
     })
     for (const a of pts) {
@@ -172,15 +175,19 @@ watch(focusAsset, (f) => {
   pointer-events: none;
 }
 .mdot.ok {
+  --c: var(--ok);
   background: var(--ok);
 }
 .mdot.pm {
+  --c: var(--warn);
   background: var(--warn);
 }
 .mdot.insp {
+  --c: var(--orange);
   background: var(--orange);
 }
 .mdot.oos {
+  --c: var(--bad);
   background: var(--bad);
 }
 .mdot.sel {
@@ -199,8 +206,72 @@ watch(focusAsset, (f) => {
     box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
   }
 }
+/* phone: a full 44px target with the dot drawn in the middle */
+@media (max-width: 760px) {
+  .fmap:not(.mini) .mdot {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .fmap:not(.mini) .mdot::after {
+    display: none;
+  }
+  .fmap:not(.mini) .mdot::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--c);
+    border: 1.5px solid #0e0f11;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+  }
+  .fmap:not(.mini) .mdot:hover {
+    transform: none;
+  }
+  .fmap:not(.mini) .mdot:active::before {
+    transform: scale(1.3);
+  }
+  .fmap:not(.mini) .mdot.sel::before {
+    box-shadow: 0 0 0 2.5px #fff;
+  }
+  .fmap:not(.mini) .mdot.pulse {
+    animation: none;
+  }
+  .fmap:not(.mini) .mdot.pulse::before {
+    animation: mpulse 1.6s ease-out 1;
+  }
+  /* credits: a dark 44px (i) that opens into a strip */
+  .fmap .maplibregl-ctrl-attrib.maplibregl-compact {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 44px 0 0;
+    border-radius: 22px;
+    background: rgba(14, 15, 17, 0.85);
+  }
+  .fmap .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    padding: 12px 48px 12px 14px;
+  }
+  .fmap .maplibregl-ctrl-attrib-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 24px;
+    filter: invert(0.8);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .mdot.pulse {
+  .mdot.pulse,
+  .fmap:not(.mini) .mdot.pulse::before {
     animation: none;
     box-shadow: 0 0 0 3px #fff;
   }

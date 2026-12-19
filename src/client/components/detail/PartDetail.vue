@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { state } from '../../lib/api'
 import { findPart } from '../../lib/entities'
+import { openRef, isMobile } from '../../lib/router'
 import { humanize, money, shortDate } from '../../lib/format'
 import EntityLink from '../EntityLink.vue'
 
@@ -77,7 +78,7 @@ const PO_CHIP: Record<string, [string, string]> = {
       Where used <span class="count">{{ used.length }}</span>
     </div>
     <div class="tbox">
-      <table class="tbl">
+      <table class="tbl list">
         <thead>
           <tr>
             <th>WO</th>
@@ -88,7 +89,22 @@ const PO_CHIP: Record<string, [string, string]> = {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="w in used" :key="w.id">
+          <tr
+            v-for="w in used"
+            :key="w.id"
+            :class="{ click: isMobile }"
+            :tabindex="isMobile ? 0 : undefined"
+            @click="isMobile && openRef({ kind: 'wo', id: w.id }, 'push')"
+          >
+            <td class="mcell">
+              <div class="ml1">
+                <span class="mid">{{ w.id }}</span><span class="mt mono">{{ w.assetId }}</span
+                ><span class="mr">× {{ qtyOn(w) }}</span>
+              </div>
+              <div class="ml2">
+                <span>{{ humanize(w.status) }}</span><span class="muted">{{ shortDate(w.opened) }}</span>
+              </div>
+            </td>
             <td class="nowrap"><EntityLink :id="w.id" kind="wo" class="mono" /></td>
             <td class="nowrap"><EntityLink :id="w.assetId" kind="asset" class="mono" /></td>
             <td class="muted nowrap">{{ shortDate(w.opened) }}</td>

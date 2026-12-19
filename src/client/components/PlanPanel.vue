@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { vmrsCode } from '../../shared/vmrs'
-import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel, startRun } from '../lib/api'
-import { go, openRef, isOpen } from '../lib/router'
+import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel, startRun, clearRun, composer } from '../lib/api'
+import { go, openRef, isOpen, isMobile } from '../lib/router'
 import { planFocus } from '../lib/tour'
 import { money, humanize } from '../lib/format'
 import { laborCents } from '../../shared/money'
@@ -65,6 +65,7 @@ const rows = computed(() => {
     chip: string
     st: string
     title?: string
+    part?: string
   }[] = []
   for (const l of p.value.laborLines) {
     const t = splitTask(l.task)
@@ -91,6 +92,7 @@ const rows = computed(() => {
       chip: applied.value ? 'ok' : 'pending',
       st: applied.value ? 'Reserved' : 'Reserve',
       title: part ? `Bin ${part.bin} · ${part.qtyOnHand - part.qtyReserved} available` : undefined,
+      part: part?.partNo,
     })
   }
   for (const po of p.value.poRequests) {
@@ -108,6 +110,7 @@ const rows = computed(() => {
       chip: made ? (made.status === 'pending_review' ? 'warn' : 'ok') : review ? 'warn' : 'pending',
       st: made ? `${made.id} · ${made.status === 'pending_review' ? 'review' : 'sent'}` : review ? 'Needs review' : 'Auto-submit',
       title: part ? `${part.vendor} · ${part.leadDays}d lead` : undefined,
+      part: part?.partNo,
     })
   }
   if (p.value.warrantyClaim)
@@ -132,6 +135,15 @@ const core = computed(() => {
   return n
 })
 const nothing = computed(() => !p.value.workOrder && !rows.value.length)
+const replan = computed(() => !!(run.applyResult?.replan && run.prompt))
+// On a phone the lines are list rows: a row with a part opens it.
+function openLine(part?: string) {
+  if (isMobile.value && part) openRef({ kind: 'part', id: part })
+}
+function newRequest() {
+  clearRun()
+  composer.value = ''
+}
 const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', low: '' }
 </script>
 
@@ -145,7 +157,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         {{ { draft: 'Draft', applied: 'Applied', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
       </span>
       <span class="sp" />
-      <EntityLink :id="run.plan!.planId" class="mono id" kind="plan" />
+      <EntityLink :id="run.plan!.planId" class="mono id hide-sm" kind="plan" />
     </div>
 
     <div v-if="p.workOrder" class="head">
@@ -205,7 +217,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     </div>
 
     <div v-if="rows.length" class="tbl-wrap">
-      <table class="tbl lines">
+      <table class="tbl lines list">
         <thead>
           <tr>
             <th>Type</th>
@@ -218,7 +230,25 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(r, i) in rows" :key="i" :class="r.chip">
+          <tr
+            v-for="(r, i) in rows"
+            :key="i"
+            :class="[r.chip, { click: isMobile && r.part }]"
+            :tabindex="isMobile && r.part ? 0 : undefined"
+            @click="openLine(r.part)"
+          >
+            <td class="mcell">
+              <div class="ml1">
+                <span class="mid">{{ r.code || r.kind }}</span><span class="mt">{{ r.desc }}</span
+                ><span class="mr">{{ r.amt ? money(r.amt) : '' }}</span>
+              </div>
+              <div class="ml2">
+                <span class="chip" :class="r.chip">{{ r.st }}</span><span
+                  >{{ r.kind }}<template v-if="r.qty"> · qty {{ r.qty }}</template
+                  ><template v-if="r.hrs"> · {{ r.hrs }} h</template></span
+                >
+              </div>
+            </td>
             <td class="muted">{{ r.kind }}</td>
             <td class="num">{{ r.qty }}</td>
             <td class="mono nowrap">
@@ -236,6 +266,17 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         </tbody>
         <tfoot>
           <tr>
+            <td class="mcell">
+              <div class="ml1">
+                <span class="mt muted"
+                  >Total<template v-if="hours"> · {{ hours.toFixed(1) }} h</template></span
+                ><span class="mr strong">{{ money(total) }}</span>
+              </div>
+              <div class="ml2">
+                <span>Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents) }}</span
+                ><span class="mr">PO review over {{ money(threshold) }}</span>
+              </div>
+            </td>
             <td colspan="2" class="muted">Total</td>
             <td colspan="2" class="dim tsplit">
               Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents)
@@ -261,40 +302,48 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
       </ol>
     </div>
 
-    <div class="foot" data-tour="apply">
-      <template v-if="applied && created">
-        <span class="ok-t strong">Written</span>
-        <span class="mono written">
-          <EntityLink v-if="created.workOrderId" :id="created.workOrderId" kind="wo" />
-          <EntityLink v-for="x in created.purchaseOrders" :id="x.id" :key="x.id" kind="po" />
-        </span>
-        <span class="sp" />
-        <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
-        <button class="btn sm" type="button" @click="go('/review')">Audit</button>
-      </template>
-      <template v-else-if="status === 'discarded'">
-        <span class="dim">Discarded · nothing written</span>
-      </template>
-      <template v-else>
-        <span class="who">
-          <span class="dim">As</span> {{ actor?.name }} <span class="dim">· {{ state ? roleLabel(state.role) : '' }}</span>
-        </span>
-        <span v-if="missing.length" class="chip bad" :title="`Missing: ${missing.map((m) => PERM_LABEL[m]).join(', ')}`"
-          >No {{ PERM_LABEL[missing[0]] }}</span
-        >
-        <span class="sp" />
-        <button class="btn" type="button" :disabled="run.applying" @click="discardCurrentPlan">Discard</button>
-        <button class="btn primary apply" type="button" :disabled="run.applying || nothing" @click="applyCurrentPlan">Apply</button>
-      </template>
-    </div>
     <div v-if="status === 'blocked' && run.applyResult" class="refused" data-tour="refused">
       <span class="chip bad">Blocked at apply</span>
       <span>{{ run.applyResult.blockedReasons[0] }}</span>
-      <button v-if="run.applyResult.replan && run.prompt" class="btn sm" type="button" @click="startRun(run.prompt)">Re-plan</button>
       <Help label="Why re-check at apply?" left
         >Apply re-runs every check against the role clicking it and the records right now. A plan drafted under one seat can't be applied
         from another, and a plan whose records changed since drafting must be re-planned.</Help
       >
+    </div>
+    <div class="foot abar" data-tour="apply">
+      <template v-if="applied && created">
+        <span class="note">
+          <span class="ok-t strong">Written</span>
+          <span class="mono written">
+            <EntityLink v-if="created.workOrderId" :id="created.workOrderId" kind="wo" />
+            <EntityLink v-for="x in created.purchaseOrders" :id="x.id" :key="x.id" kind="po" />
+          </span>
+        </span>
+        <span class="sp" />
+        <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
+        <button class="btn sm" type="button" @click="go('/review')">Audit</button>
+        <button v-if="isMobile" class="btn primary newreq" type="button" @click="newRequest">New request</button>
+      </template>
+      <template v-else-if="status === 'discarded'">
+        <span class="dim note">Discarded · nothing written</span>
+        <button v-if="isMobile" class="btn primary newreq" type="button" @click="newRequest">New request</button>
+      </template>
+      <template v-else>
+        <span class="note">
+          <span class="who">
+            <span class="dim">As</span> {{ actor?.name }} <span class="dim">· {{ state ? roleLabel(state.role) : '' }}</span>
+          </span>
+          <span v-if="missing.length" class="chip bad" :title="`Missing: ${missing.map((m) => PERM_LABEL[m]).join(', ')}`"
+            >No {{ PERM_LABEL[missing[0]] }}</span
+          >
+        </span>
+        <span class="sp" />
+        <button class="btn" type="button" :disabled="run.applying" @click="discardCurrentPlan">Discard</button>
+        <button class="btn apply" :class="{ primary: !replan }" type="button" :disabled="run.applying || nothing" @click="applyCurrentPlan">
+          Apply
+        </button>
+        <button v-if="replan" class="btn primary replan" type="button" @click="startRun(run.prompt!)">Re-plan</button>
+      </template>
     </div>
   </div>
 </template>
@@ -398,13 +447,16 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .lines tbody tr.pending td {
   color: var(--text-2);
 }
-.lines tbody tr.pending td:first-child {
+.lines tbody tr.pending td:first-child,
+.lines tbody tr.pending td.mcell + td {
   box-shadow: inset 2px 0 0 var(--line-2);
 }
-.lines tbody tr.ok td:first-child {
+.lines tbody tr.ok td:first-child,
+.lines tbody tr.ok td.mcell + td {
   box-shadow: inset 2px 0 0 var(--ok);
 }
-.lines tbody tr.warn td:first-child {
+.lines tbody tr.warn td:first-child,
+.lines tbody tr.warn td.mcell + td {
   box-shadow: inset 2px 0 0 var(--warn);
 }
 .lines tfoot td {
@@ -441,6 +493,11 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .foot .sp {
   flex: 1;
 }
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .who {
   font-size: 12.5px;
 }
@@ -464,11 +521,78 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   opacity: 0.65;
 }
 @media (max-width: 760px) {
-  .foot {
-    position: sticky;
-    bottom: 0;
-    background: var(--surface);
-    z-index: 2;
+  /* the plan fills the screen; its actions sit in the bottom bar */
+  .plan {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    border-width: 0;
+    border-radius: 0;
+  }
+  .plan > * {
+    flex: none;
+  }
+  .plan > .foot {
+    margin-top: auto;
+  }
+  .plan.discarded {
+    opacity: 1;
+  }
+  .plan.discarded > :not(.foot) {
+    opacity: 0.65;
+  }
+  .id {
+    font-size: 13px;
+  }
+  .title {
+    font-size: 16px;
+  }
+  .sum,
+  .qs ol {
+    font-size: 14px;
+  }
+  .head {
+    padding: 12px 16px;
+  }
+  .flags,
+  .qs,
+  .refused {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .flags {
+    gap: 0;
+  }
+  .flag {
+    min-height: 44px;
+    align-items: center;
+    font-size: 14px;
+    margin: 0 -8px;
+    padding: 6px 8px;
+  }
+  .flag:active {
+    background: var(--surface-2);
+  }
+  .more,
+  .qbtn {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 13px;
+    text-align: left;
+  }
+  .refused,
+  .who {
+    font-size: 14px;
+  }
+  .lines tbody tr.pending td.mcell {
+    color: var(--text);
+  }
+  .lines tfoot td.mcell {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .lines tfoot .mr.strong {
+    font-size: 16px;
   }
   .hide-sm {
     display: none;
@@ -492,6 +616,17 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   .pfocus .flags {
     padding-top: 6px;
     padding-bottom: 6px;
+  }
+  /* one line per row, no flags or signer line: the whole plan fits above the callout */
+  .pfocus .flags,
+  .pfocus .foot .note,
+  .pfocus .lines tbody .ml2 {
+    display: none;
+  }
+  .pfocus .lines tbody td.mcell {
+    height: 48px;
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
 }
 </style>

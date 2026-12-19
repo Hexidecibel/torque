@@ -277,8 +277,41 @@ const cached = computed(() => {
   }
 }
 @media (max-width: 760px) {
+  .trace {
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
   .log {
     max-height: none;
+    font-size: 13px;
+  }
+  .ln {
+    padding: 0 8px 0 12px;
+  }
+  .lb {
+    min-height: 44px;
+    padding: 6px 4px;
+    row-gap: 2px;
+  }
+  .lb:not(:disabled):not(.static):active {
+    background: var(--surface-2);
+  }
+  .say {
+    font-size: 14px;
+    padding: 6px 16px;
+  }
+  .more {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 13px;
+    text-align: left;
+  }
+  .issues,
+  .meta {
+    font-size: 12px;
+  }
+  .meta {
+    padding: 8px 16px;
   }
 }
 </style>

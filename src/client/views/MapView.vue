@@ -59,7 +59,7 @@ function select(id: string | null) {
             Assets <span class="count">{{ list.length }}</span>
           </div>
           <div class="tbox">
-            <table class="tbl">
+            <table class="tbl list">
               <thead>
                 <tr>
                   <th>Asset</th>
@@ -78,6 +78,15 @@ function select(id: string | null) {
                   @click="select(a.id)"
                   @keydown.enter.self="select(a.id)"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mid"><span class="fdot" :class="fleetStatus(a)" /> {{ a.id }}</span
+                      ><span class="mt muted">{{ a.location?.label ?? '—' }}</span
+                      ><span class="mr"
+                        ><span class="chip" :class="STATUS_CHIP[fleetStatus(a)]">{{ STATUS_LABEL[fleetStatus(a)] }}</span></span
+                      >
+                    </div>
+                  </td>
                   <td class="mono nowrap"><span class="fdot" :class="fleetStatus(a)" /> {{ a.id }}</td>
                   <td class="muted clip grow">{{ a.location?.label ?? '—' }}</td>
                   <td class="num">
@@ -171,18 +180,23 @@ function select(id: string | null) {
     border-bottom: 1px solid var(--line);
   }
   .legend {
-    padding: 4px 10px;
-    gap: 2px;
+    padding: 4px 12px;
+    gap: 8px;
     border-bottom: 1px solid var(--line);
     flex-wrap: nowrap;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
   .lg {
-    height: 26px;
-    padding: 0 6px;
-    font-size: 11.5px;
+    height: 44px;
+    padding: 0 10px;
+    font-size: 14px;
     white-space: nowrap;
+    flex: none;
+  }
+  .lg:active {
+    background: var(--surface-2);
   }
   .mapbox {
     border: 0;

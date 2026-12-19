@@ -59,7 +59,7 @@ const chip = (s: string) =>
         </div>
         <div class="panel tpanel">
           <div class="tbox">
-            <table class="tbl rows2">
+            <table class="tbl rows2 list">
               <thead>
                 <tr>
                   <th>WO</th>
@@ -84,6 +84,16 @@ const chip = (s: string) =>
                   @click="openRef({ kind: 'wo', id: w.id })"
                   @keydown.enter.self="openRef({ kind: 'wo', id: w.id })"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mid">{{ w.id }}</span><span class="mt">{{ w.summary }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span class="chip" :class="chip(w.status)">{{ humanize(w.status) }}</span><span class="mono">{{ w.assetId }}</span
+                      ><span class="muted">{{ shortDate(w.opened) }}</span
+                      ><span v-if="w.source" class="muted">{{ SOURCE[w.source] }}</span>
+                    </div>
+                  </td>
                   <td class="mono nowrap">{{ w.id }}</td>
                   <td class="nowrap"><EntityLink :id="w.assetId" kind="asset" class="mono" /></td>
                   <td class="hide-sm nowrap muted">{{ shortDate(w.opened) }}</td>

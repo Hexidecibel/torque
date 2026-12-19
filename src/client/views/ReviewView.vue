@@ -69,7 +69,7 @@ const ACTION_TONE: Record<string, string> = {
             >
           </div>
           <div class="tbox">
-            <table class="tbl">
+            <table class="tbl list">
               <thead>
                 <tr>
                   <th>PO</th>
@@ -94,6 +94,18 @@ const ACTION_TONE: Record<string, string> = {
                   @click="openRef({ kind: 'po', id: po.id })"
                   @keydown.enter.self="openRef({ kind: 'po', id: po.id })"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mid">{{ po.id }}</span><span class="mt">{{ po.description }}</span
+                      ><span class="mr">{{ money(po.totalCents) }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span><span class="mono">{{
+                        po.assetId
+                      }}</span
+                      ><span class="mono">{{ po.qty }} × {{ po.partNo }}</span>
+                    </div>
+                  </td>
                   <td class="mono nowrap">{{ po.id }}</td>
                   <td class="num hide-sm">{{ po.qty }}</td>
                   <td class="nowrap hide-sm"><EntityLink :id="po.partNo" kind="part" class="mono" /></td>
@@ -145,7 +157,7 @@ const ACTION_TONE: Record<string, string> = {
             </select>
           </div>
           <div class="tbox">
-            <table class="tbl rows2">
+            <table class="tbl rows2 list">
               <thead>
                 <tr>
                   <th>Time</th>
@@ -164,6 +176,20 @@ const ACTION_TONE: Record<string, string> = {
                   @click="a.planId && openRef({ kind: 'plan', id: a.planId })"
                   @keydown.enter.self="a.planId && openRef({ kind: 'plan', id: a.planId })"
                 >
+                  <td class="mcell">
+                    <div class="ml1">
+                      <span class="mt" :class="ACTION_TONE[a.action] ?? ''">{{ humanize(a.action) }}</span><span class="mr mono muted">{{
+                        time(a.at)
+                      }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span class="mwrap">{{ a.detail }}</span>
+                    </div>
+                    <div class="ml2">
+                      <span>{{ a.actor }} · {{ roleLabel(a.role) }}</span
+                      ><span v-if="a.planId" class="mono mr">{{ a.planId }}</span>
+                    </div>
+                  </td>
                   <td class="mono nowrap muted">{{ time(a.at) }}</td>
                   <td class="nowrap" :class="ACTION_TONE[a.action] ?? ''">{{ humanize(a.action) }}</td>
                   <td class="nowrap hide-sm">
@@ -202,13 +228,18 @@ const ACTION_TONE: Record<string, string> = {
   .panel-h .thr {
     display: none;
   }
+  .sel {
+    height: 44px;
+    font-size: 15px;
+  }
 }
 .sel {
   height: 24px;
   font-size: 12px;
   font-weight: 400;
 }
-.pend td:first-child {
+.pend td:first-child,
+.pend td.mcell + td {
   box-shadow: inset 2px 0 0 var(--warn);
 }
 .tbl td .btn + .btn {

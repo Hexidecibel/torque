@@ -36,6 +36,22 @@ body {
   background: var(--bg);
   color: var(--text);
 }
+/* touch: no grey tap flash, no double-tap-zoom delay on controls */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+a,
+button,
+select,
+input,
+textarea,
+summary,
+[role='button'],
+[tabindex] {
+  touch-action: manipulation;
+}
 body {
   font: 13px/1.45 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -653,8 +669,13 @@ textarea.input {
 .tbl tr.on td {
   background-color: var(--surface-2);
 }
-.tbl tr.on td:first-child {
+.tbl tr.on td:first-child,
+.tbl tr.on td.mcell + td {
   box-shadow: inset 2px 0 0 var(--accent);
+}
+/* phone list row: one cell with a primary and a secondary line; hidden on wider screens */
+.tbl td.mcell {
+  display: none;
 }
 .tbl tr.click:focus-visible {
   outline: 2px solid var(--accent);
@@ -795,6 +816,20 @@ button.rowlink {
   gap: 6px;
   margin-top: 6px;
   flex-wrap: wrap;
+}
+@media (min-width: 761px) {
+  .det > .dact {
+    align-items: center;
+    margin: 0;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+.dact .sp {
+  flex: 1;
+}
+.only-ph {
+  display: none;
 }
 .dtabs {
   display: flex;
@@ -1036,6 +1071,9 @@ button.rowlink {
     flex: 1;
     min-width: 60px;
   }
+  .fit > .bar .sp {
+    display: none;
+  }
   .fit > .panel,
   .fit > .stats {
     border-width: 0;
@@ -1061,8 +1099,8 @@ button.rowlink {
   }
   .mtabs .seg button {
     flex: 1;
-    height: 30px;
-    font-size: 13px;
+    height: 44px;
+    font-size: 14px;
   }
   .mhide {
     display: none !important;
@@ -1117,5 +1155,271 @@ button.rowlink {
   }
   .panel-h:not(.dbar) {
     padding-left: 16px;
+  }
+}
+
+/* Phone, touch first: a technician's tool in the shop. Body text 15px,
+   every control at least 44px, primary actions in a bar at the bottom. */
+@media (max-width: 760px) {
+  body {
+    font-size: 15px;
+  }
+  .mono {
+    font-size: 14px;
+  }
+  .label {
+    font-size: 12px;
+  }
+  .count {
+    font-size: 13px;
+  }
+  .chip {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .btn,
+  .btn.sm {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+    justify-content: center;
+  }
+  .btn.icon {
+    width: 44px;
+    padding: 0;
+  }
+  .btn {
+    transition:
+      transform 80ms,
+      filter 80ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+    filter: brightness(1.15);
+  }
+  .input,
+  select.input {
+    height: 44px;
+    font-size: 16px;
+  }
+  .seg button {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .seg button:active {
+    background: var(--hover);
+  }
+  .panel-h {
+    height: 48px;
+    font-size: 14px;
+  }
+  /* "?" keeps its small ring but the button is a full fingertip */
+  .help > button {
+    width: 44px;
+    height: 44px;
+    margin: -14px;
+    border: 0;
+    font-size: 11px;
+    background: radial-gradient(circle, transparent 8.5px, var(--line-2) 9px, var(--line-2) 9.5px, transparent 10px);
+  }
+  .help > button:hover,
+  .help > button[aria-expanded='true'] {
+    background: radial-gradient(circle, transparent 8.5px, var(--text-3) 9px, var(--text-3) 9.5px, transparent 10px);
+  }
+  .pop-surface {
+    font-size: 14px;
+  }
+  /* record links outside running text get a full-size target; links inside sentences stay inline */
+  .elink:not(.inl) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tbl th {
+    font-size: 12px;
+  }
+  .tbl tr.click td {
+    height: 52px;
+    vertical-align: middle;
+  }
+
+  /* list rows: tables wider than three columns become one cell with two lines */
+  .tbl.list thead {
+    display: none;
+  }
+  .tbl.list tbody td:not(.mcell) {
+    display: none;
+  }
+  .tbl.list tbody td.mcell {
+    display: table-cell;
+    height: 60px;
+    padding: 9px 16px;
+    vertical-align: middle;
+    max-width: 0;
+    width: 100%;
+  }
+  .tbl.list tr.click td.mcell {
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236f747e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .ml1 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    line-height: 1.35;
+  }
+  .ml1 .mid {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ml1 .mt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ml1 .mr {
+    flex: none;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .ml2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 5px;
+    font-size: 13px;
+    color: var(--text-2);
+    min-width: 0;
+  }
+  .ml2 .mr {
+    margin-left: auto;
+  }
+  .mwrap {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* bottom action bar: thumb reach, one dominant primary */
+  .abar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px calc(10px + var(--sab, 0px));
+    background: #0b0c0e;
+    border-top: 1px solid var(--line-2);
+  }
+  .abar .sp {
+    display: none;
+  }
+  .abar .btn {
+    flex: 1 1 0;
+  }
+  .abar .btn.primary {
+    flex: 2 1 0;
+  }
+  .abar .sod {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .abar .note {
+    flex: 1 1 100%;
+    font-size: 13px;
+  }
+
+  /* details on a phone: bigger header, tabs and rows */
+  .dbar {
+    height: 52px;
+    padding: 0 8px 0 4px;
+  }
+  .dframe.pane .dcrumbs li:not(.last):not(.dkind) {
+    display: none;
+  }
+  .dcrumbs li.last span {
+    font-size: 14px;
+  }
+  .dtitle {
+    font-size: 17px;
+  }
+  .dtitle .mono {
+    font-size: 16px;
+  }
+  .dhead,
+  .dsec,
+  .ccc {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .det .kv,
+  .ccc {
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+  }
+  .det .kv dt,
+  .ccc dt {
+    font-size: 13px;
+  }
+  .dtabs button {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .li,
+  .prose,
+  .ccc,
+  .tl {
+    font-size: 14px;
+  }
+  .li {
+    min-height: 44px;
+    align-items: center;
+  }
+  .li > .elink {
+    flex: none;
+  }
+  .raw {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .dframe.pane .dcrumbs li.last::before {
+    content: '·';
+  }
+}
+@media (max-width: 760px) {
+  .tbl.list tfoot td:not(.mcell) {
+    display: none;
+  }
+  .tbl.list tfoot td.mcell {
+    display: table-cell;
+    max-width: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .only-ph {
+    display: inline;
   }
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ROUTES, currentPath, go, onLinkClick, subCrumb, fullRef } from './lib/router'
+import { ROUTES, currentPath, go, onLinkClick, subCrumb, fullRef, paneRef, isMobile } from './lib/router'
 import { refTitle } from './lib/entities'
 import { state, loadError, refresh, setRole, resetSandbox, pendingPos, run } from './lib/api'
-import { tour, startTour, shouldAutoStart } from './lib/tour'
+import { tour, startTour, shouldAutoStart, planFocus } from './lib/tour'
 import type { Role } from '../shared/schemas'
 import Logo from './components/Logo.vue'
 import Icon from './components/Icon.vue'
@@ -113,11 +113,30 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+// Phone keyboard: while it is open the tab bar steps aside and the shell shrinks to the
+// visible area, so the docked request box stays above the keys (iOS does not resize).
+const kb = ref(false)
+const vvh = ref<number | null>(null)
+function onViewport() {
+  const vv = window.visualViewport
+  if (!vv) return
+  kb.value = isMobile.value && window.innerHeight - vv.height > 140
+  vvh.value = kb.value ? Math.round(vv.height) : null
+  if (kb.value) window.scrollTo(0, 0)
+}
+// A detail on a phone is a pushed screen with its own Back: the tab bar steps aside.
+// So it does while the tour walks the plan, which needs the height.
+const pushed = computed(() => isMobile.value && (!!paneRef.value || planFocus.value))
+
 onMounted(() => {
   void refresh()
   window.addEventListener('keydown', onKey)
+  window.visualViewport?.addEventListener('resize', onViewport)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  window.visualViewport?.removeEventListener('resize', onViewport)
+})
 const stopAuto = watch(state, (s) => {
   if (!s) return
   stopAuto()
@@ -127,7 +146,7 @@ const stopAuto = watch(state, (s) => {
 
 <template>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="shell">
+  <div class="shell" :class="{ pushed, kb }" :style="vvh ? { '--vvh': `${vvh}px` } : undefined">
     <aside class="side" aria-label="Main">
       <a class="brand" href="/" @click="onLinkClick($event, '/')"><Logo wordmark /></a>
       <nav>
@@ -467,7 +486,18 @@ main:focus {
   .top {
     position: static;
     flex: none;
-    height: 40px;
+    height: 48px;
+  }
+  .shell.kb {
+    height: var(--vvh, 100dvh);
+  }
+  .shell.pushed,
+  .shell.kb {
+    --sab: env(safe-area-inset-bottom);
+  }
+  .shell.pushed .tabs,
+  .shell.kb .tabs {
+    display: none;
   }
   main {
     overscroll-behavior: contain;
@@ -479,7 +509,7 @@ main:focus {
   .mtitle {
     display: block;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 16px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -489,8 +519,8 @@ main:focus {
     display: none;
   }
   .top {
-    padding: 0 6px 0 10px;
-    gap: 4px;
+    padding: 0 8px 0 12px;
+    gap: 6px;
   }
   .mlogo {
     display: inline-flex;
@@ -510,12 +540,12 @@ main:focus {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    height: 28px;
-    padding: 0 7px 0 9px;
+    height: 34px;
+    padding: 0 8px 0 10px;
     flex: none;
     border: 1px solid var(--line-2);
-    border-radius: var(--r);
-    font-size: 12px;
+    border-radius: 17px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text);
     white-space: nowrap;
@@ -533,9 +563,9 @@ main:focus {
   /* the native select sits on top, invisible: tapping opens the OS sheet with the full names */
   .role-select {
     position: absolute;
-    inset: 0;
+    inset: -6px 0;
     width: 100%;
-    height: 100%;
+    height: calc(100% + 12px);
     opacity: 0;
     font-size: 16px;
     cursor: pointer;
@@ -566,12 +596,16 @@ main:focus {
     height: 52px;
     color: var(--text-3);
     text-decoration: none;
-    font-size: 10.5px;
+    font-size: 12px;
     min-width: 0;
     background: none;
     border: 0;
     cursor: pointer;
     padding: 0;
+  }
+  .tabs a:active,
+  .tabs button:active {
+    background: var(--hover);
   }
   .tabs a.on,
   .tabs button.on {
@@ -582,14 +616,14 @@ main:focus {
     position: absolute;
     top: 5px;
     left: calc(50% + 6px);
-    min-width: 15px;
-    height: 15px;
+    min-width: 17px;
+    height: 17px;
     padding: 0 4px;
     border-radius: 8px;
     background: var(--surface-2);
     border: 1px solid var(--line-2);
     color: var(--text-2);
-    font: 600 9.5px/13px var(--sans);
+    font: 600 11px/14px var(--sans);
     font-style: normal;
     text-align: center;
   }
@@ -603,7 +637,7 @@ main:focus {
     right: 6px;
     bottom: calc(58px + env(safe-area-inset-bottom));
     z-index: 41;
-    min-width: 180px;
+    min-width: 200px;
     padding: 4px;
     background: #262a30;
     border: 1px solid #3a3f47;
@@ -616,14 +650,14 @@ main:focus {
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 40px;
-    padding: 0 12px;
+    height: 48px;
+    padding: 0 14px;
     border: 0;
     background: none;
     color: var(--text);
     cursor: pointer;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: 15px;
     text-align: left;
   }
   .more-menu button:hover,
