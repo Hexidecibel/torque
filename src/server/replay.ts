@@ -102,6 +102,7 @@ export async function playRecording(o: {
         plan,
         check,
         status: 'draft',
+        basis: o.sb.basisFor(plan),
       })
       o.sb.log({
         planId,

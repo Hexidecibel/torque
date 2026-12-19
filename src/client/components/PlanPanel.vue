@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { vmrsCode } from '../../shared/vmrs'
-import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel } from '../lib/api'
+import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel, startRun } from '../lib/api'
 import { go, openRef, isOpen } from '../lib/router'
 import { planFocus } from '../lib/tour'
 import { money, humanize } from '../lib/format'
@@ -290,9 +290,10 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     <div v-if="status === 'blocked' && run.applyResult" class="refused" data-tour="refused">
       <span class="chip bad">Blocked at apply</span>
       <span>{{ run.applyResult.blockedReasons[0] }}</span>
+      <button v-if="run.applyResult.replan && run.prompt" class="btn sm" type="button" @click="startRun(run.prompt)">Re-plan</button>
       <Help label="Why re-check at apply?" left
-        >Apply re-runs every check against the role clicking it and the stock right now. A plan drafted under one seat can't be applied from
-        another.</Help
+        >Apply re-runs every check against the role clicking it and the records right now. A plan drafted under one seat can't be applied
+        from another, and a plan whose records changed since drafting must be re-planned.</Help
       >
     </div>
   </div>

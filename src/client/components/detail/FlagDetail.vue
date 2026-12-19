@@ -18,7 +18,7 @@ const RULE: Record<string, string> = {
   UNKNOWN_PART: 'Every part number must be in the catalog.',
   PART_DOES_NOT_FIT: 'The part must list this asset type in its fitment.',
   INSUFFICIENT_STOCK: "A reservation can't exceed on-hand minus reserved.",
-  PO_NEEDS_REVIEW: 'POs over the limit, priced from the catalog, wait for a fleet manager.',
+  PO_NEEDS_REVIEW: 'POs over the limit, priced from the catalog, wait for a manager.',
   PO_COST_MISMATCH: "The model's cost estimate must match the catalog.",
   PO_FOR_IN_STOCK: 'Buying a part that is in stock is usually a mistake.',
   ROLE_NOT_PERMITTED: 'The role clicking Apply needs every permission the plan uses.',

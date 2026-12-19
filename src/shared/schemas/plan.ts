@@ -105,6 +105,8 @@ export const ApplyResult = z.object({
   planId: z.string(),
   role: Role,
   blockedReasons: z.array(z.string()),
+  // True when the plan is stale or expired: the fix is a fresh plan, not a different seat.
+  replan: z.boolean().optional(),
   created: z.object({
     workOrderId: WorkOrderId.optional(),
     reservations: z.array(z.object({ partNo: z.string(), qty: z.int().positive() })),
@@ -124,5 +126,8 @@ export const StoredPlan = z.object({
   check: PlanCheck,
   status: PlanStatus,
   applyResult: ApplyResult.optional(),
+  // Record versions the plan was drafted against ("asset:BUS-14" -> 3). Apply
+  // refuses if any of them moved since.
+  basis: z.record(z.string(), z.int().nonnegative()),
 })
 export type StoredPlan = z.infer<typeof StoredPlan>

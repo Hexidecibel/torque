@@ -173,7 +173,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
       flags.push({
         code: 'PO_NEEDS_REVIEW',
         severity: 'info',
-        message: `PO for ${po.qty} x ${part.partNo} totals ${money(totalCents)}, over the ${money(threshold)} limit. It will go to the fleet manager's review queue, not straight to the vendor.`,
+        message: `PO for ${po.qty} x ${part.partNo} totals ${money(totalCents)}, over the ${money(threshold)} limit. It will go to a manager's review queue, not straight to the vendor.`,
       })
     }
     const est = po.estimatedUnitCostCents

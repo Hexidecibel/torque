@@ -25,8 +25,9 @@ const sourceUrl: string | undefined = import.meta.env.VITE_SOURCE_URL
       <dd>Overdue inspections, warranty, stock, fitment and PO routing are recomputed from the records. Disagreements show as flags.</dd>
       <dt>Checked twice</dt>
       <dd>
-        Permissions and stock are checked at draft time and again on Apply, for whoever clicks it. POs route on catalog price, not the
-        model's estimate.
+        Permissions and stock are checked at draft time and again on Apply, for whoever clicks it. If the records a plan read have changed
+        since, or it's over 30 minutes old, Apply asks for a re-plan. POs route on catalog price, not the model's estimate, and whoever
+        applied the plan can't approve its PO.
       </dd>
       <dt>No silent retries</dt>
       <dd>

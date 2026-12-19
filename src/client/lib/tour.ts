@@ -124,7 +124,7 @@ export const STEPS: TourStep[] = [
     tag: 'Review',
     route: '/review',
     target: ['[data-tour=review]'],
-    text: 'POs over $5,000 wait here for a human.',
+    text: 'POs over $5,000 wait for a manager who did not apply the plan.',
   },
   {
     tag: 'Your turn',

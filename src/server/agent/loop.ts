@@ -175,7 +175,16 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
       const plan = parsed.data
       const check = checkPlan(o.sb, plan, o.role)
       const planId = newId('plan')
-      o.sb.plans.set(planId, { planId, runId, createdAt: new Date().toISOString(), createdByRole: o.role, plan, check, status: 'draft' })
+      o.sb.plans.set(planId, {
+        planId,
+        runId,
+        createdAt: new Date().toISOString(),
+        createdByRole: o.role,
+        plan,
+        check,
+        status: 'draft',
+        basis: o.sb.basisFor(plan),
+      })
       const actor = o.sb.userFor(o.role).name
       o.sb.log({ planId, actor, role: o.role, action: 'plan_drafted', detail: plan.summary.slice(0, 160), ok: true })
       const blocking = check.flags.filter((f) => f.severity !== 'info')

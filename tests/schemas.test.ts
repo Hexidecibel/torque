@@ -69,11 +69,12 @@ describe('round trips', () => {
     sb.plans.set('plan_000000000002', {
       planId: 'plan_000000000002',
       runId: 'run_000000000002',
-      createdAt: '2026-12-18T00:00:00Z',
+      createdAt: new Date().toISOString(),
       createdByRole: 'fleet_manager',
       plan: plow07Plan,
       check,
       status: 'draft',
+      basis: sb.basisFor(plow07Plan),
     })
     expect(applyPlan(sb, 'plan_000000000002', 'fleet_manager').ok).toBe(true)
     expect(sb.purchaseOrders.length).toBeGreaterThan(0)

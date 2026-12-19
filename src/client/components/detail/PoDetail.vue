@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { state, decidePo, roleLabel } from '../../lib/api'
+import { state, decidePo, roleLabel, selfApplied, SELF_APPROVAL } from '../../lib/api'
 import { findPo } from '../../lib/entities'
 import { money, time } from '../../lib/format'
 import EntityLink from '../EntityLink.vue'
@@ -78,16 +78,20 @@ const PO_CHIP: Record<string, [string, string]> = {
     <div class="dsec">
       <div class="label">Approval</div>
       <div :class="po.totalCents > thr ? 'warn-t' : 'muted'">
-        {{
-          po.totalCents > thr ? `Over the ${money(thr)} limit · a fleet manager decides` : `Under ${money(thr)} · submitted without review`
-        }}
+        {{ po.totalCents > thr ? `Over the ${money(thr)} limit · a manager decides` : `Under ${money(thr)} · submitted without review` }}
       </div>
       <div class="muted"><Linkify :text="po.reason" /></div>
       <div v-if="po.status === 'pending_review'" class="dact">
         <span v-if="!canApprove" class="dim">{{ roleLabel(state!.role) }} can't approve</span>
         <span class="sp" />
-        <button class="btn sm" type="button" :disabled="busy" @click="decide('reject')">Reject</button>
-        <button class="btn sm primary" type="button" :disabled="busy" @click="decide('approve')">Approve</button>
+        <span v-if="selfApplied(po)" class="sod" :title="SELF_APPROVAL">
+          <button class="btn sm" type="button" disabled>Reject</button>
+          <button class="btn sm primary" type="button" disabled>Approve</button>
+        </span>
+        <template v-else>
+          <button class="btn sm" type="button" :disabled="busy" @click="decide('reject')">Reject</button>
+          <button class="btn sm primary" type="button" :disabled="busy" @click="decide('approve')">Approve</button>
+        </template>
       </div>
     </div>
   </div>

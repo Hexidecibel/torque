@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { state, pendingPos, decidePo, roleLabel, draftPrompt } from '../lib/api'
+import { state, pendingPos, decidePo, roleLabel, draftPrompt, selfApplied, SELF_APPROVAL } from '../lib/api'
 import { go, openRef, useListNav, isOpen } from '../lib/router'
 import { money, time, humanize } from '../lib/format'
 import Help from '../components/Help.vue'
@@ -64,7 +64,8 @@ const ACTION_TONE: Record<string, string> = {
             <span class="sp" />
             <span class="dim thr">Review &gt; {{ money(state!.org.poReviewThresholdCents) }}</span>
             <Help label="About PO review"
-              >POs over the limit stop here for a fleet manager, routed on the catalog price, never the model's estimate.</Help
+              >POs over the limit stop here for a manager, routed on the catalog price, never the model's estimate. Whoever applied the plan
+              can't decide its PO.</Help
             >
           </div>
           <div class="tbox">
@@ -104,7 +105,11 @@ const ACTION_TONE: Record<string, string> = {
                     <span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span>
                   </td>
                   <td class="num nowrap">
-                    <template v-if="po.status === 'pending_review'">
+                    <span v-if="po.status === 'pending_review' && selfApplied(po)" class="sod" :title="SELF_APPROVAL" @click.stop>
+                      <button class="btn sm" type="button" disabled>Reject</button>
+                      <button class="btn sm primary" type="button" disabled>Approve</button>
+                    </span>
+                    <template v-else-if="po.status === 'pending_review'">
                       <button class="btn sm" type="button" :disabled="!!busy" @click.stop="decide(po.id, 'reject')">Reject</button>
                       <button
                         class="btn sm primary"

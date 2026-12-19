@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Sandbox } from '../src/server/store'
 import { checkPlan } from '../src/server/agent/guardrails'
-import { applyPlan, decidePo } from '../src/server/apply'
+import { applyPlan, decidePo, SELF_APPROVAL_MESSAGE } from '../src/server/apply'
 import { PlanSchema, type Plan } from '../src/shared/schemas'
 import { bus14Plan, plow07Plan } from './fixtures'
 
@@ -10,11 +10,12 @@ const draft = (sb: Sandbox, plan: Plan, id = 'plan_t') => {
   sb.plans.set(id, {
     planId: id,
     runId: 'r',
-    createdAt: '2026-12-18T00:00:00Z',
+    createdAt: new Date().toISOString(),
     createdByRole: sb.role,
     plan,
     check: checkPlan(sb, plan, sb.role),
     status: 'draft',
+    basis: sb.basisFor(plan),
   })
   return id
 }
@@ -102,14 +103,96 @@ describe('apply', () => {
     expect(rb.ok).toBe(false)
     expect(rb.blockedReasons.join(' ')).toMatch(/only 2 available/)
   })
-  it('big PO waits for review; only a fleet manager can approve it', () => {
+  it('big PO waits for review; only a manager can approve it', () => {
     const sb = new Sandbox()
     const id = draft(sb, plow07Plan)
     const r = applyPlan(sb, id, 'fleet_manager')
     const poId = r.created.purchaseOrders[0].id
     expect(r.created.purchaseOrders[0].status).toBe('pending_review')
     expect(decidePo(sb, poId, 'approve', 'parts_clerk').ok).toBe(false)
+    expect(decidePo(sb, poId, 'approve', 'shop_manager').ok).toBe(true)
+    expect(sb.purchaseOrders[0]).toMatchObject({ status: 'approved', decidedById: 'u-shop', requestedById: 'u-mgr' })
+  })
+})
+
+describe('separation of duties', () => {
+  it('whoever applied the plan cannot approve or reject its PO; another manager can', () => {
+    const sb = new Sandbox()
+    const id = draft(sb, plow07Plan)
+    const poId = applyPlan(sb, id, 'fleet_manager').created.purchaseOrders[0].id
+    for (const d of ['approve', 'reject'] as const) {
+      const r = decidePo(sb, poId, d, 'fleet_manager')
+      expect(r).toEqual({ ok: false, message: SELF_APPROVAL_MESSAGE })
+      expect(sb.audit.at(-1)).toMatchObject({ action: 'po_decision_blocked', ok: false, actor: 'Priya Shah' })
+    }
+    expect(sb.purchaseOrders[0].status).toBe('pending_review')
+    expect(decidePo(sb, poId, 'reject', 'shop_manager').ok).toBe(true)
+  })
+  it('keys on the user id, not the role', () => {
+    const sb = new Sandbox()
+    const poId = applyPlan(sb, draft(sb, plow07Plan), 'fleet_manager').created.purchaseOrders[0].id
+    // As if the shop manager had raised it: now they are the one who cannot decide it.
+    sb.purchaseOrders[0].requestedById = 'u-shop'
+    expect(decidePo(sb, poId, 'approve', 'shop_manager').ok).toBe(false)
     expect(decidePo(sb, poId, 'approve', 'fleet_manager').ok).toBe(true)
-    expect(sb.purchaseOrders[0].status).toBe('approved')
+  })
+  it('every role maps to its own seeded user', () => {
+    const sb = new Sandbox()
+    const ids = Object.keys(sb.data.roles).map((r) => sb.userFor(r as never).id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('stale plans', () => {
+  it('blocks a plan whose asset changed since drafting, and asks for a re-plan', () => {
+    const sb = new Sandbox()
+    const a = draft(sb, bus14Plan, 'plan_a')
+    const b = draft(sb, { ...bus14Plan, partReservations: [], poRequests: [] }, 'plan_b')
+    expect(applyPlan(sb, a, 'fleet_manager').ok).toBe(true)
+    const rb = applyPlan(sb, b, 'fleet_manager')
+    expect(rb.ok).toBe(false)
+    expect(rb.replan).toBe(true)
+    expect(rb.blockedReasons[0]).toBe('Records changed since this plan was drafted: BUS-14. Re-plan to use the current records.')
+    expect(sb.audit.at(-1)).toMatchObject({ action: 'apply_blocked', planId: b })
+  })
+  it('a stock change blocks even when enough stock is left: the plan read old facts', () => {
+    const sb = new Sandbox()
+    const other = { ...plow07Plan, workOrder: null, laborLines: [], poRequests: [], partReservations: [{ partNo: 'BP-4410', qty: 1 }] }
+    const a = draft(sb, other, 'plan_a')
+    const b = draft(
+      sb,
+      { ...bus14Plan, workOrder: null, laborLines: [], poRequests: [], partReservations: [{ partNo: 'BP-4410', qty: 1 }] },
+      'plan_b',
+    )
+    expect(applyPlan(sb, a, 'fleet_manager').ok).toBe(true)
+    const rb = applyPlan(sb, b, 'fleet_manager')
+    expect(rb.ok).toBe(false)
+    expect(rb.blockedReasons[0]).toMatch(/drafted: stock of BP-4410\./)
+  })
+  it('writes to unrelated records do not block', () => {
+    const sb = new Sandbox()
+    const a = draft(sb, bus14Plan, 'plan_a')
+    const b = draft(sb, plow07Plan, 'plan_b')
+    expect(applyPlan(sb, a, 'fleet_manager').ok).toBe(true)
+    expect(applyPlan(sb, b, 'fleet_manager').ok).toBe(true)
+  })
+  it('expires plans after the TTL', () => {
+    const sb = new Sandbox()
+    const id = draft(sb, bus14Plan)
+    const r = applyPlan(sb, id, 'fleet_manager', Date.now() + 31 * 60_000)
+    expect(r).toMatchObject({ ok: false, replan: true })
+    expect(r.blockedReasons[0]).toMatch(/more than 30 minutes old/)
+    process.env.TORQUE_PLAN_TTL_MIN = '60'
+    try {
+      expect(applyPlan(sb, id, 'fleet_manager', Date.now() + 31 * 60_000).ok).toBe(true)
+    } finally {
+      delete process.env.TORQUE_PLAN_TTL_MIN
+    }
+  })
+  it('a permission block is not a re-plan', () => {
+    const sb = new Sandbox()
+    const r = applyPlan(sb, draft(sb, bus14Plan), 'technician')
+    expect(r.ok).toBe(false)
+    expect(r.replan).toBeUndefined()
   })
 })

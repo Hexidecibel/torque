@@ -44,7 +44,7 @@ const crumbs = computed(() => {
 })
 
 const roles = computed(() => (state.value ? (Object.keys(state.value.roles) as Role[]) : []))
-const ROLE_SHORT: Record<Role, string> = { technician: 'Tech', parts_clerk: 'Parts', fleet_manager: 'Mgr' }
+const ROLE_SHORT: Record<Role, string> = { technician: 'Tech', parts_clerk: 'Parts', fleet_manager: 'Mgr', shop_manager: 'Shop' }
 const live = computed(() => state.value?.spend.mode === 'live')
 const MODE_TEXT: Record<string, string> = {
   no_invite: 'Recorded runs · live mode is invite-only',

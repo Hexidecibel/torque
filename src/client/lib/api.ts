@@ -95,6 +95,9 @@ export async function resetSandbox(quiet = false) {
 
 export const roleLabel = (r: Role) => state.value?.roles[r]?.label ?? r
 export const userFor = (r: Role) => state.value?.users.find((u) => u.role === r)
+// Mirrors the server's separation-of-duties rule so the buttons can say why up front.
+export const SELF_APPROVAL = 'You applied this plan; another manager must approve.'
+export const selfApplied = (po: { requestedById: string }) => !!state.value && po.requestedById === userFor(state.value.role)?.id
 export const pendingPos = computed(() => state.value?.purchaseOrders.filter((p) => p.status === 'pending_review') ?? [])
 
 // ---------- runs ----------

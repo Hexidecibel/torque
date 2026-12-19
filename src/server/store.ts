@@ -5,7 +5,16 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { Seed, type AuditEntry, type Part, type PurchaseOrder, type Role, type StoredPlan, type WorkOrder } from '../shared/schemas'
+import {
+  Seed,
+  type AuditEntry,
+  type Part,
+  type Plan,
+  type PurchaseOrder,
+  type Role,
+  type StoredPlan,
+  type WorkOrder,
+} from '../shared/schemas'
 import { parseOrDie } from './validate'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -30,6 +39,9 @@ export class Sandbox {
   private auditSeq = 0
   private woSeq = 26200
   private poSeq = 7100
+  // One counter per record a plan can depend on. Every write that changes what
+  // a plan read bumps it, so Apply can tell a plan was drafted on old facts.
+  private versions = new Map<string, number>()
 
   constructor(seed: Seed = loadSeed()) {
     this.data = structuredClone(seed)
@@ -65,6 +77,43 @@ export class Sandbox {
     return `PO-${++this.poSeq}`
   }
 
+  version(key: string): number {
+    return this.versions.get(key) ?? 0
+  }
+
+  private bump(key: string) {
+    this.versions.set(key, this.version(key) + 1)
+  }
+
+  // The only two ways records change. Each bumps the version a plan reads.
+  addWorkOrder(wo: WorkOrder) {
+    this.data.workOrders.push(wo)
+    this.bump(assetKey(wo.assetId))
+  }
+
+  reservePart(part: Part, qty: number) {
+    part.qtyReserved += qty
+    this.bump(partKey(part.partNo))
+  }
+
+  // What a plan depends on: its asset (record, open work orders, and the
+  // inspection state computed from them) and the stock of every part it uses.
+  basisFor(plan: Plan): Record<string, number> {
+    const keys = [
+      assetKey(plan.assetId),
+      ...plan.partReservations.map((r) => partKey(r.partNo)),
+      ...plan.poRequests.map((r) => partKey(r.partNo)),
+    ]
+    return Object.fromEntries(keys.map((k) => [k, this.version(k)]))
+  }
+
+  // Keys in a plan's basis that moved since it was drafted.
+  changedSince(basis: Record<string, number>): string[] {
+    return Object.entries(basis)
+      .filter(([k, v]) => this.version(k) !== v)
+      .map(([k]) => k)
+  }
+
   log(entry: Omit<AuditEntry, 'id' | 'at'>): AuditEntry {
     const e: AuditEntry = { id: ++this.auditSeq, at: new Date().toISOString(), ...entry }
     this.audit.push(e)
@@ -72,6 +121,9 @@ export class Sandbox {
     return e
   }
 }
+
+const assetKey = (id: string) => `asset:${normalizeAssetId(id)}`
+const partKey = (partNo: string) => `part:${partNo.trim().toUpperCase()}`
 
 // "Bus 14", "bus14", "bus-14" -> "BUS-14". Lets tools forgive the model's
 // formatting without ever inventing an asset.

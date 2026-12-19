@@ -119,6 +119,15 @@ textarea {
   opacity: 0.45;
   cursor: not-allowed;
 }
+/* Disabled buttons whose wrapper explains why: let the hover reach the wrapper's tooltip. */
+.sod {
+  display: inline-flex;
+  gap: 6px;
+  cursor: not-allowed;
+}
+.sod .btn:disabled {
+  pointer-events: none;
+}
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);

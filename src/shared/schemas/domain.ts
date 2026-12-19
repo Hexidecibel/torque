@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { AssetId, Cents, IsoDate, IsoDateTime, PartNo, PlanId, PoId, VmrsCode, WorkOrderId } from './common'
 
-const ROLES = ['technician', 'parts_clerk', 'fleet_manager'] as const
+const ROLES = ['technician', 'parts_clerk', 'fleet_manager', 'shop_manager'] as const
 export const Role = z.enum(ROLES)
 export type Role = z.infer<typeof Role>
 
@@ -176,8 +176,11 @@ export const PurchaseOrder = z.object({
   reason: z.string(),
   status: PoStatus,
   requestedBy: z.string(),
+  // The user who applied the plan. Separation of duties keys on this, not the role.
+  requestedById: z.string(),
   requestedAt: IsoDateTime,
   decidedBy: z.string().optional(),
+  decidedById: z.string().optional(),
   decidedAt: IsoDateTime.optional(),
 })
 export type PurchaseOrder = z.infer<typeof PurchaseOrder>

@@ -10,7 +10,26 @@ import { formatCents } from '../shared/money'
 import type { Sandbox } from './store'
 import { checkPlan, permissionLabel } from './agent/guardrails'
 
-export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult {
+// Plans go stale with time as well as with writes. Configurable for demos and tests.
+const planTtlMinutes = () => Number(process.env.TORQUE_PLAN_TTL_MIN ?? '30')
+
+// "asset:BUS-14" -> "BUS-14", "part:BP-4410" -> "stock of BP-4410".
+function describeKey(key: string): string {
+  const [kind, id] = key.split(':', 2)
+  return kind === 'part' ? `stock of ${id}` : id
+}
+
+// Why a plan can no longer be trusted as drafted, or null if it still can.
+function staleReason(sb: Sandbox, createdAt: string, basis: Record<string, number>, now: number): string | null {
+  const changed = sb.changedSince(basis)
+  if (changed.length)
+    return `Records changed since this plan was drafted: ${changed.map(describeKey).join(', ')}. Re-plan to use the current records.`
+  const ttl = planTtlMinutes()
+  if (now - Date.parse(createdAt) > ttl * 60_000) return `This plan is more than ${ttl} minutes old. Re-plan to use the current records.`
+  return null
+}
+
+export function applyPlan(sb: Sandbox, planId: string, role: Role, now = Date.now()): ApplyResult {
   const stored = sb.plans.get(planId)
   const actor = sb.userFor(role).name
   const empty: ApplyResult['created'] = { reservations: [], purchaseOrders: [] }
@@ -29,6 +48,9 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
 
   const check = checkPlan(sb, stored.plan, role)
   const reasons: string[] = []
+  // Stale first: when the facts moved, that is the reason that matters.
+  const stale = staleReason(sb, stored.createdAt, stored.basis, now)
+  if (stale) reasons.push(stale)
   if (!check.permission.allowed) {
     reasons.push(`Your current role (${sb.data.roles[role].label}) cannot ${check.permission.missing.map(permissionLabel).join(' or ')}.`)
   }
@@ -38,7 +60,7 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
 
   if (reasons.length) {
     sb.log({ planId, actor, role, action: 'apply_blocked', detail: reasons.join(' '), ok: false })
-    stored.applyResult = { ok: false, planId, role, blockedReasons: reasons, created: empty }
+    stored.applyResult = { ok: false, planId, role, blockedReasons: reasons, created: empty, ...(stale ? { replan: true } : {}) }
     return stored.applyResult
   }
 
@@ -48,7 +70,7 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
   if (plan.workOrder) {
     const asset = sb.asset(plan.assetId)
     const id = sb.nextWorkOrderId()
-    sb.data.workOrders.push({
+    sb.addWorkOrder({
       id,
       assetId: plan.assetId.toUpperCase(),
       opened: sb.asOf,
@@ -73,7 +95,7 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
 
   for (const r of plan.partReservations) {
     const part = sb.part(r.partNo)!
-    part.qtyReserved += r.qty
+    sb.reservePart(part, r.qty)
     created.reservations.push({ partNo: part.partNo, qty: r.qty })
     sb.log({ planId, actor, role, action: 'parts_reserved', detail: `${r.qty} x ${part.partNo} from bin ${part.bin}`, ok: true })
   }
@@ -94,6 +116,7 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
       reason: req.reason,
       status: route.route === 'review' ? 'pending_review' : 'submitted',
       requestedBy: actor,
+      requestedById: sb.userFor(role).id,
       requestedAt: new Date().toISOString(),
     }
     sb.purchaseOrders.push(po)
@@ -115,9 +138,14 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
   return stored.applyResult
 }
 
+// Separation of duties: the person who applied the plan that raised a PO can
+// never decide it, whatever their role. Keyed on the user, not the role.
+export const SELF_APPROVAL_MESSAGE = 'You applied this plan; another manager must approve.'
+
 export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'reject', role: Role): PoDecisionResult {
   const po = sb.purchaseOrders.find((p) => p.id === poId)
-  const actor = sb.userFor(role).name
+  const user = sb.userFor(role)
+  const actor = user.name
   if (!po) return { ok: false, message: 'That purchase order is not in this session.' }
   if (po.status !== 'pending_review') return { ok: false, message: `${po.id} is already ${po.status.replace('_', ' ')}.` }
   if (!sb.data.roles[role].permissions.includes('approve_po')) {
@@ -129,10 +157,22 @@ export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'rejec
       detail: `${po.id}: ${sb.data.roles[role].label} cannot approve purchase orders`,
       ok: false,
     })
-    return { ok: false, message: `A ${sb.data.roles[role].label.toLowerCase()} cannot approve purchase orders. Switch to Fleet manager.` }
+    return { ok: false, message: `A ${sb.data.roles[role].label.toLowerCase()} cannot approve purchase orders. Switch to a manager.` }
+  }
+  if (po.requestedById === user.id) {
+    sb.log({
+      planId: po.planId,
+      actor,
+      role,
+      action: 'po_decision_blocked',
+      detail: `${po.id}: separation of duties, ${actor} applied the plan that raised it`,
+      ok: false,
+    })
+    return { ok: false, message: SELF_APPROVAL_MESSAGE }
   }
   po.status = decision === 'approve' ? 'approved' : 'rejected'
   po.decidedBy = actor
+  po.decidedById = user.id
   po.decidedAt = new Date().toISOString()
   sb.log({
     planId: po.planId,

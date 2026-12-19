@@ -46,6 +46,11 @@
       "id": "u-mgr",
       "name": "Priya Shah",
       "role": "fleet_manager"
+    },
+    {
+      "id": "u-shop",
+      "name": "Marcus Lee",
+      "role": "shop_manager"
     }
   ],
   "roles": {
@@ -71,6 +76,15 @@
         "add_labor",
         "reserve_parts",
         "request_po",
+        "approve_po"
+      ]
+    },
+    "shop_manager": {
+      "label": "Shop manager",
+      "permissions": [
+        "create_work_order",
+        "add_labor",
+        "reserve_parts",
         "approve_po"
       ]
     }
