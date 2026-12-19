@@ -155,7 +155,7 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
       <div v-for="e in audit" :key="e.id" class="li lft">
         <span class="mono dim nowrap">{{ time(e.at) }}</span><span class="clip1"
           ><b class="wt">{{ humanize(e.action) }}</b> · <EntityLink :id="e.actor" kind="tech" />
-          <span class="dim">{{ roleLabel(e.role) }}</span></span
+          <span class="dim"> · {{ roleLabel(e.role) }}</span></span
         >
       </div>
     </div>

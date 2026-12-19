@@ -1111,6 +1111,10 @@ button.rowlink {
   .tbl th:last-child {
     padding-right: 16px;
   }
+  .tbl tr.click td:last-child {
+    padding-right: 16px;
+    background-position: right 3px center;
+  }
   .panel-h:not(.dbar) {
     padding-left: 16px;
   }

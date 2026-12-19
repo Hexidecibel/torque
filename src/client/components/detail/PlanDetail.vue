@@ -59,7 +59,7 @@ const CH: Record<string, string> = { draft: 'pending', applied: 'ok', blocked: '
       </div>
       <div v-for="e in audit" :key="e.id" class="li lft">
         <span class="mono dim nowrap">{{ time(e.at) }}</span><span class="clip1"
-          >{{ humanize(e.action) }} · <EntityLink :id="e.actor" kind="tech" /> <span class="dim">{{ roleLabel(e.role) }}</span></span
+          >{{ humanize(e.action) }} · <EntityLink :id="e.actor" kind="tech" /><span class="dim"> · {{ roleLabel(e.role) }}</span></span
         >
       </div>
       <div v-if="!audit.length" class="dim">None</div>

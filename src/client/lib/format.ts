@@ -24,7 +24,11 @@ export function shortDate(iso: string) {
 export function time(iso: string) {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 }
-export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+export const humanize = (s: string) =>
+  s
+    .replace(/_/g, ' ')
+    .replace(/\bpo\b/g, 'PO')
+    .replace(/^\w/, (c) => c.toUpperCase())
 
 // Tool data shown in the trace as indented "key: value" lines, not JSON.
 export function toReadable(v: unknown, indent = 0): string {
