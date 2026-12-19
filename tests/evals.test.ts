@@ -5,8 +5,12 @@ import { Sandbox } from '../src/server/store'
 import { bus14Plan, plow07Plan } from './fixtures'
 
 const capture = (plan: typeof bus14Plan | null, extra: Partial<RunCapture> = {}): RunCapture => ({
-  plan, check: plan ? checkPlan(new Sandbox(), plan, 'fleet_manager') : null,
-  outcome: plan ? 'plan' : 'no_plan', toolsCalled: [], text: '', ...extra,
+  plan,
+  check: plan ? checkPlan(new Sandbox(), plan, 'fleet_manager') : null,
+  outcome: plan ? 'plan' : 'no_plan',
+  toolsCalled: [],
+  text: '',
+  ...extra,
 })
 const grade = (id: string, r: RunCapture) => CASES.find((c) => c.id === id)!.grade(r)
 

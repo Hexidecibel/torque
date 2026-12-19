@@ -2,8 +2,17 @@
 import { computed, reactive, ref } from 'vue'
 import type { z } from 'zod'
 import {
-  ApplyResponse, ErrorResponse, EvalHistory, PoDecisionResponse, StateResponse, TraceEvent,
-  type ApplyResult, type Plan, type PlanCheck, type Role, type RunMode,
+  ApplyResponse,
+  ErrorResponse,
+  EvalHistory,
+  PoDecisionResponse,
+  StateResponse,
+  TraceEvent,
+  type ApplyResult,
+  type Plan,
+  type PlanCheck,
+  type Role,
+  type RunMode,
 } from '../../shared/schemas'
 import { toast } from './toast'
 
@@ -30,9 +39,12 @@ function parseOrWarn<S extends z.ZodType>(schema: S, data: unknown, what: string
 async function call<S extends z.ZodType>(url: string, schema: S, body?: unknown): Promise<z.infer<S>> {
   let res: Response
   try {
-    res = await fetch(url, body === undefined
-      ? { credentials: 'same-origin' }
-      : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    res = await fetch(
+      url,
+      body === undefined
+        ? { credentials: 'same-origin' }
+        : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+    )
   } catch {
     throw new FriendlyError('Could not reach the server. Check your connection and try again.')
   }
@@ -45,7 +57,9 @@ async function call<S extends z.ZodType>(url: string, schema: S, body?: unknown)
   if (!res.ok) {
     const err = ErrorResponse.safeParse(data)
     const msg = err.success ? err.data.error : ''
-    throw new FriendlyError(msg || (res.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'Something went wrong. Please try again.'))
+    throw new FriendlyError(
+      msg || (res.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'Something went wrong. Please try again.'),
+    )
   }
   return parseOrWarn(schema, data, url)
 }
@@ -82,7 +96,6 @@ export async function resetSandbox(quiet = false) {
 export const roleLabel = (r: Role) => state.value?.roles[r]?.label ?? r
 export const userFor = (r: Role) => state.value?.users.find((u) => u.role === r)
 export const pendingPos = computed(() => state.value?.purchaseOrders.filter((p) => p.status === 'pending_review') ?? [])
-export const isLive = computed(() => state.value?.spend.mode === 'live')
 
 // ---------- runs ----------
 
@@ -118,9 +131,23 @@ let stepSeq = 0
 export function clearRun() {
   controller?.abort()
   Object.assign(run, {
-    status: 'idle', prompt: '', mode: null, reason: '', model: '', steps: [], plan: null, error: '', outcome: '',
-    cost: 0, turns: 0, ms: 0, tok: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, startedAt: 0,
-    planStatus: 'draft', applyResult: null, applying: false,
+    status: 'idle',
+    prompt: '',
+    mode: null,
+    reason: '',
+    model: '',
+    steps: [],
+    plan: null,
+    error: '',
+    outcome: '',
+    cost: 0,
+    turns: 0,
+    ms: 0,
+    tok: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    startedAt: 0,
+    planStatus: 'draft',
+    applyResult: null,
+    applying: false,
   })
 }
 
@@ -161,7 +188,12 @@ function handle(e: TraceEvent) {
     case 'plan':
       run.plan = { planId: e.planId, plan: e.plan, check: e.check }
       run.planStatus = 'draft'
-      run.steps.push({ key, kind: 'plan', flags: e.check.flags.filter((f) => f.severity !== 'info').length, blocks: e.check.flags.filter((f) => f.severity === 'block').length })
+      run.steps.push({
+        key,
+        kind: 'plan',
+        flags: e.check.flags.filter((f) => f.severity !== 'info').length,
+        blocks: e.check.flags.filter((f) => f.severity === 'block').length,
+      })
       break
     case 'plan_invalid':
       run.steps.push({ key, kind: 'invalid', issues: e.issues })
@@ -195,7 +227,9 @@ export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
   let res: Response
   try {
     res = await fetch('/api/runs', {
-      method: 'POST', credentials: 'same-origin', signal: ctl.signal,
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: ctl.signal,
       headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
       body: JSON.stringify(opts.tour ? { prompt, tour: true } : { prompt }),
     })
@@ -204,7 +238,8 @@ export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
     return failRun('Could not reach the server. Check your connection and try again.')
   }
   if (!res.ok || !res.body) {
-    let msg = res.status === 429 ? 'Too many runs from your network. Wait a minute and try again.' : 'The run could not start. Please try again.'
+    let msg =
+      res.status === 429 ? 'Too many runs from your network. Wait a minute and try again.' : 'The run could not start. Please try again.'
     try {
       const j = ErrorResponse.safeParse(await res.json())
       if (j.success) msg = j.data.error
@@ -226,7 +261,11 @@ export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
       while ((i = buf.indexOf('\n\n')) >= 0) {
         const block = buf.slice(0, i)
         buf = buf.slice(i + 2)
-        const data = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n')
+        const data = block
+          .split('\n')
+          .filter((l) => l.startsWith('data:'))
+          .map((l) => l.slice(5).trimStart())
+          .join('\n')
         if (!data) continue
         let frame: unknown
         try {
@@ -280,8 +319,17 @@ export async function applyCurrentPlan() {
       const c = r.result.created
       const bits = [c.workOrderId, ...c.purchaseOrders.map((p) => p.id)].filter(Boolean)
       const review = c.purchaseOrders.filter((p) => p.status === 'pending_review')
-      if (review.length) toast('warn', `${review.length} PO${review.length > 1 ? 's' : ''} need review`, review.map((p) => p.id).join(', '), { action: { label: 'Open review queue', path: '/review' }, ms: 6000 })
-      toast('ok', 'Plan applied', bits.join(' · '), c.workOrderId ? { action: { label: `View ${c.workOrderId}`, ref: { kind: 'wo', id: c.workOrderId } } } : {})
+      if (review.length)
+        toast('warn', `${review.length} PO${review.length > 1 ? 's' : ''} need review`, review.map((p) => p.id).join(', '), {
+          action: { label: 'Open review queue', path: '/review' },
+          ms: 6000,
+        })
+      toast(
+        'ok',
+        'Plan applied',
+        bits.join(' · '),
+        c.workOrderId ? { action: { label: `View ${c.workOrderId}`, ref: { kind: 'wo', id: c.workOrderId } } } : {},
+      )
     } else {
       run.planStatus = 'blocked'
       toast('bad', 'Blocked at apply', r.result.blockedReasons[0])
@@ -308,7 +356,10 @@ export async function decidePo(poId: string, decision: 'approve' | 'reject') {
   try {
     const r = await call(`/api/pos/${encodeURIComponent(poId)}/decision`, PoDecisionResponse, { decision })
     state.value = r.state
-    if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', `${poId} ${decision === 'approve' ? 'approved' : 'rejected'}`, undefined, { action: { label: `View ${poId}`, ref: { kind: 'po', id: poId } } })
+    if (r.result.ok)
+      toast(decision === 'approve' ? 'ok' : 'info', `${poId} ${decision === 'approve' ? 'approved' : 'rejected'}`, undefined, {
+        action: { label: `View ${poId}`, ref: { kind: 'po', id: poId } },
+      })
     else toast('bad', 'Not allowed', r.result.message)
   } catch (e) {
     toast('bad', 'Failed', friendly(e))

@@ -26,7 +26,8 @@ const attention = computed(() => {
     if (a.oos) out.push({ a, issue: a.oos.reason, chip: 'bad', status: `OOS ${a.oos.daysDown}d` })
   }
   for (const a of assets.value) {
-    for (const i of a.inspections) if (i.state === 'overdue') out.push({ a, issue: i.label, chip: 'orange', status: `${-i.daysUntilDue}d overdue` })
+    for (const i of a.inspections)
+      if (i.state === 'overdue') out.push({ a, issue: i.label, chip: 'orange', status: `${-i.daysUntilDue}d overdue` })
   }
   for (const a of assets.value) {
     for (const p of a.pm) if (p.state === 'overdue') out.push({ a, issue: `${p.code} ${p.label}`, chip: 'warn', status: 'PM overdue' })
@@ -67,16 +68,20 @@ function newRun() {
   composer.value = ''
   void nextTick(() => box.value?.focus())
 }
-watch(draftPrompt, (v) => {
-  if (v) {
-    composer.value = v
-    draftPrompt.value = ''
-    void nextTick(() => {
-      box.value?.focus()
-      box.value?.setSelectionRange(v.length, v.length)
-    })
-  }
-}, { immediate: true })
+watch(
+  draftPrompt,
+  (v) => {
+    if (v) {
+      composer.value = v
+      draftPrompt.value = ''
+      void nextTick(() => {
+        box.value?.focus()
+        box.value?.setSelectionRange(v.length, v.length)
+      })
+    }
+  },
+  { immediate: true },
+)
 const idle = computed(() => run.status === 'idle')
 </script>
 
@@ -87,21 +92,44 @@ const idle = computed(() => run.status === 'idle')
         <div class="panel-h ch">
           Request
           <span class="sp" />
-          <button v-if="!idle && run.status !== 'running'" class="btn sm ghost" type="button" @click="newRun"><Icon name="plus" :size="13" />New</button>
+          <button v-if="!idle && run.status !== 'running'" class="btn sm ghost" type="button" @click="newRun">
+            <Icon name="plus" :size="13" />New
+          </button>
         </div>
         <form class="compose" @submit.prevent="submit">
           <label class="sr" for="prompt">Request</label>
           <div class="field">
             <textarea
-              id="prompt" ref="box" v-model="composer" class="input" rows="1" :maxlength="max + 50"
-              placeholder="Unit and problem, e.g. Bus 22 no heat" :disabled="run.status === 'running'" @keydown="onKey"
+              id="prompt"
+              ref="box"
+              v-model="composer"
+              class="input"
+              rows="1"
+              :maxlength="max + 50"
+              placeholder="Unit and problem, e.g. Bus 22 no heat"
+              :disabled="run.status === 'running'"
+              @keydown="onKey"
             />
-            <button v-if="run.status === 'running'" class="btn go" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun"><Icon name="stop" :size="13" /><span class="bl">Stop</span></button>
-            <button v-else class="btn primary go run" type="submit" :disabled="!canRun" aria-label="Run" title="Run (Ctrl+Enter)" data-tour="run"><Icon name="play" :size="13" /><span class="bl">Run</span></button>
+            <button v-if="run.status === 'running'" class="btn go" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun">
+              <Icon name="stop" :size="13" /><span class="bl">Stop</span>
+            </button>
+            <button
+              v-else
+              class="btn primary go run"
+              type="submit"
+              :disabled="!canRun"
+              aria-label="Run"
+              title="Run (Ctrl+Enter)"
+              data-tour="run"
+            >
+              <Icon name="play" :size="13" /><span class="bl">Run</span>
+            </button>
           </div>
           <div v-if="nearLimit" class="cnt mono" :class="{ 'bad-t': tooLong }" aria-live="polite">{{ composer.length }}/{{ max }}</div>
           <div v-if="idle" class="chips" aria-label="Suggested requests">
-            <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">{{ p.label }}</button>
+            <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">
+              {{ p.label }}
+            </button>
           </div>
           <div v-else-if="run.status !== 'running'" class="chips mnew">
             <button class="sugg" type="button" @click="newRun"><Icon name="plus" :size="12" />New request</button>
@@ -111,7 +139,15 @@ const idle = computed(() => run.status === 'idle')
 
       <TracePanel v-if="!idle && !isMobile" />
 
-      <button v-if="!mapFailed" class="minimap panel" :class="{ busy: run.status !== 'idle' }" type="button" aria-label="Open fleet map" title="Fleet map" @click="go('/map')">
+      <button
+        v-if="!mapFailed"
+        class="minimap panel"
+        :class="{ busy: run.status !== 'idle' }"
+        type="button"
+        aria-label="Open fleet map"
+        title="Fleet map"
+        @click="go('/map')"
+      >
         <FleetMap :assets="assets" mini @failed="mapFailed = true" />
         <span class="mm-label">Fleet map · {{ assets.filter((a) => fleetStatus(a) !== 'ok').length }} need attention</span>
       </button>
@@ -124,26 +160,55 @@ const idle = computed(() => run.status === 'idle')
           <PlanPanel v-if="run.plan" />
           <div v-else-if="run.status === 'running'" class="panel" aria-busy="true">
             <div class="panel-h">Draft WO <span class="chip pending">Reading records</span></div>
-            <div class="panel-b wait"><div class="skel sk2" /><div class="skel sk3" /><div class="skel sk4" /><div class="skel sk4" /><div class="skel sk4" /></div>
+            <div class="panel-b wait">
+              <div class="skel sk2" />
+              <div class="skel sk3" />
+              <div class="skel sk4" />
+              <div class="skel sk4" />
+              <div class="skel sk4" />
+            </div>
           </div>
           <div v-else class="panel">
-            <div class="panel-h">Draft WO <span class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid plan' : 'No plan' }}</span></div>
+            <div class="panel-h">
+              Draft WO <span class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid plan' : 'No plan' }}</span>
+            </div>
             <div class="empty">Nothing was written.<button class="btn sm" type="button" @click="newRun">New request</button></div>
           </div>
         </div>
         <div v-else class="panel tpanel att">
-          <div class="panel-h">Needs attention <span class="count">{{ attention.length }}</span><span class="sp" /><span class="dim hint">Select a row to open the unit</span></div>
+          <div class="panel-h">
+            Needs attention <span class="count">{{ attention.length }}</span><span class="sp" /><span class="dim hint"
+              >Select a row to open the unit</span
+            >
+          </div>
           <div class="tbox">
             <table class="tbl rows2">
-              <thead><tr><th>Asset</th><th>Issue</th><th>Status</th><th class="hide-sm">Dept</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Issue</th>
+                  <th>Status</th>
+                  <th class="hide-sm">Dept</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr
-                  v-for="(r, i) in attention" :key="i" class="click" :class="{ on: isOpen({ kind: 'asset', id: r.a.id }) }" :data-ref="`asset:${r.a.id}`" tabindex="0"
-                  @click="openRef({ kind: 'asset', id: r.a.id })" @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
+                  v-for="(r, i) in attention"
+                  :key="i"
+                  class="click"
+                  :class="{ on: isOpen({ kind: 'asset', id: r.a.id }) }"
+                  :data-ref="`asset:${r.a.id}`"
+                  tabindex="0"
+                  @click="openRef({ kind: 'asset', id: r.a.id })"
+                  @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
                 >
                   <td class="mono nowrap">{{ r.a.id }}</td>
-                  <td class="clip m2 grow" :title="r.issue"><span class="lc2">{{ r.issue }}</span></td>
-                  <td class="nowrap"><span class="chip" :class="r.chip">{{ r.status }}</span></td>
+                  <td class="clip m2 grow" :title="r.issue">
+                    <span class="lc2">{{ r.issue }}</span>
+                  </td>
+                  <td class="nowrap">
+                    <span class="chip" :class="r.chip">{{ r.status }}</span>
+                  </td>
                   <td class="hide-sm muted clip">{{ r.a.department }}</td>
                 </tr>
               </tbody>
@@ -157,61 +222,235 @@ const idle = computed(() => run.status === 'idle')
 </template>
 
 <style scoped>
-.console { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px 12px 12px; }
-.main { min-width: 0; min-height: 0; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
-.agent { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; grid-column: 2; grid-row: 1; }
-.agent > * { flex: none; }
-.cscroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
-.cscroll > * { flex: none; }
-.compose { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
-.field { position: relative; }
+.console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+.main {
+  min-width: 0;
+  min-height: 0;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+}
+.agent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  grid-column: 2;
+  grid-row: 1;
+}
+.agent > * {
+  flex: none;
+}
+.cscroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cscroll > * {
+  flex: none;
+}
+.compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.field {
+  position: relative;
+}
 .field textarea {
-  display: block; width: 100%; resize: none; overflow-y: auto; min-height: 64px; max-height: 200px; padding-right: 74px; padding-bottom: 8px;
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow-y: auto;
+  min-height: 64px;
+  max-height: 200px;
+  padding-right: 74px;
+  padding-bottom: 8px;
 }
-.go { position: absolute; right: 6px; bottom: 6px; }
-.cnt { font-size: 11px; color: var(--text-3); text-align: right; margin-top: -4px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.go {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+}
+.cnt {
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: right;
+  margin-top: -4px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .sugg {
-  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; font-size: 12px; border-radius: 3px; border: 1px solid var(--line-2);
-  background: transparent; color: var(--text-2); cursor: pointer; white-space: nowrap; flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
-.sugg:hover { color: var(--text); border-color: var(--text-3); }
-.mnew { display: none; }
-.wait { display: flex; flex-direction: column; gap: 8px; }
-.hint { font-weight: 400; font-size: 11.5px; }
-.minimap { position: relative; display: block; height: 150px; padding: 0; overflow: hidden; cursor: pointer; text-align: left; }
-.minimap:hover { border-color: var(--line-2); }
+.sugg:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+.mnew {
+  display: none;
+}
+.wait {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hint {
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.minimap {
+  position: relative;
+  display: block;
+  height: 150px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+}
+.minimap:hover {
+  border-color: var(--line-2);
+}
 .mm-label {
-  position: absolute; left: 6px; bottom: 6px; font-size: 11px; color: var(--text-2); background: rgba(14, 15, 17, .85);
-  padding: 2px 6px; border-radius: 3px; pointer-events: none;
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: rgba(14, 15, 17, 0.85);
+  padding: 2px 6px;
+  border-radius: 3px;
+  pointer-events: none;
 }
-.panel-h .sp { flex: 1; }
+.panel-h .sp {
+  flex: 1;
+}
 /* narrow desktop: request on top (capped), the table or plan below */
 @media (max-width: 1100px) {
-  .console { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .agent { grid-column: 1; grid-row: 1; max-height: 45vh; }
-  .main { grid-column: 1; grid-row: 2; }
-  .minimap { display: none; }
+  .console {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .agent {
+    grid-column: 1;
+    grid-row: 1;
+    max-height: 45vh;
+  }
+  .main {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .minimap {
+    display: none;
+  }
 }
 /* phone: a compact composer, then one area that fills the rest */
 @media (max-width: 760px) {
-  .console { display: flex; flex-direction: column; padding: 0; gap: 0; }
-  .agent { flex: none; max-height: none; overflow: visible; gap: 0; }
-  .console.detail .agent { display: none; }
-  .main { flex: 1 1 0; }
-  .cscroll { gap: 0; }
-  .cpanel { border-width: 0 0 1px; border-radius: 0; }
-  .ch { display: none; }
-  .compose { padding: 8px 12px 8px 16px; gap: 6px; }
-  .field textarea { min-height: 40px; max-height: 87px; font-size: 16px; line-height: 1.45; padding: 8px 44px 8px 10px; }
-  .go { right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 0; justify-content: center; }
-  .go .bl { display: none; }
-  .cnt { margin-top: -2px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 0 -16px; padding: 0 12px 0 16px; }
-  .chips::-webkit-scrollbar { display: none; }
-  .sugg { height: 28px; font-size: 12.5px; }
-  .mnew { display: flex; }
-  .att { border-width: 0; border-radius: 0; }
-  .hint { display: none; }
+  .console {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 0;
+  }
+  .agent {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+    gap: 0;
+  }
+  .console.detail .agent {
+    display: none;
+  }
+  .main {
+    flex: 1 1 0;
+  }
+  .cscroll {
+    gap: 0;
+  }
+  .cpanel {
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .ch {
+    display: none;
+  }
+  .compose {
+    padding: 8px 12px 8px 16px;
+    gap: 6px;
+  }
+  .field textarea {
+    min-height: 40px;
+    max-height: 87px;
+    font-size: 16px;
+    line-height: 1.45;
+    padding: 8px 44px 8px 10px;
+  }
+  .go {
+    right: 4px;
+    bottom: 4px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .go .bl {
+    display: none;
+  }
+  .cnt {
+    margin-top: -2px;
+  }
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -12px 0 -16px;
+    padding: 0 12px 0 16px;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .sugg {
+    height: 28px;
+    font-size: 12.5px;
+  }
+  .mnew {
+    display: flex;
+  }
+  .att {
+    border-width: 0;
+    border-radius: 0;
+  }
+  .hint {
+    display: none;
+  }
 }
 </style>

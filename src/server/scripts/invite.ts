@@ -18,12 +18,17 @@ if (!args.length) usage()
 if (args[0] === '--list') {
   if (!data.invites.length) console.log('(no invites)')
   for (const i of data.invites) {
-    console.log(`${i.id}  ${i.label.padEnd(14)} cap $${i.capUsd.toFixed(2)}  spent $${keySpend(i.id).toFixed(3)}  ${i.revoked ? 'REVOKED' : 'active'}  ${i.createdAt.slice(0, 10)}`)
+    console.log(
+      `${i.id}  ${i.label.padEnd(14)} cap $${i.capUsd.toFixed(2)}  spent $${keySpend(i.id).toFixed(3)}  ${i.revoked ? 'REVOKED' : 'active'}  ${i.createdAt.slice(0, 10)}`,
+    )
   }
 } else if (args[0] === '--revoke') {
   const who = args[1] ?? usage()
   const hits = data.invites.filter((i) => (i.id === who || i.label === who) && !i.revoked)
-  if (!hits.length) { console.error(`no active invite "${who}"`); process.exit(1) }
+  if (!hits.length) {
+    console.error(`no active invite "${who}"`)
+    process.exit(1)
+  }
   for (const h of hits) h.revoked = true
   writeJsonAtomic(file, data)
   console.log(`revoked ${hits.map((h) => `${h.label} (${h.id})`).join(', ')}`)

@@ -2,8 +2,19 @@ import { reactive } from 'vue'
 import type { ERef } from './router'
 
 // kind: ok = applied, warn = needs review, bad = blocked or failed, info = neutral.
-export interface ToastAction { label: string; ref?: ERef; path?: string }
-export interface Toast { id: number; kind: 'ok' | 'bad' | 'warn' | 'info'; title: string; body?: string; action?: ToastAction; ms: number }
+export interface ToastAction {
+  label: string
+  ref?: ERef
+  path?: string
+}
+export interface Toast {
+  id: number
+  kind: 'ok' | 'bad' | 'warn' | 'info'
+  title: string
+  body?: string
+  action?: ToastAction
+  ms: number
+}
 export const toasts = reactive<Toast[]>([])
 let seq = 0
 

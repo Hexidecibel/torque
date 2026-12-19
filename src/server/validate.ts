@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import type { z } from 'zod'
 
 // Field path -> first message, the shape the 400 response carries.
-export function fieldErrors(error: z.ZodError): Record<string, string> {
+function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {}
   for (const i of error.issues) {
     const key = i.path.join('.') || '_'
@@ -26,9 +26,10 @@ export function parseOrDie<T extends z.ZodType>(schema: T, data: unknown, source
 // as-is: { error, fields }, never a stack. A missing or malformed body is
 // validated as {} so the field errors still say what was expected.
 export async function readBody<T extends z.ZodType>(
-  c: Context, schema: T,
+  c: Context,
+  schema: T,
 ): Promise<{ ok: true; data: z.infer<T> } | { ok: false; res: Response }> {
-  let raw: unknown = {}
+  let raw: unknown
   try {
     raw = await c.req.json()
   } catch {

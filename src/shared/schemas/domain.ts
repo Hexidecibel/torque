@@ -2,16 +2,27 @@
 import { z } from 'zod'
 import { AssetId, Cents, IsoDate, IsoDateTime, PartNo, PlanId, PoId, VmrsCode, WorkOrderId } from './common'
 
-export const ROLES = ['technician', 'parts_clerk', 'fleet_manager'] as const
+const ROLES = ['technician', 'parts_clerk', 'fleet_manager'] as const
 export const Role = z.enum(ROLES)
 export type Role = z.infer<typeof Role>
 
 export const Permission = z.enum(['create_work_order', 'add_labor', 'reserve_parts', 'request_po', 'approve_po'])
 export type Permission = z.infer<typeof Permission>
 
-export const SYSTEMS = [
-  'brakes', 'engine', 'transmission', 'drivetrain', 'hydraulics', 'electrical',
-  'hvac', 'body', 'tires', 'suspension', 'lighting', 'inspection', 'other',
+const SYSTEMS = [
+  'brakes',
+  'engine',
+  'transmission',
+  'drivetrain',
+  'hydraulics',
+  'electrical',
+  'hvac',
+  'body',
+  'tires',
+  'suspension',
+  'lighting',
+  'inspection',
+  'other',
 ] as const
 export const System = z.enum(SYSTEMS)
 export type System = z.infer<typeof System>
@@ -37,23 +48,21 @@ export type Org = z.infer<typeof Org>
 export const Yard = z.object({ id: z.string().min(1), name: z.string().min(1), lat: z.number(), lng: z.number() })
 export type Yard = z.infer<typeof Yard>
 
-export const Warranty = z.object({
+const Warranty = z.object({
   plan: z.string(),
   expires: IsoDate,
   maxMiles: z.int().positive().nullable(),
   covers: z.array(System),
 })
-export type Warranty = z.infer<typeof Warranty>
 
-export const Inspection = z.object({
+const Inspection = z.object({
   kind: z.string().min(1),
   label: z.string().min(1),
   intervalDays: z.int().positive(),
   lastDate: IsoDate,
 })
-export type Inspection = z.infer<typeof Inspection>
 
-export const PmSchedule = z.object({
+const PmSchedule = z.object({
   code: z.string().min(1),
   label: z.string().min(1),
   intervalMiles: z.int().positive().optional(),
@@ -63,7 +72,6 @@ export const PmSchedule = z.object({
   intervalDays: z.int().positive(),
   lastDate: IsoDate,
 })
-export type PmSchedule = z.infer<typeof PmSchedule>
 
 export const AssetLocation = z.object({ lat: z.number(), lng: z.number(), yard: z.string().nullable(), label: z.string() })
 
@@ -108,8 +116,8 @@ export type Part = z.infer<typeof Part>
 export const LaborLine = z.object({ task: z.string().min(3).max(200), hours: z.number().positive().max(40) })
 export type LaborLine = z.infer<typeof LaborLine>
 
-export const WorkOrderStatus = z.enum(['open', 'waiting_parts', 'closed'])
-export const WorkOrderSource = z.enum(['dvir', 'pm', 'inspection', 'road_call', 'tech_found', 'driver_report', 'plan'])
+const WorkOrderStatus = z.enum(['open', 'waiting_parts', 'closed'])
+const WorkOrderSource = z.enum(['dvir', 'pm', 'inspection', 'road_call', 'tech_found', 'driver_report', 'plan'])
 export const Priority = z.enum(['low', 'normal', 'high', 'safety'])
 export type Priority = z.infer<typeof Priority>
 
@@ -188,7 +196,7 @@ export type AuditEntry = z.infer<typeof AuditEntry>
 
 // --- computed status (never stored) ---------------------------------------------
 
-export const DueState = z.enum(['overdue', 'due_soon', 'ok'])
+const DueState = z.enum(['overdue', 'due_soon', 'ok'])
 
 export const InspectionStatus = z.object({
   kind: z.string(),

@@ -20,14 +20,20 @@ export const LIMITS = {
 }
 
 // Sonnet 5.5 list prices, USD per million tokens (5-minute cache writes).
-export const PRICES = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 }
+const PRICES = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 }
 
-export function costOf(u: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }): number {
+export function costOf(u: {
+  input_tokens: number
+  output_tokens: number
+  cache_creation_input_tokens?: number | null
+  cache_read_input_tokens?: number | null
+}): number {
   return (
     (u.input_tokens * PRICES.input +
       u.output_tokens * PRICES.output +
       (u.cache_creation_input_tokens ?? 0) * PRICES.cacheWrite +
-      (u.cache_read_input_tokens ?? 0) * PRICES.cacheRead) / 1_000_000
+      (u.cache_read_input_tokens ?? 0) * PRICES.cacheRead) /
+    1_000_000
   )
 }
 
@@ -69,9 +75,10 @@ function clip(s: string, n: number): string {
 
 // What the browser may see when the API fails: a sentence, never a stack,
 // a request id or a key fragment.
-export function friendlyApiError(err: unknown): string {
+function friendlyApiError(err: unknown): string {
   if (err instanceof Anthropic.RateLimitError) return 'The AI service is busy right now. Try again in a minute.'
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 'Live AI is unavailable at the moment. Recorded runs still work.'
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError)
+    return 'Live AI is unavailable at the moment. Recorded runs still work.'
   if (err instanceof Anthropic.APIConnectionTimeoutError) return 'The AI service took too long to answer. Try again.'
   if (err instanceof Anthropic.APIConnectionError) return 'Could not reach the AI service. Try again shortly.'
   if (err instanceof Anthropic.APIError && (err.status ?? 0) >= 500) return 'The AI service had a temporary problem. Try again.'
@@ -87,9 +94,7 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
   const prompt = o.prompt.slice(0, LIMITS.maxPromptChars)
   await o.emit({ type: 'run_started', runId, mode: o.mode ?? 'live', model: MODEL, prompt })
 
-  const messages: Anthropic.MessageParam[] = [
-    { role: 'user', content: wrapRequest(prompt, o.sb.data.roles[o.role].label) },
-  ]
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: wrapRequest(prompt, o.sb.data.roles[o.role].label) }]
 
   const finish = async (outcome: RunOutcome['outcome'], planId?: string): Promise<RunOutcome> => {
     await o.emit({ type: 'done', costUsd: cost, turns, ms: Date.now() - started, outcome })
@@ -120,7 +125,9 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
         { signal: o.signal },
       )
     } catch (err) {
-      console.error(`[agent] ${runId} turn ${turns}: ${err instanceof Error ? err.name : 'error'}: ${err instanceof Error ? err.message.slice(0, 300) : ''}`)
+      console.error(
+        `[agent] ${runId} turn ${turns}: ${err instanceof Error ? err.name : 'error'}: ${err instanceof Error ? err.message.slice(0, 300) : ''}`,
+      )
       await o.emit({ type: 'error', message: friendlyApiError(err) })
       return finish('error')
     }
@@ -128,8 +135,10 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
     const turnCost = costOf(response.usage)
     cost += turnCost
     await o.emit({
-      type: 'usage', turn: turns,
-      inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens,
+      type: 'usage',
+      turn: turns,
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
       cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
       cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
       costUsd: turnCost,
@@ -203,7 +212,8 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
       }
       await o.emit({ type: 'tool_result', id: tu.id, name: tu.name, output, isError, ms: Date.now() - t0 })
       results.push({
-        type: 'tool_result', tool_use_id: tu.id,
+        type: 'tool_result',
+        tool_use_id: tu.id,
         content: clip(JSON.stringify(output), LIMITS.maxToolResultChars),
         ...(isError ? { is_error: true } : {}),
       })
@@ -211,7 +221,10 @@ export async function runAgent(o: RunOptions): Promise<RunOutcome> {
     messages.push({ role: 'user', content: results })
   }
 
-  await o.emit({ type: 'error', message: `The agent used all ${LIMITS.maxTurns} steps without finishing a plan. Try a more specific request.` })
+  await o.emit({
+    type: 'error',
+    message: `The agent used all ${LIMITS.maxTurns} steps without finishing a plan. Try a more specific request.`,
+  })
   return finish('error')
 }
 

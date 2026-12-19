@@ -32,16 +32,26 @@ onMounted(async () => {
     const bounds = new ml.LngLatBounds()
     for (const a of pts) bounds.extend([a.location!.lng, a.location!.lat])
     map = new ml.Map({
-      container: el.value, style: STYLE_URL,
-      ...(pts.length === 1 ? { center: [pts[0].location!.lng, pts[0].location!.lat] as [number, number], zoom: 12 } : { bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 } }),
-      interactive: !props.mini, attributionControl: props.mini ? false : { compact: true }, dragRotate: false, pitchWithRotate: false,
+      container: el.value,
+      style: STYLE_URL,
+      ...(pts.length === 1
+        ? { center: [pts[0].location!.lng, pts[0].location!.lat] as [number, number], zoom: 12 }
+        : { bounds, fitBoundsOptions: { padding: props.mini ? 18 : 60 } }),
+      interactive: !props.mini,
+      attributionControl: props.mini ? false : { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
     })
     map.touchZoomRotate?.disableRotation()
     ro = new ResizeObserver(() => map?.resize())
     ro.observe(el.value)
-    map.on('error', (e) => { if (!map?.loaded() && (e as { error?: { status?: number } }).error) fail() })
+    map.on('error', (e) => {
+      if (!map?.loaded() && (e as { error?: { status?: number } }).error) fail()
+    })
     // The dark style names a sprite it doesn't ship; give it a blank so the console stays quiet.
-    map.on('styleimagemissing', (e: { id: string }) => { if (!map?.hasImage(e.id)) map?.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }) })
+    map.on('styleimagemissing', (e: { id: string }) => {
+      if (!map?.hasImage(e.id)) map?.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) })
+    })
     map.once('load', () => {
       clearTimeout(timer)
       emit('ready')
@@ -53,7 +63,10 @@ onMounted(async () => {
       dot.setAttribute('aria-label', a.id)
       dot.title = a.id
       if (props.mini) dot.tabIndex = -1
-      dot.addEventListener('click', (ev) => { ev.stopPropagation(); emit('select', a.id) })
+      dot.addEventListener('click', (ev) => {
+        ev.stopPropagation()
+        emit('select', a.id)
+      })
       const m = new ml.Marker({ element: dot }).setLngLat([a.location!.lng, a.location!.lat]).addTo(map)
       markers.set(a.id, { m, dot })
     }
@@ -72,17 +85,23 @@ onBeforeUnmount(() => {
 function sync() {
   for (const [id, { dot }] of markers) dot.classList.toggle('sel', id === props.selected)
 }
-watch(() => props.selected, (id) => {
-  sync()
-  const a = id && props.assets.find((x) => x.id === id)
-  if (map && a && a.location && !props.mini) map.easeTo({ center: [a.location.lng, a.location.lat], duration: 400 })
-})
-watch(() => props.assets.map((a) => fleetStatus(a)).join(), () => {
-  for (const a of props.assets) {
-    const d = markers.get(a.id)?.dot
-    if (d) d.className = `mdot ${fleetStatus(a)}${a.id === props.selected ? ' sel' : ''}`
-  }
-})
+watch(
+  () => props.selected,
+  (id) => {
+    sync()
+    const a = id && props.assets.find((x) => x.id === id)
+    if (map && a && a.location && !props.mini) map.easeTo({ center: [a.location.lng, a.location.lat], duration: 400 })
+  },
+)
+watch(
+  () => props.assets.map((a) => fleetStatus(a)).join(),
+  () => {
+    for (const a of props.assets) {
+      const d = markers.get(a.id)?.dot
+      if (d) d.className = `mdot ${fleetStatus(a)}${a.id === props.selected ? ' sel' : ''}`
+    }
+  },
+)
 // Pulse the asset the agent is reading.
 watch(focusAsset, (f) => {
   const d = f && markers.get(f.id)?.dot
@@ -99,20 +118,66 @@ watch(focusAsset, (f) => {
 </template>
 
 <style>
-.fmap { width: 100%; height: 100%; background: #111214; }
-.fmap .maplibregl-ctrl-attrib { background: rgba(14, 15, 17, .8); font-size: 10px; }
-.fmap .maplibregl-ctrl-attrib a { color: var(--text-3); }
+.fmap {
+  width: 100%;
+  height: 100%;
+  background: #111214;
+}
+.fmap .maplibregl-ctrl-attrib {
+  background: rgba(14, 15, 17, 0.8);
+  font-size: 10px;
+}
+.fmap .maplibregl-ctrl-attrib a {
+  color: var(--text-3);
+}
 .mdot {
-  width: 10px; height: 10px; border-radius: 50%; padding: 0; cursor: pointer;
-  border: 1.5px solid #0e0f11; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  border: 1.5px solid #0e0f11;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
-.fmap.mini .mdot { width: 7px; height: 7px; border-width: 1px; cursor: default; pointer-events: none; }
-.mdot.ok { background: var(--ok); } .mdot.pm { background: var(--warn); } .mdot.insp { background: var(--orange); } .mdot.oos { background: var(--bad); }
-.mdot.sel { box-shadow: 0 0 0 2px #fff; z-index: 2; }
-.mdot.pulse { animation: mpulse 1.6s ease-out 1; z-index: 3; }
+.fmap.mini .mdot {
+  width: 7px;
+  height: 7px;
+  border-width: 1px;
+  cursor: default;
+  pointer-events: none;
+}
+.mdot.ok {
+  background: var(--ok);
+}
+.mdot.pm {
+  background: var(--warn);
+}
+.mdot.insp {
+  background: var(--orange);
+}
+.mdot.oos {
+  background: var(--bad);
+}
+.mdot.sel {
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 2;
+}
+.mdot.pulse {
+  animation: mpulse 1.6s ease-out 1;
+  z-index: 3;
+}
 @keyframes mpulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .9); }
-  100% { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
+  }
 }
-@media (prefers-reduced-motion: reduce) { .mdot.pulse { animation: none; box-shadow: 0 0 0 3px #fff; } }
+@media (prefers-reduced-motion: reduce) {
+  .mdot.pulse {
+    animation: none;
+    box-shadow: 0 0 0 3px #fff;
+  }
+}
 </style>

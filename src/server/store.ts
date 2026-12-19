@@ -13,7 +13,7 @@ export const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data')
 
 let seedCache: Seed | null = null
 
-export function loadSeed(): Seed {
+function loadSeed(): Seed {
   if (!seedCache) {
     const file = path.join(DATA_DIR, 'seed.json')
     seedCache = parseOrDie(Seed, JSON.parse(readFileSync(file, 'utf8')), file)
@@ -50,9 +50,7 @@ export class Sandbox {
   }
 
   workOrdersFor(assetId: string): WorkOrder[] {
-    return this.data.workOrders
-      .filter((w) => w.assetId === assetId)
-      .sort((a, b) => b.opened.localeCompare(a.opened))
+    return this.data.workOrders.filter((w) => w.assetId === assetId).sort((a, b) => b.opened.localeCompare(a.opened))
   }
 
   userFor(role: Role) {
@@ -81,7 +79,22 @@ export function normalizeAssetId(raw: string): string {
   const s = raw.trim().toUpperCase().replace(/\s+/g, '-')
   const m = s.match(/^([A-Z]+)-?(\d+)$/)
   if (!m) return s
-  const aliases: Record<string, string> = { BUS: 'BUS', PATROL: 'PATROL', PLOW: 'PLOW', REFUSE: 'REF', REF: 'REF', PICKUP: 'PU', PU: 'PU', VAN: 'VAN', LOADER: 'LDR', LDR: 'LDR', SWEEPER: 'SWP', SWP: 'SWP', MEDIC: 'AMB', AMB: 'AMB' }
+  const aliases: Record<string, string> = {
+    BUS: 'BUS',
+    PATROL: 'PATROL',
+    PLOW: 'PLOW',
+    REFUSE: 'REF',
+    REF: 'REF',
+    PICKUP: 'PU',
+    PU: 'PU',
+    VAN: 'VAN',
+    LOADER: 'LDR',
+    LDR: 'LDR',
+    SWEEPER: 'SWP',
+    SWP: 'SWP',
+    MEDIC: 'AMB',
+    AMB: 'AMB',
+  }
   const prefix = aliases[m[1]] ?? m[1]
   const num = prefix === 'PU' ? m[2] : m[2].padStart(2, '0')
   return `${prefix}-${num}`
@@ -92,7 +105,10 @@ export function normalizeAssetId(raw: string): string {
 export const SESSION_TTL_MS = 2 * 60 * 60 * 1000
 const MAX_SESSIONS = 2000
 
-interface Session { sandbox: Sandbox; lastSeen: number }
+interface Session {
+  sandbox: Sandbox
+  lastSeen: number
+}
 const sessions = new Map<string, Session>()
 
 export function newSessionId(): string {
@@ -123,8 +139,4 @@ export function resetSandbox(sid: string): Sandbox {
 
 function sweep(now: number) {
   for (const [id, s] of sessions) if (now - s.lastSeen > SESSION_TTL_MS) sessions.delete(id)
-}
-
-export function sessionCount(): number {
-  return sessions.size
 }

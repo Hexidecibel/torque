@@ -13,12 +13,34 @@ const w = computed(() => findWo(props.id)!)
 const asset = computed(() => findAsset(w.value.assetId))
 const rate = computed(() => state.value?.org.laborRateCents ?? 0)
 const SOURCE: Record<string, string> = {
-  dvir: 'DVIR defect', pm: 'Scheduled PM', inspection: 'Inspection finding', road_call: 'Road call', tech_found: 'Found by tech', driver_report: 'Driver report', plan: 'Agent plan',
+  dvir: 'DVIR defect',
+  pm: 'Scheduled PM',
+  inspection: 'Inspection finding',
+  road_call: 'Road call',
+  tech_found: 'Found by tech',
+  driver_report: 'Driver report',
+  plan: 'Agent plan',
 }
-const labor = computed(() => w.value.laborLines?.length ? w.value.laborLines : w.value.laborHours ? [{ task: humanize(w.value.system), hours: w.value.laborHours }] : [])
+const labor = computed(() =>
+  w.value.laborLines?.length
+    ? w.value.laborLines
+    : w.value.laborHours
+      ? [{ task: humanize(w.value.system), hours: w.value.laborHours }]
+      : [],
+)
 const parts = computed(() => w.value.parts.map((p) => ({ ...p, part: findPart(p.partNo) })))
-const total = computed(() => labor.value.reduce((n, l) => n + laborCents(l.hours, rate.value), 0) + parts.value.reduce((n, p) => n + (p.part?.unitCostCents ?? 0) * p.qty, 0) + (w.value.sublet?.costCents ?? 0))
-const audit = computed(() => (state.value?.audit ?? []).filter((a) => (w.value.planId && a.planId === w.value.planId) || a.detail.includes(w.value.id)).slice().reverse())
+const total = computed(
+  () =>
+    labor.value.reduce((n, l) => n + laborCents(l.hours, rate.value), 0) +
+    parts.value.reduce((n, p) => n + (p.part?.unitCostCents ?? 0) * p.qty, 0) +
+    (w.value.sublet?.costCents ?? 0),
+)
+const audit = computed(() =>
+  (state.value?.audit ?? [])
+    .filter((a) => (w.value.planId && a.planId === w.value.planId) || a.detail.includes(w.value.id))
+    .slice()
+    .reverse(),
+)
 const timeline = computed(() => {
   const out: { at: string; what: string; who?: string; plan?: string }[] = []
   if (w.value.planId) {
@@ -35,43 +57,107 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
 <template>
   <div class="det">
     <div class="dhead">
-      <div class="dtitle"><span class="mono">{{ w.id }}</span><span class="chip" :class="chip(w.status)">{{ humanize(w.status) }}</span><span v-if="w.priority" class="chip plain">{{ humanize(w.priority) }}</span></div>
+      <div class="dtitle">
+        <span class="mono">{{ w.id }}</span><span class="chip" :class="chip(w.status)">{{ humanize(w.status) }}</span
+        ><span v-if="w.priority" class="chip plain">{{ humanize(w.priority) }}</span>
+      </div>
       <div>{{ w.summary }}</div>
       <dl class="kv">
-        <dt>Asset</dt><dd><EntityLink kind="asset" :id="w.assetId" class="mono" /><span v-if="asset" class="dim">{{ ` ${asset.year} ${asset.make} ${asset.model}` }}</span></dd>
-        <dt>VMRS</dt><dd><EntityLink kind="vmrs" :id="w.vmrs ?? vmrsCode(w.system)" class="mono" /> <span class="dim">{{ humanize(w.system) }}</span></dd>
-        <dt>Tech</dt><dd><EntityLink v-if="w.tech" kind="tech" :id="w.tech" /><span v-else class="dim">Unassigned</span></dd>
-        <template v-if="w.chargeTo"><dt>Charge to</dt><dd>{{ w.chargeTo }}</dd></template>
-        <template v-if="w.downtimeDays"><dt>Downtime</dt><dd>{{ w.downtimeDays }}d</dd></template>
+        <dt>Asset</dt>
+        <dd>
+          <EntityLink :id="w.assetId" kind="asset" class="mono" /><span v-if="asset" class="dim">{{
+            ` ${asset.year} ${asset.make} ${asset.model}`
+          }}</span>
+        </dd>
+        <dt>VMRS</dt>
+        <dd>
+          <EntityLink :id="w.vmrs ?? vmrsCode(w.system)" kind="vmrs" class="mono" /> <span class="dim">{{ humanize(w.system) }}</span>
+        </dd>
+        <dt>Tech</dt>
+        <dd><EntityLink v-if="w.tech" :id="w.tech" kind="tech" /><span v-else class="dim">Unassigned</span></dd>
+        <template v-if="w.chargeTo"
+          ><dt>Charge to</dt>
+          <dd>{{ w.chargeTo }}</dd></template
+        >
+        <template v-if="w.downtimeDays"
+          ><dt>Downtime</dt>
+          <dd>{{ w.downtimeDays }}d</dd></template
+        >
       </dl>
     </div>
 
     <dl class="ccc">
-      <dt>Complaint</dt><dd><Linkify :text="w.complaint ?? '—'" /></dd>
-      <dt>Cause</dt><dd><Linkify :text="w.cause ?? '—'" /></dd>
-      <dt>Correction</dt><dd><Linkify :text="w.correction ?? '—'" /></dd>
+      <dt>Complaint</dt>
+      <dd><Linkify :text="w.complaint ?? '—'" /></dd>
+      <dt>Cause</dt>
+      <dd><Linkify :text="w.cause ?? '—'" /></dd>
+      <dt>Correction</dt>
+      <dd><Linkify :text="w.correction ?? '—'" /></dd>
     </dl>
 
     <table class="tbl">
-      <thead><tr><th>Line</th><th>Description</th><th class="num">Qty/Hrs</th><th class="num">Amount</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th>Description</th>
+          <th class="num">Qty/Hrs</th>
+          <th class="num">Amount</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr v-for="(l, i) in labor" :key="`l${i}`"><td class="muted">Labor</td><td class="clip">{{ l.task }}</td><td class="num">{{ l.hours.toFixed(1) }}</td><td class="num">{{ money(laborCents(l.hours, rate)) }}</td></tr>
-        <tr v-for="p in parts" :key="p.partNo"><td class="nowrap"><EntityLink kind="part" :id="p.partNo" class="mono" /></td><td class="clip">{{ p.part?.description }}</td><td class="num">{{ p.qty }}</td><td class="num">{{ money((p.part?.unitCostCents ?? 0) * p.qty) }}</td></tr>
-        <tr v-if="w.sublet"><td class="muted">Sublet</td><td class="clip">{{ w.sublet.vendor }} · {{ w.sublet.description }}</td><td /><td class="num">{{ money(w.sublet.costCents) }}</td></tr>
-        <tr v-if="!labor.length && !parts.length && !w.sublet"><td colspan="4" class="dim">No lines</td></tr>
+        <tr v-for="(l, i) in labor" :key="`l${i}`">
+          <td class="muted">Labor</td>
+          <td class="clip">{{ l.task }}</td>
+          <td class="num">{{ l.hours.toFixed(1) }}</td>
+          <td class="num">{{ money(laborCents(l.hours, rate)) }}</td>
+        </tr>
+        <tr v-for="p in parts" :key="p.partNo">
+          <td class="nowrap"><EntityLink :id="p.partNo" kind="part" class="mono" /></td>
+          <td class="clip">{{ p.part?.description }}</td>
+          <td class="num">{{ p.qty }}</td>
+          <td class="num">{{ money((p.part?.unitCostCents ?? 0) * p.qty) }}</td>
+        </tr>
+        <tr v-if="w.sublet">
+          <td class="muted">Sublet</td>
+          <td class="clip">{{ w.sublet.vendor }} · {{ w.sublet.description }}</td>
+          <td />
+          <td class="num">{{ money(w.sublet.costCents) }}</td>
+        </tr>
+        <tr v-if="!labor.length && !parts.length && !w.sublet">
+          <td colspan="4" class="dim">No lines</td>
+        </tr>
       </tbody>
-      <tfoot><tr><td colspan="3" class="muted">Total</td><td class="num strong">{{ money(total) }}</td></tr></tfoot>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="muted">Total</td>
+          <td class="num strong">{{ money(total) }}</td>
+        </tr>
+      </tfoot>
     </table>
 
     <div class="dsec">
       <div class="label">Timeline</div>
       <ol class="tl">
-        <li v-for="(t, i) in timeline" :key="i"><span class="dim mono">{{ t.at }}</span><span>{{ t.what }} <EntityLink v-if="t.plan" kind="plan" :id="t.plan" class="mono" /><EntityLink v-if="t.who" kind="tech" :id="t.who" /></span></li>
+        <li v-for="(t, i) in timeline" :key="i">
+          <span class="dim mono">{{ t.at }}</span><span
+            >{{ t.what }} <EntityLink v-if="t.plan" :id="t.plan" kind="plan" class="mono" /><EntityLink
+              v-if="t.who"
+              :id="t.who"
+              kind="tech"
+          /></span>
+        </li>
       </ol>
     </div>
     <div v-if="audit.length" class="dsec">
-      <div class="label">Audit <span class="count">{{ audit.length }}</span></div>
-      <div v-for="e in audit" :key="e.id" class="li lft"><span class="mono dim nowrap">{{ time(e.at) }}</span><span class="clip1"><b class="wt">{{ humanize(e.action) }}</b> · <EntityLink kind="tech" :id="e.actor" /> <span class="dim">{{ roleLabel(e.role) }}</span></span></div>
+      <div class="label">
+        Audit <span class="count">{{ audit.length }}</span>
+      </div>
+      <div v-for="e in audit" :key="e.id" class="li lft">
+        <span class="mono dim nowrap">{{ time(e.at) }}</span><span class="clip1"
+          ><b class="wt">{{ humanize(e.action) }}</b> · <EntityLink :id="e.actor" kind="tech" />
+          <span class="dim">{{ roleLabel(e.role) }}</span></span
+        >
+      </div>
     </div>
   </div>
 </template>

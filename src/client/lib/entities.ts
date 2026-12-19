@@ -5,7 +5,15 @@ import type { ERef, Kind } from './router'
 import { VMRS_SYSTEM } from '../../shared/vmrs'
 
 export const KIND_LABEL: Record<Kind, string> = {
-  asset: 'Asset', wo: 'Work order', part: 'Part', po: 'Purchase order', tech: 'Person', vmrs: 'VMRS', plan: 'Plan', step: 'Trace step', flag: 'Guardrail',
+  asset: 'Asset',
+  wo: 'Work order',
+  part: 'Part',
+  po: 'Purchase order',
+  tech: 'Person',
+  vmrs: 'VMRS',
+  plan: 'Plan',
+  step: 'Trace step',
+  flag: 'Guardrail',
 }
 
 const up = (s: string) => s.toUpperCase()
@@ -16,7 +24,10 @@ export const findPo = (id: string) => state.value?.purchaseOrders.find((p) => up
 export const findPlan = (id: string) => state.value?.plans.find((p) => p.planId === id)
 export const findStep = (key: string) => run.steps.find((s) => s.key === key)
 export const vmrsLabel = (code: string) => Object.values(VMRS_SYSTEM).find((v) => v.code === code)?.label
-export const vmrsSystems = (code: string) => Object.entries(VMRS_SYSTEM).filter(([, v]) => v.code === code).map(([k]) => k)
+export const vmrsSystems = (code: string) =>
+  Object.entries(VMRS_SYSTEM)
+    .filter(([, v]) => v.code === code)
+    .map(([k]) => k)
 
 /** Everyone who shows up in the records: users plus technicians on WOs. */
 export function people(): { name: string; role: string | null }[] {
@@ -34,15 +45,24 @@ export function people(): { name: string; role: string | null }[] {
 /** True when the ref points at something that exists right now. */
 export function exists(r: ERef): boolean {
   switch (r.kind) {
-    case 'asset': return !!findAsset(r.id)
-    case 'wo': return !!findWo(r.id)
-    case 'part': return !!findPart(r.id)
-    case 'po': return !!findPo(r.id)
-    case 'plan': return !!findPlan(r.id) || run.plan?.planId === r.id
-    case 'tech': return people().some((p) => p.name === r.id)
-    case 'vmrs': return !!vmrsLabel(r.id)
-    case 'step': return !!findStep(r.id)
-    case 'flag': return !!run.plan?.check.flags[Number(r.id)]
+    case 'asset':
+      return !!findAsset(r.id)
+    case 'wo':
+      return !!findWo(r.id)
+    case 'part':
+      return !!findPart(r.id)
+    case 'po':
+      return !!findPo(r.id)
+    case 'plan':
+      return !!findPlan(r.id) || run.plan?.planId === r.id
+    case 'tech':
+      return people().some((p) => p.name === r.id)
+    case 'vmrs':
+      return !!vmrsLabel(r.id)
+    case 'step':
+      return !!findStep(r.id)
+    case 'flag':
+      return !!run.plan?.check.flags[Number(r.id)]
   }
 }
 
@@ -53,15 +73,23 @@ export function refTitle(r: ERef): string {
       const s = findStep(r.id)
       return s?.kind === 'tool' ? s.name : 'Step'
     }
-    case 'flag': return run.plan?.check.flags[Number(r.id)]?.code.toLowerCase().replace(/_/g, ' ') ?? 'Flag'
-    case 'asset': return findAsset(r.id)?.id ?? r.id
-    case 'vmrs': return `VMRS ${r.id}`
-    case 'plan': return r.id.length > 12 ? `${r.id.slice(0, 10)}…` : r.id
-    default: return r.id
+    case 'flag':
+      return run.plan?.check.flags[Number(r.id)]?.code.toLowerCase().replace(/_/g, ' ') ?? 'Flag'
+    case 'asset':
+      return findAsset(r.id)?.id ?? r.id
+    case 'vmrs':
+      return `VMRS ${r.id}`
+    case 'plan':
+      return r.id.length > 12 ? `${r.id.slice(0, 10)}…` : r.id
+    default:
+      return r.id
   }
 }
 
-export interface Token { text: string; ref?: ERef }
+export interface Token {
+  text: string
+  ref?: ERef
+}
 
 /** Split free text into plain runs and entity links (asset ids and unit names,
  *  WO, PO and part numbers, people). Only ids that exist are linked. */

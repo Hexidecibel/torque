@@ -16,7 +16,17 @@ import FlagDetail from './FlagDetail.vue'
 
 const props = defineProps<{ r: ERef; mode: 'drawer' | 'pane' | 'full' }>()
 provide('inDetail', true)
-const BODY = { asset: AssetDetail, wo: WoDetail, part: PartDetail, po: PoDetail, tech: PersonDetail, vmrs: VmrsDetail, plan: PlanDetail, step: StepDetail, flag: FlagDetail }
+const BODY = {
+  asset: AssetDetail,
+  wo: WoDetail,
+  part: PartDetail,
+  po: PoDetail,
+  tech: PersonDetail,
+  vmrs: VmrsDetail,
+  plan: PlanDetail,
+  step: StepDetail,
+  flag: FlagDetail,
+}
 const ok = computed(() => exists(props.r))
 const crumbs = computed(() => (props.mode === 'full' ? [props.r] : stack.value))
 const canBack = computed(() => props.mode === 'full' || stack.value.length > 1)
@@ -27,7 +37,9 @@ const canFull = computed(() => props.mode !== 'full' && props.r.kind !== 'step' 
 <template>
   <section class="dframe" :class="mode" :aria-label="KIND_LABEL[r.kind]">
     <header class="dbar panel-h">
-      <button v-if="canBack" class="btn ghost icon sm" type="button" aria-label="Back" title="Back" @click="backRef"><Icon name="arrowLeft" :size="14" /></button>
+      <button v-if="canBack" class="btn ghost icon sm" type="button" aria-label="Back" title="Back" @click="backRef">
+        <Icon name="arrowLeft" :size="14" />
+      </button>
       <ol class="dcrumbs">
         <li class="dkind">{{ KIND_LABEL[r.kind] }}</li>
         <li v-for="(c, i) in crumbs" :key="refKey(c)" :class="{ last: i === crumbs.length - 1 }">
@@ -36,10 +48,19 @@ const canFull = computed(() => props.mode !== 'full' && props.r.kind !== 'step' 
         </li>
       </ol>
       <span class="sp" />
-      <button v-if="canFull" class="btn ghost icon sm" type="button" :aria-label="mode === 'pane' ? 'Expand' : 'Open full page'" :title="mode === 'pane' ? 'Expand' : 'Open full page'" @click="openFull(r)">
+      <button
+        v-if="canFull"
+        class="btn ghost icon sm"
+        type="button"
+        :aria-label="mode === 'pane' ? 'Expand' : 'Open full page'"
+        :title="mode === 'pane' ? 'Expand' : 'Open full page'"
+        @click="openFull(r)"
+      >
         <Icon :name="mode === 'pane' ? 'expand' : 'external'" :size="14" />
       </button>
-      <button v-if="mode !== 'full'" class="btn ghost icon sm" type="button" aria-label="Close" title="Close (Esc)" @click="closeDetail"><Icon name="x" :size="14" /></button>
+      <button v-if="mode !== 'full'" class="btn ghost icon sm" type="button" aria-label="Close" title="Close (Esc)" @click="closeDetail">
+        <Icon name="x" :size="14" />
+      </button>
     </header>
     <div class="dbody">
       <component :is="BODY[r.kind]" v-if="ok" :id="r.id" :key="refKey(r)" />

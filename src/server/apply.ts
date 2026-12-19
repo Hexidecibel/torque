@@ -15,7 +15,13 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
   const actor = sb.userFor(role).name
   const empty: ApplyResult['created'] = { reservations: [], purchaseOrders: [] }
   if (!stored) {
-    return { ok: false, planId, role, blockedReasons: ['That plan is no longer in this session. Try running the agent again.'], created: empty }
+    return {
+      ok: false,
+      planId,
+      role,
+      blockedReasons: ['That plan is no longer in this session. Try running the agent again.'],
+      created: empty,
+    }
   }
   if (stored.status === 'applied') {
     return { ok: false, planId, role, blockedReasons: ['This plan was already applied.'], created: empty }
@@ -43,13 +49,23 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
     const asset = sb.asset(plan.assetId)
     const id = sb.nextWorkOrderId()
     sb.data.workOrders.push({
-      id, assetId: plan.assetId.toUpperCase(), opened: sb.asOf, closed: null, status: 'open',
-      system: plan.workOrder.system, summary: plan.workOrder.title, priority: plan.workOrder.priority,
-      laborHours: plan.laborLines.reduce((n, l) => n + l.hours, 0), laborLines: plan.laborLines,
+      id,
+      assetId: plan.assetId.toUpperCase(),
+      opened: sb.asOf,
+      closed: null,
+      status: 'open',
+      system: plan.workOrder.system,
+      summary: plan.workOrder.title,
+      priority: plan.workOrder.priority,
+      laborHours: plan.laborLines.reduce((n, l) => n + l.hours, 0),
+      laborLines: plan.laborLines,
       parts: plan.partReservations.map((r) => ({ partNo: r.partNo.toUpperCase(), qty: r.qty })),
-      planId, createdBy: actor,
-      source: 'plan', complaint: plan.workOrder.notes || plan.summary,
-      vmrs: vmrsCode(plan.workOrder.system), chargeTo: asset?.department,
+      planId,
+      createdBy: actor,
+      source: 'plan',
+      complaint: plan.workOrder.notes || plan.summary,
+      vmrs: vmrsCode(plan.workOrder.system),
+      chargeTo: asset?.department,
     })
     created.workOrderId = id
     sb.log({ planId, actor, role, action: 'work_order_created', detail: `${id}: ${plan.workOrder.title}`, ok: true })
@@ -66,18 +82,29 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
     const part = sb.part(route.partNo)!
     const req = plan.poRequests.find((p) => p.partNo.toUpperCase() === part.partNo.toUpperCase())!
     const po: PurchaseOrder = {
-      id: sb.nextPoId(), planId, assetId: plan.assetId.toUpperCase(), partNo: part.partNo,
-      description: part.description, vendor: part.vendor, qty: route.qty, unitCostCents: route.unitCostCents,
-      totalCents: route.totalCents, reason: req.reason,
+      id: sb.nextPoId(),
+      planId,
+      assetId: plan.assetId.toUpperCase(),
+      partNo: part.partNo,
+      description: part.description,
+      vendor: part.vendor,
+      qty: route.qty,
+      unitCostCents: route.unitCostCents,
+      totalCents: route.totalCents,
+      reason: req.reason,
       status: route.route === 'review' ? 'pending_review' : 'submitted',
-      requestedBy: actor, requestedAt: new Date().toISOString(),
+      requestedBy: actor,
+      requestedAt: new Date().toISOString(),
     }
     sb.purchaseOrders.push(po)
     created.purchaseOrders.push({ id: po.id, partNo: po.partNo, totalCents: po.totalCents, status: po.status })
     sb.log({
-      planId, actor, role,
+      planId,
+      actor,
+      role,
       action: po.status === 'pending_review' ? 'po_queued_for_review' : 'po_submitted',
-      detail: `${po.id}: ${po.qty} x ${po.partNo}, ${formatCents(po.totalCents)}`, ok: true,
+      detail: `${po.id}: ${po.qty} x ${po.partNo}, ${formatCents(po.totalCents)}`,
+      ok: true,
     })
   }
 
@@ -94,12 +121,26 @@ export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'rejec
   if (!po) return { ok: false, message: 'That purchase order is not in this session.' }
   if (po.status !== 'pending_review') return { ok: false, message: `${po.id} is already ${po.status.replace('_', ' ')}.` }
   if (!sb.data.roles[role].permissions.includes('approve_po')) {
-    sb.log({ planId: po.planId, actor, role, action: 'po_decision_blocked', detail: `${po.id}: ${sb.data.roles[role].label} cannot approve purchase orders`, ok: false })
+    sb.log({
+      planId: po.planId,
+      actor,
+      role,
+      action: 'po_decision_blocked',
+      detail: `${po.id}: ${sb.data.roles[role].label} cannot approve purchase orders`,
+      ok: false,
+    })
     return { ok: false, message: `A ${sb.data.roles[role].label.toLowerCase()} cannot approve purchase orders. Switch to Fleet manager.` }
   }
   po.status = decision === 'approve' ? 'approved' : 'rejected'
   po.decidedBy = actor
   po.decidedAt = new Date().toISOString()
-  sb.log({ planId: po.planId, actor, role, action: decision === 'approve' ? 'po_approved' : 'po_rejected', detail: `${po.id}: ${formatCents(po.totalCents)} to ${po.vendor}`, ok: true })
+  sb.log({
+    planId: po.planId,
+    actor,
+    role,
+    action: decision === 'approve' ? 'po_approved' : 'po_rejected',
+    detail: `${po.id}: ${formatCents(po.totalCents)} to ${po.vendor}`,
+    ok: true,
+  })
   return { ok: true, message: `${po.id} ${po.status}.` }
 }

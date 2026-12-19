@@ -7,13 +7,19 @@ import type { Plan } from '../src/shared/schemas'
 let seq = 0
 export function message(content: Anthropic.ContentBlock[], stop: Anthropic.Message['stop_reason'] = 'tool_use'): Anthropic.Message {
   return {
-    id: `msg_${++seq}`, type: 'message', role: 'assistant', model: 'claude-sonnet-5-5',
-    content, stop_reason: stop, stop_sequence: null,
+    id: `msg_${++seq}`,
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-sonnet-5-5',
+    content,
+    stop_reason: stop,
+    stop_sequence: null,
     usage: { input_tokens: 1000, output_tokens: 200, cache_creation_input_tokens: 0, cache_read_input_tokens: 3000 },
   } as unknown as Anthropic.Message
 }
 export const text = (t: string) => ({ type: 'text', text: t, citations: null }) as unknown as Anthropic.ContentBlock
-export const toolUse = (name: string, input: unknown, id = `tu_${++seq}`) => ({ type: 'tool_use', id, name, input }) as unknown as Anthropic.ContentBlock
+export const toolUse = (name: string, input: unknown, id = `tu_${++seq}`) =>
+  ({ type: 'tool_use', id, name, input }) as unknown as Anthropic.ContentBlock
 
 export function scripted(responses: Anthropic.Message[]): MessagesClient & { calls: Anthropic.MessageCreateParamsNonStreaming[] } {
   const calls: Anthropic.MessageCreateParamsNonStreaming[] = []
@@ -34,7 +40,10 @@ export const bus14Plan: Plan = {
   summary: 'Replace the front brake pads and rotors on Bus 14 and complete its overdue air brake inspection.',
   claims: { overdueInspections: ['brake'], warrantyCovered: false },
   workOrder: { title: 'Front brake grinding: pads, rotors, overdue brake inspection', system: 'brakes', priority: 'safety' },
-  laborLines: [{ task: 'Replace front pads and rotors', hours: 3 }, { task: 'Air brake inspection', hours: 1 }],
+  laborLines: [
+    { task: 'Replace front pads and rotors', hours: 3 },
+    { task: 'Air brake inspection', hours: 1 },
+  ],
   partReservations: [{ partNo: 'BP-4410', qty: 2 }],
   poRequests: [{ partNo: 'RT-2210', qty: 2, estimatedUnitCostCents: 41800, reason: 'No rotors in stock' }],
   warrantyClaim: null,
@@ -57,7 +66,10 @@ export const plow07Plan: Plan = {
 export function bus14Responses(plan: unknown = bus14Plan): Anthropic.Message[] {
   return [
     message([text('Checking Bus 14 first.'), toolUse('get_asset', { asset_id: 'BUS-14' })]),
-    message([toolUse('get_inspection_status', { asset_id: 'BUS-14' }), toolUse('search_parts', { query: 'brake', fits_asset_id: 'BUS-14' })]),
+    message([
+      toolUse('get_inspection_status', { asset_id: 'BUS-14' }),
+      toolUse('search_parts', { query: 'brake', fits_asset_id: 'BUS-14' }),
+    ]),
     message([toolUse('submit_plan', plan)]),
   ]
 }

@@ -14,6 +14,15 @@ defineProps<{ size?: number; wordmark?: boolean }>()
 </template>
 
 <style scoped>
-.logo { display: inline-flex; align-items: center; gap: 8px; }
-.word { font-weight: 650; font-size: 14px; letter-spacing: -0.01em; color: var(--text); }
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.word {
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
 </style>

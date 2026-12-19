@@ -18,6 +18,10 @@ function click(e: MouseEvent) {
 </script>
 
 <template>
-  <a v-if="ok" class="elink" :href="refPath(r)" @click="click"><slot>{{ text ?? id }}</slot></a>
-  <span v-else><slot>{{ text ?? id }}</slot></span>
+  <a v-if="ok" class="elink" :href="refPath(r)" @click="click"
+    ><slot>{{ text ?? id }}</slot></a
+  >
+  <span v-else
+    ><slot>{{ text ?? id }}</slot></span
+  >
 </template>

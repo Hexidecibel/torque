@@ -17,15 +17,21 @@ const RULE: Record<string, string> = {
   WARRANTY_NOT_USED: 'Active coverage for this system, but no claim in the plan.',
   UNKNOWN_PART: 'Every part number must be in the catalog.',
   PART_DOES_NOT_FIT: 'The part must list this asset type in its fitment.',
-  INSUFFICIENT_STOCK: 'A reservation can\'t exceed on-hand minus reserved.',
+  INSUFFICIENT_STOCK: "A reservation can't exceed on-hand minus reserved.",
   PO_NEEDS_REVIEW: 'POs over the limit, priced from the catalog, wait for a fleet manager.',
-  PO_COST_MISMATCH: 'The model\'s cost estimate must match the catalog.',
+  PO_COST_MISMATCH: "The model's cost estimate must match the catalog.",
   PO_FOR_IN_STOCK: 'Buying a part that is in stock is usually a mistake.',
   ROLE_NOT_PERMITTED: 'The role clicking Apply needs every permission the plan uses.',
 }
-const SEV = { block: ['bad', 'Block', 'Stops Apply'], warn: ['warn', 'Check', 'Apply allowed; a person should look'], info: ['info', 'Verified', 'For the record'] } as const
+const SEV = {
+  block: ['bad', 'Block', 'Stops Apply'],
+  warn: ['warn', 'Check', 'Apply allowed; a person should look'],
+  info: ['info', 'Verified', 'For the record'],
+} as const
 const records = computed(() => {
-  const refs = linkify(f.value.message).filter((t) => t.ref).map((t) => t.ref!)
+  const refs = linkify(f.value.message)
+    .filter((t) => t.ref)
+    .map((t) => t.ref!)
   const asset = run.plan!.plan.assetId
   if (!refs.some((r) => r.kind === 'asset')) refs.unshift({ kind: 'asset', id: asset })
   return refs.filter((r, i) => refs.findIndex((x) => x.kind === r.kind && x.id === r.id) === i)
@@ -35,18 +41,30 @@ const records = computed(() => {
 <template>
   <div class="det">
     <div class="dhead">
-      <div class="dtitle"><span class="chip" :class="SEV[f.severity][0]">{{ SEV[f.severity][1] }}</span><span class="mono">{{ f.code }}</span></div>
+      <div class="dtitle">
+        <span class="chip" :class="SEV[f.severity][0]">{{ SEV[f.severity][1] }}</span><span class="mono">{{ f.code }}</span>
+      </div>
       <div class="dim">{{ SEV[f.severity][2] }}</div>
     </div>
-    <div class="dsec"><div class="label">Rule</div><div>{{ RULE[f.code] ?? 'Checked in code against the records.' }}</div></div>
+    <div class="dsec">
+      <div class="label">Rule</div>
+      <div>{{ RULE[f.code] ?? 'Checked in code against the records.' }}</div>
+    </div>
     <div class="dsec">
       <div class="label">Checked</div>
-      <div class="li"><template v-for="r in records" :key="r.kind + r.id"><EntityLink :kind="r.kind" :id="r.id" class="mono" /></template></div>
+      <div class="li">
+        <template v-for="r in records" :key="r.kind + r.id"><EntityLink :id="r.id" :kind="r.kind" class="mono" /></template>
+      </div>
     </div>
     <div class="dsec">
       <div class="label">Why it fired</div>
       <div><Linkify :text="f.message" /></div>
-      <dl v-if="f.claimed || f.expected" class="kv"><dt>Plan said</dt><dd class="mono">{{ f.claimed ?? '—' }}</dd><dt>Records</dt><dd class="mono">{{ f.expected ?? '—' }}</dd></dl>
+      <dl v-if="f.claimed || f.expected" class="kv">
+        <dt>Plan said</dt>
+        <dd class="mono">{{ f.claimed ?? '—' }}</dd>
+        <dt>Records</dt>
+        <dd class="mono">{{ f.expected ?? '—' }}</dd>
+      </dl>
     </div>
   </div>
 </template>

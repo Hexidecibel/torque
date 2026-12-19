@@ -15,13 +15,20 @@ import { available, daysBetween, inspectionStatus, pmStatus, warrantyStatus } fr
 import { vmrsCode } from '../../shared/vmrs'
 
 const DESCRIPTIONS: Record<ToolName, string> = {
-  get_asset: 'Look up one asset: unit, type, year/make/model, department, upfit/body, odometer or engine hours (meter), status, out-of-service reason and days down, and its warranty status computed for today (active, expired by date, or expired by mileage, plus covered systems). Call this first for any asset you discuss.',
-  get_wo_history: 'Work order history for an asset, newest first, including any open work orders and the parts used on each. Money is in cents.',
-  get_pm_status: 'Preventive maintenance schedule status for an asset, computed for today: due date, miles or hours until due, and state (ok, due_soon, overdue).',
-  get_inspection_status: 'Safety and compliance inspection status for an asset (brake, annual state, DOT annual), computed for today: last date, due date, days until due, and state (ok, due_soon, overdue). These dates are authoritative.',
-  search_parts: 'Search the parts room. Returns part numbers, description, bin, on-hand, reserved and available quantity, unit cost in cents, core charge in cents (refundable deposit on reman parts), VMRS system code, vendor and lead time. Filter by free text, system and/or the asset type a part fits. Only part numbers returned here exist.',
-  get_labor_guide: 'Flat-rate labor times from the shop labor guide for an asset type: task, standard hours, and guide code, plus the shop rate in cents per hour. Use these hours for labor lines instead of guessing. Filter by system.',
-  submit_plan: 'Submit your proposed plan for human review. This does NOT change any records: a person sees it as a diff and decides whether to apply it. Call exactly once, at the end.',
+  get_asset:
+    'Look up one asset: unit, type, year/make/model, department, upfit/body, odometer or engine hours (meter), status, out-of-service reason and days down, and its warranty status computed for today (active, expired by date, or expired by mileage, plus covered systems). Call this first for any asset you discuss.',
+  get_wo_history:
+    'Work order history for an asset, newest first, including any open work orders and the parts used on each. Money is in cents.',
+  get_pm_status:
+    'Preventive maintenance schedule status for an asset, computed for today: due date, miles or hours until due, and state (ok, due_soon, overdue).',
+  get_inspection_status:
+    'Safety and compliance inspection status for an asset (brake, annual state, DOT annual), computed for today: last date, due date, days until due, and state (ok, due_soon, overdue). These dates are authoritative.',
+  search_parts:
+    'Search the parts room. Returns part numbers, description, bin, on-hand, reserved and available quantity, unit cost in cents, core charge in cents (refundable deposit on reman parts), VMRS system code, vendor and lead time. Filter by free text, system and/or the asset type a part fits. Only part numbers returned here exist.',
+  get_labor_guide:
+    'Flat-rate labor times from the shop labor guide for an asset type: task, standard hours, and guide code, plus the shop rate in cents per hour. Use these hours for labor lines instead of guessing. Filter by system.',
+  submit_plan:
+    'Submit your proposed plan for human review. This does NOT change any records: a person sees it as a diff and decides whether to apply it. Call exactly once, at the end.',
 }
 
 // JSON Schema for the API from a zod schema. Strips the $schema key and the
@@ -41,7 +48,15 @@ export function toInputSchema(schema: z.ZodType): Anthropic.Tool.InputSchema {
   return json as Anthropic.Tool.InputSchema
 }
 
-const TOOL_ORDER: ToolName[] = ['get_asset', 'get_wo_history', 'get_pm_status', 'get_inspection_status', 'search_parts', 'get_labor_guide', 'submit_plan']
+const TOOL_ORDER: ToolName[] = [
+  'get_asset',
+  'get_wo_history',
+  'get_pm_status',
+  'get_inspection_status',
+  'search_parts',
+  'get_labor_guide',
+  'submit_plan',
+]
 
 export const TOOLS: Anthropic.Tool[] = TOOL_ORDER.map((name, i) => ({
   name,
@@ -56,7 +71,10 @@ export class ToolInputError extends Error {}
 function parseInput<N extends ToolName>(name: N, raw: unknown): ToolInput<N> {
   const r = ToolInputs[name].safeParse(raw ?? {})
   if (r.success) return r.data as ToolInput<N>
-  const msg = r.error.issues.slice(0, 4).map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ')
+  const msg = r.error.issues
+    .slice(0, 4)
+    .map((i) => `${i.path.join('.') || 'input'}: ${i.message}`)
+    .join('; ')
   throw new ToolInputError(`Invalid input for ${name}. ${msg}`)
 }
 
@@ -76,13 +94,22 @@ export function runReadTool(sb: Sandbox, name: string, rawInput: unknown): ToolO
     case 'get_asset': {
       const a = requireAsset(sb, parseInput(name, rawInput).asset_id)
       const out: ToolOutput<'get_asset'> = {
-        id: a.id, unit: a.unit, type: a.type, year: a.year, make: a.make, model: a.model,
-        body: a.body ?? null, department: a.department,
-        meter: a.engineHours != null && a.odometer == null ? 'engine hours' : a.engineHours != null ? 'odometer and engine hours' : 'odometer',
-        odometer: a.odometer ?? null, engineHours: a.engineHours ?? null,
+        id: a.id,
+        unit: a.unit,
+        type: a.type,
+        year: a.year,
+        make: a.make,
+        model: a.model,
+        body: a.body ?? null,
+        department: a.department,
+        meter:
+          a.engineHours != null && a.odometer == null ? 'engine hours' : a.engineHours != null ? 'odometer and engine hours' : 'odometer',
+        odometer: a.odometer ?? null,
+        engineHours: a.engineHours ?? null,
         status: a.status,
         outOfService: a.oos ? { since: a.oos.since, reason: a.oos.reason, daysDown: daysBetween(a.oos.since, sb.asOf) } : null,
-        asOf: sb.asOf, warranty: warrantyStatus(a, sb.asOf),
+        asOf: sb.asOf,
+        warranty: warrantyStatus(a, sb.asOf),
       }
       return out
     }
@@ -120,10 +147,19 @@ export function runReadTool(sb: Sandbox, name: string, rawInput: unknown): ToolO
       return {
         count: rows.length,
         parts: rows.slice(0, 15).map((p) => ({
-          partNo: p.partNo, description: p.description, system: p.system, fits: p.fits, bin: p.bin,
-          qtyOnHand: p.qtyOnHand, qtyReserved: p.qtyReserved, available: available(p),
-          unitCostCents: p.unitCostCents, coreChargeCents: p.coreChargeCents ?? 0, vmrs: p.vmrs ?? vmrsCode(p.system),
-          vendor: p.vendor, leadDays: p.leadDays,
+          partNo: p.partNo,
+          description: p.description,
+          system: p.system,
+          fits: p.fits,
+          bin: p.bin,
+          qtyOnHand: p.qtyOnHand,
+          qtyReserved: p.qtyReserved,
+          available: available(p),
+          unitCostCents: p.unitCostCents,
+          coreChargeCents: p.coreChargeCents ?? 0,
+          vmrs: p.vmrs ?? vmrsCode(p.system),
+          vendor: p.vendor,
+          leadDays: p.leadDays,
         })),
       }
     }
@@ -133,7 +169,9 @@ export function runReadTool(sb: Sandbox, name: string, rawInput: unknown): ToolO
       const system = input.system?.toLowerCase()
       const rows = sb.data.laborGuide.filter((g) => g.fits.includes(a.type) && (!system || g.system === system))
       return {
-        assetId: a.id, assetType: a.type, shopRateCents: sb.data.org.laborRateCents,
+        assetId: a.id,
+        assetType: a.type,
+        shopRateCents: sb.data.org.laborRateCents,
         tasks: rows.map((g) => ({ code: g.code, system: g.system, vmrs: vmrsCode(g.system), task: g.task, hours: g.hours })),
       }
     }

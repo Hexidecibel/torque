@@ -13,6 +13,10 @@ import { join } from 'node:path'
 import { PlanSchema } from '../../shared/schemas'
 import { PRESETS } from '../../shared/presets'
 
+// Recordings are edited as plain JSON here, on purpose: the point is to break them.
+type Frame = { t: number; e: { type: string; plan?: unknown } }
+type BrokenPlan = { laborLines: { hours: unknown }[]; workOrder: { priority?: unknown } }
+
 const root = join(import.meta.dirname, '../../..')
 const out = join(root, 'shots')
 const data = join(out, 'data')
@@ -35,30 +39,39 @@ function prepData() {
 
   // patrol09: keep the reads, then a plan with a real schema failure.
   const p9 = JSON.parse(readFileSync(join(data, 'replays/patrol09-trans.json'), 'utf8'))
-  const planEv = p9.events.find((x: any) => x.e.type === 'plan')
-  const broken = structuredClone(planEv.e.plan)
+  const planEv = (p9.events as Frame[]).find((x) => x.e.type === 'plan')!
+  const broken = structuredClone(planEv.e.plan) as BrokenPlan
   broken.laborLines[0].hours = 'about 4'
   delete broken.workOrder.priority
   const parsed = PlanSchema.safeParse(broken)
-  const issues = parsed.success ? ['(plan): unexpected pass'] : parsed.error.issues.map((i) => `${i.path.join('.') || '(plan)'}: ${i.message}`)
-  const keep = p9.events.filter((x: any) => !['plan', 'done', 'text'].includes(x.e.type))
-  const t = keep.at(-1).t
-  p9.events = [...keep, { t: t + 200, e: { type: 'plan_invalid', issues, raw: broken } }, { t: t + 220, e: { type: 'done', costUsd: p9.costUsd, turns: 3, ms: t + 220, outcome: 'plan_invalid' } }]
+  const issues = parsed.success
+    ? ['(plan): unexpected pass']
+    : parsed.error.issues.map((i) => `${i.path.join('.') || '(plan)'}: ${i.message}`)
+  const keep = (p9.events as Frame[]).filter((x) => !['plan', 'done', 'text'].includes(x.e.type))
+  const t = keep.at(-1)!.t
+  p9.events = [
+    ...keep,
+    { t: t + 200, e: { type: 'plan_invalid', issues, raw: broken } },
+    { t: t + 220, e: { type: 'done', costUsd: p9.costUsd, turns: 3, ms: t + 220, outcome: 'plan_invalid' } },
+  ]
   writeFileSync(join(data, 'replays/patrol09-trans.json'), JSON.stringify(p9))
 
   // ref03: two reads, then the API fails.
   const r3 = JSON.parse(readFileSync(join(data, 'replays/ref03-packer.json'), 'utf8'))
-  const firstResults = r3.events.filter((x: any) => x.e.type !== 'plan' && x.e.type !== 'done').slice(0, 4)
-  const t3 = firstResults.at(-1).t
-  r3.events = [...firstResults,
+  const firstResults = (r3.events as Frame[]).filter((x) => x.e.type !== 'plan' && x.e.type !== 'done').slice(0, 4)
+  const t3 = firstResults.at(-1)!.t
+  r3.events = [
+    ...firstResults,
     { t: t3 + 400, e: { type: 'error', message: 'The model service is busy right now. Nothing was changed. Try again in a minute.' } },
-    { t: t3 + 410, e: { type: 'done', costUsd: 0.004, turns: 1, ms: t3 + 410, outcome: 'error' } }]
+    { t: t3 + 410, e: { type: 'done', costUsd: 0.004, turns: 1, ms: t3 + 410, outcome: 'error' } },
+  ]
   writeFileSync(join(data, 'replays/ref03-packer.json'), JSON.stringify(r3))
 }
 
 function mintInvite(): string {
   const outp = execFileSync(node, [tsx, join(root, 'src/server/scripts/invite.ts'), 'shots', '--cap', '5'], {
-    env: { ...process.env, TORQUE_STATE_DIR: state, TORQUE_PUBLIC_URL: BASE }, encoding: 'utf8',
+    env: { ...process.env, TORQUE_STATE_DIR: state, TORQUE_PUBLIC_URL: BASE },
+    encoding: 'utf8',
   })
   return outp.match(/\?k=([A-Za-z0-9_-]+)/)![1]
 }
@@ -66,14 +79,25 @@ function mintInvite(): string {
 async function startServer(cap: string) {
   const child = spawn(node, [tsx, join(root, 'src/server/index.ts')], {
     env: {
-      PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'development', HOST: '127.0.0.1', PORT: String(PORT),
-      STATIC_ROOT: join(root, 'dist/public'), DATA_DIR: data, TORQUE_STATE_DIR: state,
-      TORQUE_DAILY_CAP_USD: cap, ANTHROPIC_API_KEY: 'dummy-shots-never-called',
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      NODE_ENV: 'development',
+      HOST: '127.0.0.1',
+      PORT: String(PORT),
+      STATIC_ROOT: join(root, 'dist/public'),
+      DATA_DIR: data,
+      TORQUE_STATE_DIR: state,
+      TORQUE_DAILY_CAP_USD: cap,
+      ANTHROPIC_API_KEY: 'dummy-shots-never-called',
     },
     stdio: 'ignore',
   })
   for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(`${BASE}/api/health`)).ok) return child } catch { /* not up yet */ }
+    try {
+      if ((await fetch(`${BASE}/api/health`)).ok) return child
+    } catch {
+      /* not up yet */
+    }
     await new Promise((r) => setTimeout(r, 250))
   }
   child.kill()
@@ -87,13 +111,21 @@ const SMALL: Size = { name: 'phone360', width: 360, height: 780, mobile: true }
 const PHONES = [PHONE, SMALL]
 
 async function ctx(browser: Browser, size: Size, invite?: string, opts: { tour?: boolean; quiet?: boolean; blockTiles?: boolean } = {}) {
-  const c = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, hasTouch: size.mobile, reducedMotion: 'reduce' })
+  const c = await browser.newContext({
+    viewport: { width: size.width, height: size.height },
+    deviceScaleFactor: 2,
+    isMobile: size.mobile,
+    hasTouch: size.mobile,
+    reducedMotion: 'reduce',
+  })
   // The tour auto-starts on a first visit; every context but the tour one has "seen" it.
   if (!opts.tour) await c.addInitScript(() => localStorage.setItem('torque.tour.v1', '1'))
   if (opts.blockTiles) await c.route('https://tiles.openfreemap.org/**', (r) => r.abort())
   const page = await c.newPage()
   if (!opts.quiet) {
-    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`[${size.name}] ${m.text()}`) })
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`[${size.name}] ${m.text()}`)
+    })
     page.on('pageerror', (e) => consoleProblems.push(`[${size.name}] pageerror ${e.message}`))
   }
   if (invite) await page.goto(`${BASE}/?k=${invite}`)
@@ -129,7 +161,8 @@ async function tableProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = []
     const main = document.querySelector('main')!
-    if (main.querySelector(':scope > .view') && main.scrollHeight > main.clientHeight + 1) out.push(`main scrolls (${main.scrollHeight} > ${main.clientHeight})`)
+    if (main.querySelector(':scope > .view') && main.scrollHeight > main.clientHeight + 1)
+      out.push(`main scrolls (${main.scrollHeight} > ${main.clientHeight})`)
     for (const b of document.querySelectorAll<HTMLElement>('.tbox')) {
       const r = b.getBoundingClientRect()
       if (!r.height) continue
@@ -140,7 +173,7 @@ async function tableProblems(page: Page): Promise<string[]> {
       let next = block.nextElementSibling as HTMLElement | null
       while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling as HTMLElement | null
       const host = b.closest('.dframe, .view') as HTMLElement | null
-      const limit = next ? next.getBoundingClientRect().top : host?.getBoundingClientRect().bottom ?? innerHeight
+      const limit = next ? next.getBoundingClientRect().top : (host?.getBoundingClientRect().bottom ?? innerHeight)
       if (limit - r.bottom > 16) out.push(`table box ends ${Math.round(limit - r.bottom)}px above its area`)
     }
     return out
@@ -155,7 +188,12 @@ async function checkStickyScroll(page: Page, label: string) {
     const before = th.getBoundingClientRect().top
     b.scrollTop = 400
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))
-    return { scrolled: b.scrollTop, drift: Math.abs(th.getBoundingClientRect().top - before), page: document.scrollingElement!.scrollTop, main: document.querySelector('main')!.scrollTop }
+    return {
+      scrolled: b.scrollTop,
+      drift: Math.abs(th.getBoundingClientRect().top - before),
+      page: document.scrollingElement!.scrollTop,
+      main: document.querySelector('main')!.scrollTop,
+    }
   })
   if (!r.scrolled) layoutProblems.push(`${label}: table box did not scroll`)
   if (r.drift > 1) layoutProblems.push(`${label}: header moved ${r.drift}px while scrolling`)
@@ -170,11 +208,16 @@ async function runPreset(page: Page, id: string) {
   await page.getByRole('button', { name: 'Run', exact: true }).click()
 }
 async function waitDone(page: Page) {
-  await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Stop'), null, { timeout: 90_000 })
+  await page.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Stop'), null, {
+    timeout: 90_000,
+  })
   await page.waitForTimeout(400)
 }
 const go = async (page: Page, path: string) => {
-  await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')) }, path)
+  await page.evaluate((p) => {
+    history.pushState({}, '', p)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
   await page.waitForTimeout(500)
 }
 
@@ -242,9 +285,17 @@ async function phaseNormal(browser: Browser, invite: string) {
 
     // Loading skeleton: hold /api/state.
     {
-      const cc = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, isMobile: size.mobile, reducedMotion: 'reduce' })
+      const cc = await browser.newContext({
+        viewport: { width: size.width, height: size.height },
+        deviceScaleFactor: 2,
+        isMobile: size.mobile,
+        reducedMotion: 'reduce',
+      })
       const p = await cc.newPage()
-      await p.route('**/api/state', async (r) => { await new Promise((res) => setTimeout(res, 4000)); await r.continue() })
+      await p.route('**/api/state', async (r) => {
+        await new Promise((res) => setTimeout(res, 4000))
+        await r.continue()
+      })
       p.goto(BASE).catch(() => {})
       await p.waitForTimeout(1200)
       await shot(p, '14-loading', size)
@@ -323,11 +374,22 @@ async function phaseDrill(browser: Browser) {
     await page.locator('.dframe a.elink[href^="/assets/"]').first().click()
     await page.waitForTimeout(700)
     await shot(page, 'd4-asset-stacked', size)
-    await page.locator('.dframe a.elink[href^="/parts/"]').first().click({ timeout: 3000 }).catch(async () => {
-      await page.locator('.dframe .dtabs button', { hasText: 'Parts' }).click().catch(() => {})
-      await page.waitForTimeout(300)
-      await page.locator('.dframe a.elink[href^="/parts/"]').first().click({ timeout: 3000 }).catch(() => {})
-    })
+    await page
+      .locator('.dframe a.elink[href^="/parts/"]')
+      .first()
+      .click({ timeout: 3000 })
+      .catch(async () => {
+        await page
+          .locator('.dframe .dtabs button', { hasText: 'Parts' })
+          .click()
+          .catch(() => {})
+        await page.waitForTimeout(300)
+        await page
+          .locator('.dframe a.elink[href^="/parts/"]')
+          .first()
+          .click({ timeout: 3000 })
+          .catch(() => {})
+      })
     await page.waitForTimeout(500)
     await shot(page, 'd5-part-stacked', size)
     await page.locator('.dframe button[aria-label="Expand"], .dframe button[aria-label="Open full page"]').first().click()
@@ -412,7 +474,11 @@ async function phaseToasts(browser: Browser) {
     await shot(page, 'n3-toast-applied-review', size)
     await page.waitForTimeout(6500)
     if (!size.mobile) {
-      await page.locator('.plan tfoot [title]').first().hover().catch(() => {})
+      await page
+        .locator('.plan tfoot [title]')
+        .first()
+        .hover()
+        .catch(() => {})
       await page.waitForTimeout(700)
       await shot(page, 'n4-tooltip', size)
     }
@@ -439,13 +505,14 @@ let server = await startServer('2')
 try {
   await phaseTables(browser)
   if (process.env.SHOTS_ONLY !== 'tables') {
-  await phaseTour(browser)
-  await phaseNormal(browser, invite)
-  await phaseMapFallback(browser)
-  await phaseDrill(browser)
-  await phaseToasts(browser)
+    await phaseTour(browser)
+    await phaseNormal(browser, invite)
+    await phaseMapFallback(browser)
+    await phaseDrill(browser)
+    await phaseToasts(browser)
   }
-  server.kill(); await new Promise((r) => setTimeout(r, 500))
+  server.kill()
+  await new Promise((r) => setTimeout(r, 500))
   server = await startServer('0')
   await phaseCap(browser, invite)
 } finally {

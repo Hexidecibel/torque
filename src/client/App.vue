@@ -22,10 +22,15 @@ import EvalsView from './views/EvalsView.vue'
 import AboutView from './views/AboutView.vue'
 
 const views: Record<string, unknown> = {
-  '/': ConsoleView, '/work-orders': WorkOrdersView, '/map': MapView, '/parts': PartsView,
-  '/review': ReviewView, '/evals': EvalsView, '/about': AboutView,
+  '/': ConsoleView,
+  '/work-orders': WorkOrdersView,
+  '/map': MapView,
+  '/parts': PartsView,
+  '/review': ReviewView,
+  '/evals': EvalsView,
+  '/about': AboutView,
 }
-const view = computed(() => (fullRef.value ? DetailPage : views[currentPath.value] ?? ConsoleView))
+const view = computed(() => (fullRef.value ? DetailPage : (views[currentPath.value] ?? ConsoleView)))
 const title = computed(() => ROUTES.find((r) => r.path === currentPath.value)?.label ?? 'Console')
 
 const crumbs = computed(() => {
@@ -127,8 +132,13 @@ const stopAuto = watch(state, (s) => {
       <a class="brand" href="/" @click="onLinkClick($event, '/')"><Logo wordmark /></a>
       <nav>
         <a
-          v-for="r in ROUTES" :key="r.path" :href="r.path" class="nav" :class="{ on: currentPath === r.path }"
-          :aria-current="currentPath === r.path ? 'page' : undefined" :data-tour="`nav-${r.path.slice(1) || 'console'}`"
+          v-for="r in ROUTES"
+          :key="r.path"
+          :href="r.path"
+          class="nav"
+          :class="{ on: currentPath === r.path }"
+          :aria-current="currentPath === r.path ? 'page' : undefined"
+          :data-tour="`nav-${r.path.slice(1) || 'console'}`"
           @click="onLinkClick($event, r.path)"
         >
           <Icon :name="r.icon" :size="15" /><span>{{ r.label }}</span>
@@ -150,10 +160,16 @@ const stopAuto = watch(state, (s) => {
         <span class="sp" />
         <template v-if="state">
           <span class="mode" :class="{ live }" data-tour="mode">
-            <span class="dot" /><span class="mtext">{{ modeText }}</span><span class="mshort">{{ live ? 'Live' : 'Replay' }}</span>
+            <span class="dot" /><span class="mtext">{{ modeText }}</span
+            ><span class="mshort">{{ live ? 'Live' : 'Replay' }}</span>
             <Help label="About replay mode">
-              <template v-if="live">Live runs call the model and count against this invite's budget. Over budget, runs fall back to recordings.</template>
-              <template v-else>A run recorded from the live model, streamed again. The plan is re-checked against your sandbox and role, so Apply, permissions and the review queue are real.</template>
+              <template v-if="live"
+                >Live runs call the model and count against this invite's budget. Over budget, runs fall back to recordings.</template
+              >
+              <template v-else
+                >A run recorded from the live model, streamed again. The plan is re-checked against your sandbox and role, so Apply,
+                permissions and the review queue are real.</template
+              >
             </Help>
           </span>
           <label class="sr" for="role">Role</label>
@@ -163,16 +179,34 @@ const stopAuto = watch(state, (s) => {
               <option v-for="r in roles" :key="r" :value="r">{{ state.roles[r].label }}</option>
             </select>
           </span>
-          <button class="btn ghost icon dsk" type="button" aria-label="Start tour" title="Tour" @click="startTour()"><Icon name="help" :size="16" /></button>
-          <button class="btn ghost icon dsk" type="button" aria-label="Reset sandbox" title="Reset sandbox" :disabled="run.status === 'running'" @click="onReset"><Icon name="reset" :size="15" /></button>
+          <button class="btn ghost icon dsk" type="button" aria-label="Start tour" title="Tour" @click="startTour()">
+            <Icon name="help" :size="16" />
+          </button>
+          <button
+            class="btn ghost icon dsk"
+            type="button"
+            aria-label="Reset sandbox"
+            title="Reset sandbox"
+            :disabled="run.status === 'running'"
+            @click="onReset"
+          >
+            <Icon name="reset" :size="15" />
+          </button>
         </template>
       </header>
 
       <main id="main" tabindex="-1">
-        <div v-if="loadError && !state" class="page"><div class="panel empty"><Icon name="alert" class="bad-t" />{{ loadError }}<button class="btn sm" type="button" @click="refresh">Retry</button></div></div>
+        <div v-if="loadError && !state" class="page">
+          <div class="panel empty">
+            <Icon name="alert" class="bad-t" />{{ loadError }}<button class="btn sm" type="button" @click="refresh">Retry</button>
+          </div>
+        </div>
         <div v-else-if="!state" class="page loading" aria-busy="true">
           <div class="skel sk6" />
-          <div class="grid"><div class="skel sk5" /><div class="skel sk5" /></div>
+          <div class="grid">
+            <div class="skel sk5" />
+            <div class="skel sk5" />
+          </div>
         </div>
         <component :is="view" v-else />
       </main>
@@ -180,21 +214,38 @@ const stopAuto = watch(state, (s) => {
 
     <nav class="tabs" aria-label="Main">
       <a
-        v-for="r in TABS" :key="r.path" :href="r.path" :class="{ on: currentPath === r.path }"
-        :aria-current="currentPath === r.path ? 'page' : undefined" @click="onLinkClick($event, r.path)"
+        v-for="r in TABS"
+        :key="r.path"
+        :href="r.path"
+        :class="{ on: currentPath === r.path }"
+        :aria-current="currentPath === r.path ? 'page' : undefined"
+        @click="onLinkClick($event, r.path)"
       >
-        <Icon :name="r.icon" :size="18" /><span>{{ r.label }}</span><i v-if="countFor(r.path)" class="badge">{{ countFor(r.path) }}</i>
+        <Icon :name="r.icon" :size="18" /><span>{{ r.label }}</span
+        ><i v-if="countFor(r.path)" class="badge">{{ countFor(r.path) }}</i>
       </a>
-      <button type="button" :class="{ on: inMore || moreOpen }" :aria-expanded="moreOpen" aria-controls="more-menu" @click="moreOpen = !moreOpen">
+      <button
+        type="button"
+        :class="{ on: inMore || moreOpen }"
+        :aria-expanded="moreOpen"
+        aria-controls="more-menu"
+        @click="moreOpen = !moreOpen"
+      >
         <Icon name="more" :size="18" /><span>More</span>
       </button>
     </nav>
     <div v-if="moreOpen" class="more-scrim" aria-hidden="true" @click="moreOpen = false" />
     <div v-if="moreOpen" id="more-menu" class="more-menu" role="menu">
-      <button type="button" role="menuitem" :class="{ on: currentPath === '/evals' }" @click="moreGo('/evals')"><Icon name="flask" :size="15" />Evals</button>
-      <button type="button" role="menuitem" :class="{ on: currentPath === '/about' }" @click="moreGo('/about')"><Icon name="info" :size="15" />About</button>
+      <button type="button" role="menuitem" :class="{ on: currentPath === '/evals' }" @click="moreGo('/evals')">
+        <Icon name="flask" :size="15" />Evals
+      </button>
+      <button type="button" role="menuitem" :class="{ on: currentPath === '/about' }" @click="moreGo('/about')">
+        <Icon name="info" :size="15" />About
+      </button>
       <button type="button" role="menuitem" @click="moreTour"><Icon name="play" :size="15" />Tour</button>
-      <button type="button" role="menuitem" :disabled="run.status === 'running'" @click="moreReset"><Icon name="reset" :size="15" />Reset sandbox</button>
+      <button type="button" role="menuitem" :disabled="run.status === 'running'" @click="moreReset">
+        <Icon name="reset" :size="15" />Reset sandbox
+      </button>
     </div>
   </div>
   <Drawer />
@@ -204,97 +255,383 @@ const stopAuto = watch(state, (s) => {
 </template>
 
 <style scoped>
-.skip { position: absolute; left: -999px; top: 6px; z-index: 100; background: var(--surface-2); padding: 6px 10px; border-radius: var(--r); }
-.skip:focus { left: 8px; }
-.shell { display: flex; height: calc(100dvh - var(--tour-pad, 0px)); overflow: hidden; }
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 6px;
+  z-index: 100;
+  background: var(--surface-2);
+  padding: 6px 10px;
+  border-radius: var(--r);
+}
+.skip:focus {
+  left: 8px;
+}
+.shell {
+  display: flex;
+  height: calc(100dvh - var(--tour-pad, 0px));
+  overflow: hidden;
+}
 .side {
-  width: var(--side); flex: none; height: 100%; overflow-y: auto; display: flex; flex-direction: column;
-  border-right: 1px solid var(--line); background: #0b0c0e; padding: 0 8px 8px;
+  width: var(--side);
+  flex: none;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: #0b0c0e;
+  padding: 0 8px 8px;
 }
-.brand { display: flex; align-items: center; height: var(--top); padding: 0 6px; text-decoration: none; }
-nav { display: flex; flex-direction: column; gap: 1px; }
+.brand {
+  display: flex;
+  align-items: center;
+  height: var(--top);
+  padding: 0 6px;
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
 .nav {
-  display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 8px; border-radius: var(--r); width: 100%;
-  color: var(--text-2); text-decoration: none; font-size: 13px; background: none; border: 0; cursor: pointer; text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r);
+  width: 100%;
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
 }
-.nav:hover { background: var(--hover); color: var(--text); }
-.nav.on { background: var(--surface-2); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
-.nav .n { margin-left: auto; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.side-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; }
-.col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.nav:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.nav.on {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.nav .n {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.side-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .top {
-  position: relative; flex: none; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 8px;
-  padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg);
+  position: relative;
+  flex: none;
+  z-index: 20;
+  height: var(--top);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
 }
-.top .sp { flex: 1; }
-.mlogo { display: none; }
-.crumbs { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; min-width: 0; font-size: 13px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
-.crumbs li + li::before { content: '/'; margin: 0 8px; color: var(--line-2); }
-.crumbs li.last { color: var(--text); }
-.crumbs li.mono { font-family: var(--mono); font-size: 12px; }
-.mode { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); margin-right: 4px; }
-.mode .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
-.mode.live .dot { background: var(--ok); }
-.mshort { display: none; }
-.role-select { width: 132px; font-size: 12px; }
+.top .sp {
+  flex: 1;
+}
+.mlogo {
+  display: none;
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.crumbs li + li::before {
+  content: '/';
+  margin: 0 8px;
+  color: var(--line-2);
+}
+.crumbs li.last {
+  color: var(--text);
+}
+.crumbs li.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-right: 4px;
+}
+.mode .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.mode.live .dot {
+  background: var(--ok);
+}
+.mshort {
+  display: none;
+}
+.role-select {
+  width: 132px;
+  font-size: 12px;
+}
 /* main never scrolls for list screens (their table boxes do); text pages
    such as About scroll here */
-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; }
-main > :not(.view) { flex: none; }
-.rolebox { display: contents; }
-.rshort, .rchev { display: none; }
-main:focus { outline: none; }
-.loading { display: flex; flex-direction: column; gap: 10px; }
-.loading .grid { display: grid; grid-template-columns: 1fr 380px; gap: 10px; }
-.tabs { display: none; }
-@media (max-width: 1100px) { .mtext { display: none; } .mshort { display: inline; } }
-.mtitle { display: none; }
+main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+main > :not(.view) {
+  flex: none;
+}
+.rolebox {
+  display: contents;
+}
+.rshort,
+.rchev {
+  display: none;
+}
+main:focus {
+  outline: none;
+}
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.loading .grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 10px;
+}
+.tabs {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .mtext {
+    display: none;
+  }
+  .mshort {
+    display: inline;
+  }
+}
+.mtitle {
+  display: none;
+}
 @media (max-width: 760px) {
-  .shell { flex-direction: column; height: calc(100dvh - var(--tour-pad, 0px)); min-height: 0; overflow: hidden; padding-top: env(safe-area-inset-top); }
-  .col { min-height: 0; flex: 1; }
-  .top { position: static; flex: none; height: 40px; }
-  main { overscroll-behavior: contain; }
-  .crumbs, .dsk { display: none; }
-  .mtitle { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .side { display: none; }
-  .top { padding: 0 6px 0 10px; gap: 4px; }
-  .mlogo { display: inline-flex; margin-right: 4px; }
-  .mode { margin-right: 2px; }
-  .mode :deep(.help) { display: none; }
-  .crumbs { font-size: 12px; }
+  .shell {
+    flex-direction: column;
+    height: calc(100dvh - var(--tour-pad, 0px));
+    min-height: 0;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+  }
+  .col {
+    min-height: 0;
+    flex: 1;
+  }
+  .top {
+    position: static;
+    flex: none;
+    height: 40px;
+  }
+  main {
+    overscroll-behavior: contain;
+  }
+  .crumbs,
+  .dsk {
+    display: none;
+  }
+  .mtitle {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .side {
+    display: none;
+  }
+  .top {
+    padding: 0 6px 0 10px;
+    gap: 4px;
+  }
+  .mlogo {
+    display: inline-flex;
+    margin-right: 4px;
+  }
+  .mode {
+    margin-right: 2px;
+  }
+  .mode :deep(.help) {
+    display: none;
+  }
+  .crumbs {
+    font-size: 12px;
+  }
   .rolebox {
-    position: relative; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 7px 0 9px; flex: none;
-    border: 1px solid var(--line-2); border-radius: var(--r); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 28px;
+    padding: 0 7px 0 9px;
+    flex: none;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
   }
-  .rolebox:focus-within { border-color: var(--accent); }
-  .rshort { display: inline; }
-  .rchev { display: inline-block; color: var(--text-3); }
+  .rolebox:focus-within {
+    border-color: var(--accent);
+  }
+  .rshort {
+    display: inline;
+  }
+  .rchev {
+    display: inline-block;
+    color: var(--text-3);
+  }
   /* the native select sits on top, invisible: tapping opens the OS sheet with the full names */
-  .role-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-  .loading .grid { grid-template-columns: 1fr; }
+  .role-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .loading .grid {
+    grid-template-columns: 1fr;
+  }
   .tabs {
-    display: flex; flex-direction: row; gap: 0; flex: none; height: calc(52px + env(safe-area-inset-bottom)); z-index: 25;
-    background: #0b0c0e; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    flex: none;
+    height: calc(52px + env(safe-area-inset-bottom));
+    z-index: 25;
+    background: #0b0c0e;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  .tabs a, .tabs button {
-    position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 52px;
-    color: var(--text-3); text-decoration: none; font-size: 10.5px; min-width: 0; background: none; border: 0; cursor: pointer; padding: 0;
+  .tabs a,
+  .tabs button {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 52px;
+    color: var(--text-3);
+    text-decoration: none;
+    font-size: 10.5px;
+    min-width: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
   }
-  .tabs a.on, .tabs button.on { color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+  .tabs a.on,
+  .tabs button.on {
+    color: var(--text);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
   .badge {
-    position: absolute; top: 5px; left: calc(50% + 6px); min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
-    background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-2); font: 600 9.5px/13px var(--sans); font-style: normal; text-align: center;
+    position: absolute;
+    top: 5px;
+    left: calc(50% + 6px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    font: 600 9.5px/13px var(--sans);
+    font-style: normal;
+    text-align: center;
   }
-  .more-scrim { position: fixed; inset: 0; z-index: 40; }
+  .more-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+  }
   .more-menu {
-    position: fixed; right: 6px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 41; min-width: 180px; padding: 4px;
-    background: #262a30; border: 1px solid #3a3f47; border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, .55); display: flex; flex-direction: column;
+    position: fixed;
+    right: 6px;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    z-index: 41;
+    min-width: 180px;
+    padding: 4px;
+    background: #262a30;
+    border: 1px solid #3a3f47;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
   }
   .more-menu button {
-    display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border: 0; background: none; color: var(--text); cursor: pointer;
-    border-radius: 4px; font-size: 14px; text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: left;
   }
-  .more-menu button:hover, .more-menu button.on { background: rgba(255, 255, 255, .06); }
-  .more-menu button:disabled { opacity: .45; }
+  .more-menu button:hover,
+  .more-menu button.on {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .more-menu button:disabled {
+    opacity: 0.45;
+  }
 }
 </style>

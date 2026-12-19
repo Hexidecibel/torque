@@ -21,9 +21,11 @@ let cache: Recording[] | null = null
 export function loadRecordings(): Recording[] {
   if (cache) return cache
   const dir = path.join(DATA_DIR, 'replays')
-  let files: string[] = []
+  let files: string[]
   try {
-    files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
   } catch {
     files = []
   }
@@ -34,10 +36,6 @@ export function loadRecordings(): Recording[] {
   return cache
 }
 
-export function _clearRecordingCache() {
-  cache = null
-}
-
 // Which recording answers this prompt: an exact preset, else the first preset
 // whose asset the prompt names, else the first recording.
 export function pickRecording(prompt: string, recordings = loadRecordings()): Recording | null {
@@ -45,7 +43,8 @@ export function pickRecording(prompt: string, recordings = loadRecordings()): Re
   const byId = new Map(recordings.map((r) => [r.id, r]))
   const exact = PRESETS.find((p) => p.prompt.trim() === prompt.trim())
   if (exact && byId.has(exact.id)) return byId.get(exact.id)!
-  const tokens = prompt.toUpperCase().match(/\b(BUS|PATROL|PLOW|REF(?:USE)?|PU|PICKUP|VAN|LDR|LOADER|SWP|SWEEPER|AMB|MEDIC)[\s-]?(\d{1,3})\b/g) ?? []
+  const tokens =
+    prompt.toUpperCase().match(/\b(BUS|PATROL|PLOW|REF(?:USE)?|PU|PICKUP|VAN|LDR|LOADER|SWP|SWEEPER|AMB|MEDIC)[\s-]?(\d{1,3})\b/g) ?? []
   for (const tok of tokens) {
     const id = normalizeAssetId(tok)
     const preset = PRESETS.find((p) => p.assetId === id && byId.has(p.id))
@@ -58,7 +57,14 @@ const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
     if (signal?.aborted) return resolve()
     const t = setTimeout(resolve, ms)
-    signal?.addEventListener('abort', () => { clearTimeout(t); resolve() }, { once: true })
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(t)
+        resolve()
+      },
+      { once: true },
+    )
   })
 
 export async function playRecording(o: {
@@ -88,8 +94,23 @@ export async function playRecording(o: {
       const plan = e.plan
       const check = checkPlan(o.sb, plan, o.role)
       planId = newId('plan')
-      o.sb.plans.set(planId, { planId, runId: 'replay', createdAt: new Date().toISOString(), createdByRole: o.role, plan, check, status: 'draft' })
-      o.sb.log({ planId, actor: o.sb.userFor(o.role).name, role: o.role, action: 'plan_drafted', detail: `(recorded run) ${plan.summary.slice(0, 140)}`, ok: true })
+      o.sb.plans.set(planId, {
+        planId,
+        runId: 'replay',
+        createdAt: new Date().toISOString(),
+        createdByRole: o.role,
+        plan,
+        check,
+        status: 'draft',
+      })
+      o.sb.log({
+        planId,
+        actor: o.sb.userFor(o.role).name,
+        role: o.role,
+        action: 'plan_drafted',
+        detail: `(recorded run) ${plan.summary.slice(0, 140)}`,
+        ok: true,
+      })
       await o.emit({ type: 'plan', planId, plan, check })
     } else if (e.type === 'done') {
       // A replay costs nothing; show that rather than the recorded cost.

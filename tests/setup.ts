@@ -22,15 +22,39 @@ const plan = {
   warrantyClaim: null,
   openQuestions: [],
 }
-writeFileSync(path.join(tmp, 'data', 'replays', 'bus14-brakes.json'), JSON.stringify({
-  id: 'bus14-brakes', prompt: 'recorded', role: 'fleet_manager', model: 'claude-sonnet-5-5', promptVersion: 'test',
-  recordedAt: '2026-12-18T00:00:00Z', costUsd: 0.03,
-  events: [
-    { t: 0, e: { type: 'run_started', runId: 'run_000000000001', mode: 'live', model: 'claude-sonnet-5-5', prompt: 'recorded' } },
-    { t: 10, e: { type: 'tool_call', id: 't1', name: 'get_asset', input: { asset_id: 'BUS-14' } } },
-    { t: 20, e: { type: 'tool_result', id: 't1', name: 'get_asset', output: { error: 'Trimmed from the test fixture' }, isError: true, ms: 1 } },
-    { t: 30, e: { type: 'usage', turn: 1, inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.01 } },
-    { t: 40, e: { type: 'plan', planId: 'plan_000000000001', plan, check: { flags: [], poRouting: [], permission: { role: 'fleet_manager', allowed: true, missing: [] }, estimatedCost: { laborCents: 0, partsCents: 0, poCents: 0 } } } },
-    { t: 50, e: { type: 'done', costUsd: 0.03, turns: 2, ms: 50, outcome: 'plan' } },
-  ],
-}))
+writeFileSync(
+  path.join(tmp, 'data', 'replays', 'bus14-brakes.json'),
+  JSON.stringify({
+    id: 'bus14-brakes',
+    prompt: 'recorded',
+    role: 'fleet_manager',
+    model: 'claude-sonnet-5-5',
+    promptVersion: 'test',
+    recordedAt: '2026-12-18T00:00:00Z',
+    costUsd: 0.03,
+    events: [
+      { t: 0, e: { type: 'run_started', runId: 'run_000000000001', mode: 'live', model: 'claude-sonnet-5-5', prompt: 'recorded' } },
+      { t: 10, e: { type: 'tool_call', id: 't1', name: 'get_asset', input: { asset_id: 'BUS-14' } } },
+      {
+        t: 20,
+        e: { type: 'tool_result', id: 't1', name: 'get_asset', output: { error: 'Trimmed from the test fixture' }, isError: true, ms: 1 },
+      },
+      { t: 30, e: { type: 'usage', turn: 1, inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.01 } },
+      {
+        t: 40,
+        e: {
+          type: 'plan',
+          planId: 'plan_000000000001',
+          plan,
+          check: {
+            flags: [],
+            poRouting: [],
+            permission: { role: 'fleet_manager', allowed: true, missing: [] },
+            estimatedCost: { laborCents: 0, partsCents: 0, poCents: 0 },
+          },
+        },
+      },
+      { t: 50, e: { type: 'done', costUsd: 0.03, turns: 2, ms: 50, outcome: 'plan' } },
+    ],
+  }),
+)

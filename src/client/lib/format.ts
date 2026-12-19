@@ -1,10 +1,7 @@
 import { formatCents } from '../../shared/money'
 
-const int = new Intl.NumberFormat('en-US')
-
 // Every amount on the wire is integer cents.
 export const money = formatCents
-export const count = (n: number) => int.format(n)
 export function apiCost(n: number) {
   if (n === 0) return '$0.00'
   if (n < 0.01) return `$${n.toFixed(4)}`
@@ -28,7 +25,6 @@ export function time(iso: string) {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 }
 export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
-export const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 5)}…${id.slice(-4)}` : id)
 
 // Tool data shown in the trace as indented "key: value" lines, not JSON.
 export function toReadable(v: unknown, indent = 0): string {
@@ -45,7 +41,7 @@ export function toReadable(v: unknown, indent = 0): string {
   return entries
     .map(([k, x]) => {
       const val = toReadable(x, indent + 1)
-      return `\n${pad}${humanize(k)}: ${val.startsWith('\n') ? val : val}`
+      return `\n${pad}${humanize(k)}: ${val}`
     })
     .join('')
 }

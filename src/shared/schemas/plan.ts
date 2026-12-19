@@ -15,13 +15,13 @@ import { LaborLine, Permission, PoStatus, Priority, Role, System } from './domai
 
 const ModelId = z.string().min(1).max(40)
 
-export const PartReservation = z.object({
+const PartReservation = z.object({
   partNo: ModelId,
   qty: z.int().positive().max(500),
   reason: z.string().max(200).optional(),
 })
 
-export const PoRequest = z.object({
+const PoRequest = z.object({
   partNo: ModelId,
   qty: z.int().positive().max(500),
   estimatedUnitCostCents: Cents.describe('Your estimate per unit in cents. Routing always uses the catalog price.'),
@@ -30,13 +30,20 @@ export const PoRequest = z.object({
 
 export const PlanSchema = z.object({
   assetId: ModelId.describe('Asset id exactly as returned by get_asset, e.g. BUS-14.'),
-  summary: z.string().min(10).max(600).describe('Two to four plain sentences for the person approving: what is wrong, what you propose, anything blocking.'),
+  summary: z
+    .string()
+    .min(10)
+    .max(600)
+    .describe('Two to four plain sentences for the person approving: what is wrong, what you propose, anything blocking.'),
   // The model's claims about the records. Guardrails recompute each of these
   // from the data and flag any disagreement.
   claims: z.object({
-    overdueInspections: z.array(z.string().max(40)).max(10)
+    overdueInspections: z
+      .array(z.string().max(40))
+      .max(10)
       .describe('Inspection kinds (e.g. "brake", "dot_annual") that get_inspection_status reported as overdue. Empty if none.'),
-    warrantyCovered: z.boolean()
+    warrantyCovered: z
+      .boolean()
       .describe('True only if the asset warranty is active today (date AND mileage) and covers the system being repaired.'),
   }),
   workOrder: z
@@ -49,22 +56,22 @@ export const PlanSchema = z.object({
     .nullable()
     .describe('The draft work order to create, or null if no work order is needed.'),
   laborLines: z.array(LaborLine).max(12),
-  partReservations: z.array(PartReservation).max(12)
+  partReservations: z
+    .array(PartReservation)
+    .max(12)
     .describe('Parts to reserve from stock. Only part numbers returned by search_parts, and only up to the available quantity.'),
-  poRequests: z.array(PoRequest).max(6)
-    .describe('Purchase requests for parts that are short. Only part numbers returned by search_parts.'),
+  poRequests: z.array(PoRequest).max(6).describe('Purchase requests for parts that are short. Only part numbers returned by search_parts.'),
   warrantyClaim: z
     .object({ system: System, note: z.string().max(400) })
     .nullable()
     .describe('Set when the repair should go to the warranty provider instead of in-house parts. Null otherwise.'),
-  openQuestions: z.array(z.string().max(300)).max(6)
-    .describe('Anything a human must decide or check before applying. Empty if none.'),
+  openQuestions: z.array(z.string().max(300)).max(6).describe('Anything a human must decide or check before applying. Empty if none.'),
 })
 export type Plan = z.infer<typeof PlanSchema>
 
 // --- what the guardrails say about a plan ------------------------------------------
 
-export const FlagSeverity = z.enum(['block', 'warn', 'info'])
+const FlagSeverity = z.enum(['block', 'warn', 'info'])
 
 export const GuardrailFlag = z.object({
   code: z.string().regex(/^[A-Z_]+$/),
@@ -76,7 +83,7 @@ export const GuardrailFlag = z.object({
 })
 export type GuardrailFlag = z.infer<typeof GuardrailFlag>
 
-export const PoRoute = z.object({
+const PoRoute = z.object({
   partNo: z.string(),
   qty: z.int().positive(),
   unitCostCents: Cents,

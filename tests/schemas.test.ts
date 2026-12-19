@@ -11,8 +11,18 @@ import { checkPlan } from '../src/server/agent/guardrails'
 import { applyPlan } from '../src/server/apply'
 import { formatCents, laborCents } from '../src/shared/money'
 import {
-  Asset, PurchaseOrder, Recording, Seed, StateResponse, ToolInputs, TraceEvent, WorkOrder,
-  PlanSchema, PlanCheck, Part, type ToolName,
+  Asset,
+  PurchaseOrder,
+  Recording,
+  Seed,
+  StateResponse,
+  ToolInputs,
+  TraceEvent,
+  WorkOrder,
+  PlanSchema,
+  PlanCheck,
+  Part,
+  type ToolName,
 } from '../src/shared/schemas'
 import { bus14Plan, bus14Responses, message, plow07Plan, scripted, toolUse } from './fixtures'
 
@@ -56,7 +66,15 @@ describe('round trips', () => {
     const sb = new Sandbox()
     const check = checkPlan(sb, plow07Plan, 'fleet_manager')
     expect(trip(PlanCheck, check)).toEqual(check)
-    sb.plans.set('plan_000000000002', { planId: 'plan_000000000002', runId: 'run_000000000002', createdAt: '2026-12-18T00:00:00Z', createdByRole: 'fleet_manager', plan: plow07Plan, check, status: 'draft' })
+    sb.plans.set('plan_000000000002', {
+      planId: 'plan_000000000002',
+      runId: 'run_000000000002',
+      createdAt: '2026-12-18T00:00:00Z',
+      createdByRole: 'fleet_manager',
+      plan: plow07Plan,
+      check,
+      status: 'draft',
+    })
     expect(applyPlan(sb, 'plan_000000000002', 'fleet_manager').ok).toBe(true)
     expect(sb.purchaseOrders.length).toBeGreaterThan(0)
     for (const po of sb.purchaseOrders) expect(trip(PurchaseOrder, po)).toEqual(po)
@@ -97,7 +115,15 @@ describe('tool schemas', () => {
       message([toolUse('submit_plan', bus14Plan)]),
     ])
     const events: TraceEvent[] = []
-    const out = await runAgent({ sb: new Sandbox(), prompt: 'Bus 14 grinding brakes', role: 'fleet_manager', client, emit: (e) => { events.push(e) } })
+    const out = await runAgent({
+      sb: new Sandbox(),
+      prompt: 'Bus 14 grinding brakes',
+      role: 'fleet_manager',
+      client,
+      emit: (e) => {
+        events.push(e)
+      },
+    })
     const res = events.find((e) => e.type === 'tool_result')
     expect(res).toMatchObject({ isError: true, output: { error: expect.stringContaining('Invalid input for get_wo_history') } })
     expect(out.outcome).toBe('plan')

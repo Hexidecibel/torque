@@ -42,11 +42,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <style scoped>
 .drawer {
-  position: fixed; top: var(--top); right: 0; bottom: 0; width: min(480px, 92vw); z-index: 31; border-radius: 0;
-  border-width: 0 0 0 1px; border-color: var(--line-2); background: var(--surface); box-shadow: -12px 0 32px rgba(0, 0, 0, .45);
-  display: flex; flex-direction: column; animation: slide .16s ease-out;
+  position: fixed;
+  top: var(--top);
+  right: 0;
+  bottom: 0;
+  width: min(480px, 92vw);
+  z-index: 31;
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+  border-color: var(--line-2);
+  background: var(--surface);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  animation: slide 0.16s ease-out;
 }
-.sliver { position: fixed; top: var(--top); bottom: 0; z-index: 30; width: 480px; background: var(--surface); border-left: 1px solid var(--line-2); }
-.sliver.s1 { right: 8px; opacity: .9; } .sliver.s2 { right: 16px; opacity: .7; } .sliver.s3 { right: 24px; opacity: .5; }
-@keyframes slide { from { transform: translateX(24px); opacity: .4; } }
+.sliver {
+  position: fixed;
+  top: var(--top);
+  bottom: 0;
+  z-index: 30;
+  width: 480px;
+  background: var(--surface);
+  border-left: 1px solid var(--line-2);
+}
+.sliver.s1 {
+  right: 8px;
+  opacity: 0.9;
+}
+.sliver.s2 {
+  right: 16px;
+  opacity: 0.7;
+}
+.sliver.s3 {
+  right: 24px;
+  opacity: 0.5;
+}
+@keyframes slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0.4;
+  }
+}
 </style>

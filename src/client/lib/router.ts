@@ -6,7 +6,11 @@
 // Every change is a pushState, so each detail has a real URL and Back works.
 import { computed, onBeforeUnmount, ref, watchEffect } from 'vue'
 
-export interface RouteDef { path: string; label: string; icon: string }
+export interface RouteDef {
+  path: string
+  label: string
+  icon: string
+}
 export const ROUTES: RouteDef[] = [
   { path: '/', label: 'Console', icon: 'console' },
   { path: '/work-orders', label: 'Work Orders', icon: 'clipboard' },
@@ -18,15 +22,34 @@ export const ROUTES: RouteDef[] = [
 ]
 
 export type Kind = 'asset' | 'wo' | 'part' | 'po' | 'tech' | 'vmrs' | 'plan' | 'step' | 'flag'
-export interface ERef { kind: Kind; id: string }
+export interface ERef {
+  kind: Kind
+  id: string
+}
 
 const SEG: Record<Kind, string> = {
-  asset: 'assets', wo: 'wo', part: 'parts', po: 'po', tech: 'people', vmrs: 'vmrs', plan: 'plans', step: 'trace', flag: 'flags',
+  asset: 'assets',
+  wo: 'wo',
+  part: 'parts',
+  po: 'po',
+  tech: 'people',
+  vmrs: 'vmrs',
+  plan: 'plans',
+  step: 'trace',
+  flag: 'flags',
 }
 const KIND_OF_SEG = Object.fromEntries(Object.entries(SEG).map(([k, v]) => [v, k])) as Record<string, Kind>
 // Which nav item a full-page detail sits under.
 const SECTION: Record<Kind, string> = {
-  asset: '/map', wo: '/work-orders', part: '/parts', po: '/review', tech: '/review', vmrs: '/work-orders', plan: '/review', step: '/', flag: '/',
+  asset: '/map',
+  wo: '/work-orders',
+  part: '/parts',
+  po: '/review',
+  tech: '/review',
+  vmrs: '/work-orders',
+  plan: '/review',
+  step: '/',
+  flag: '/',
 }
 
 export const sameRef = (a: ERef | null | undefined, b: ERef | null | undefined) => !!a && !!b && a.kind === b.kind && a.id === b.id
@@ -59,7 +82,13 @@ function read() {
     currentPath.value = ROUTES.some((r) => r.path === location.pathname) ? location.pathname : '/'
   }
   const d = new URLSearchParams(location.search).get('d')
-  stack.value = d ? d.split(',').map(parseRef).filter((x): x is ERef => !!x).slice(-8) : []
+  stack.value = d
+    ? d
+        .split(',')
+        .map(parseRef)
+        .filter((x): x is ERef => !!x)
+        .slice(-8)
+    : []
 }
 read()
 
@@ -141,7 +170,7 @@ mq?.addEventListener('change', (e) => (isMobile.value = e.matches))
 export const listNav = ref<ERef[]>([])
 
 // On a phone the open detail lives in a view's lower pane.
-export const paneRef = computed(() => (isMobile.value && !fullRef.value ? stack.value.at(-1) ?? null : null))
+export const paneRef = computed(() => (isMobile.value && !fullRef.value ? (stack.value.at(-1) ?? null) : null))
 
 /** A view registers the rows it shows so Up/Down can walk them. */
 export function useListNav(get: () => ERef[]) {

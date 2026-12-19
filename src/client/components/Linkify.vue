@@ -9,5 +9,7 @@ const tokens = computed(() => linkify(props.text))
 </script>
 
 <template>
-  <template v-for="(t, i) in tokens" :key="i"><EntityLink v-if="t.ref" :kind="t.ref.kind" :id="t.ref.id" :text="t.text" /><template v-else>{{ t.text }}</template></template>
+  <template v-for="(t, i) in tokens" :key="i"
+    ><EntityLink v-if="t.ref" :id="t.ref.id" :kind="t.ref.kind" :text="t.text" /><template v-else>{{ t.text }}</template></template
+  >
 </template>

@@ -8,7 +8,8 @@ const root = join(import.meta.dirname, '../../..')
 const pub = join(root, 'src/client/public')
 const font = readFileSync(join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')).toString('base64')
 
-const mark = (size: number, stroke = 2.2) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><path d="M16 6.5l8.23 4.75v9.5L16 25.5l-8.23-4.75v-9.5z" fill="none" stroke="#2dd4bf" stroke-width="${stroke}" stroke-linejoin="round"/><circle cx="16" cy="16" r="3.4" fill="#2dd4bf"/></svg>`
+const mark = (size: number, stroke = 2.2) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><path d="M16 6.5l8.23 4.75v9.5L16 25.5l-8.23-4.75v-9.5z" fill="none" stroke="#2dd4bf" stroke-width="${stroke}" stroke-linejoin="round"/><circle cx="16" cy="16" r="3.4" fill="#2dd4bf"/></svg>`
 
 const base = `<style>
 @font-face { font-family: Inter; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 100 900; }
@@ -71,7 +72,8 @@ p { color: #9aa4ad; font-size: 21px; line-height: 1.45; margin-top: 22px; }
   <div class="foot"><small>Re-checked at Apply</small><div class="btn">Apply plan</div></div>
 </div></body></html>`
 
-const icon = (size: number) => `<!doctype html><html><head>${base}<style>body{width:${size}px;height:${size}px;background:#0f1416;display:grid;place-items:center}</style></head><body>${mark(Math.round(size * 0.78), 2.2)}</body></html>`
+const icon = (size: number) =>
+  `<!doctype html><html><head>${base}<style>body{width:${size}px;height:${size}px;background:#0f1416;display:grid;place-items:center}</style></head><body>${mark(Math.round(size * 0.78), 2.2)}</body></html>`
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
 try {

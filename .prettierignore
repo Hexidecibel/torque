@@ -1,0 +1,6 @@
+dist/
+release*/
+state/
+shots/
+package-lock.json
+data/

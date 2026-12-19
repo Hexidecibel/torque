@@ -38,5 +38,7 @@ if (STATIC_ROOT && existsSync(path.join(STATIC_ROOT, 'index.html'))) {
 }
 
 serve({ fetch: app.fetch, hostname: HOST, port: PORT }, (info) => {
-  console.log(`[torque] listening on http://${HOST}:${info.port} model=${MODEL} prompt=${PROMPT_VERSION} replays=${loadRecordings().length} static=${STATIC_ROOT ? 'yes' : 'no'} live=${process.env.ANTHROPIC_API_KEY ? 'key present' : 'no key'}`)
+  console.log(
+    `[torque] listening on http://${HOST}:${info.port} model=${MODEL} prompt=${PROMPT_VERSION} replays=${loadRecordings().length} static=${STATIC_ROOT ? 'yes' : 'no'} live=${process.env.ANTHROPIC_API_KEY ? 'key present' : 'no key'}`,
+  )
 })

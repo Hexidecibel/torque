@@ -45,25 +45,49 @@ async function runCase(ec: (typeof CASES)[number]) {
   const start = Date.now()
   const cap: RunCapture = { plan: null, check: null, outcome: 'error', toolsCalled: [], text: '' }
   const out = await runAgent({
-    sb, prompt: ec.prompt, role: ec.role, client, mode: 'live',
+    sb,
+    prompt: ec.prompt,
+    role: ec.role,
+    client,
+    mode: 'live',
     emit: (e) => {
       events.push({ t: Date.now() - start, e })
       if (e.type === 'tool_call') cap.toolsCalled.push(e.name)
       if (e.type === 'text') cap.text += e.text
-      if (e.type === 'plan') { cap.plan = e.plan; cap.check = e.check }
+      if (e.type === 'plan') {
+        cap.plan = e.plan
+        cap.check = e.check
+      }
     },
   })
   cap.outcome = out.outcome
   spent += out.costUsd
   const checks = ec.grade(cap)
   const pass = checks.every((x) => x.pass)
-  console.log(`${pass ? 'PASS' : 'FAIL'}  ${ec.id.padEnd(26)} $${out.costUsd.toFixed(3)}  ${out.turns} turns${pass ? '' : '  <- ' + checks.filter((x) => !x.pass).map((x) => x.label + (x.detail ? ` (${x.detail})` : '')).join('; ')}`)
-  if (!pass && process.env.TORQUE_EVAL_VERBOSE) console.log(JSON.stringify({ text: cap.text, tools: cap.toolsCalled, plan: cap.plan, flags: cap.check?.flags }, null, 1))
+  console.log(
+    `${pass ? 'PASS' : 'FAIL'}  ${ec.id.padEnd(26)} $${out.costUsd.toFixed(3)}  ${out.turns} turns${
+      pass
+        ? ''
+        : '  <- ' +
+          checks
+            .filter((x) => !x.pass)
+            .map((x) => x.label + (x.detail ? ` (${x.detail})` : ''))
+            .join('; ')
+    }`,
+  )
+  if (!pass && process.env.TORQUE_EVAL_VERBOSE)
+    console.log(JSON.stringify({ text: cap.text, tools: cap.toolsCalled, plan: cap.plan, flags: cap.check?.flags }, null, 1))
   if (record && PRESETS.some((p) => p.id === ec.id)) {
     // Parsed before writing, so a recording that would fail at load never lands.
     const rec = Recording.parse({
-      id: ec.id, prompt: ec.prompt, role: ec.role, model: MODEL, promptVersion: PROMPT_VERSION,
-      recordedAt: new Date().toISOString(), costUsd: out.costUsd, events,
+      id: ec.id,
+      prompt: ec.prompt,
+      role: ec.role,
+      model: MODEL,
+      promptVersion: PROMPT_VERSION,
+      recordedAt: new Date().toISOString(),
+      costUsd: out.costUsd,
+      events,
     })
     mkdirSync(path.join(DATA_DIR, 'replays'), { recursive: true })
     writeFileSync(path.join(DATA_DIR, 'replays', `${ec.id}.json`), JSON.stringify(rec, null, 1) + '\n')
@@ -73,16 +97,20 @@ async function runCase(ec: (typeof CASES)[number]) {
 
 const results: Awaited<ReturnType<typeof runCase>>[] = []
 const queue = [...cases]
-await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-  while (queue.length) results.push(await runCase(queue.shift()!))
-}))
+await Promise.all(
+  Array.from({ length: CONCURRENCY }, async () => {
+    while (queue.length) results.push(await runCase(queue.shift()!))
+  }),
+)
 
 const done = results.filter((r) => !r.skipped)
 const passed = done.filter((r) => r.pass).length
 const order = new Map(CASES.map((c, i) => [c.id, i]))
 done.sort((a, b) => order.get(a.ec.id)! - order.get(b.ec.id)!)
 
-console.log(`\n${passed}/${done.length} passed · $${spent.toFixed(3)} · ${((Date.now() - t0) / 1000).toFixed(0)}s · ${MODEL} ${PROMPT_VERSION}`)
+console.log(
+  `\n${passed}/${done.length} passed · $${spent.toFixed(3)} · ${((Date.now() - t0) / 1000).toFixed(0)}s · ${MODEL} ${PROMPT_VERSION}`,
+)
 if (done.length < cases.length) console.log(`${cases.length - done.length} case(s) skipped: set spend ceiling $${MAX_SET_COST_USD} reached`)
 
 if (!only) {
@@ -90,8 +118,13 @@ if (!only) {
   const hist: EvalHistory = existsSync(file) ? EvalHistory.parse(JSON.parse(readFileSync(file, 'utf8'))) : { runs: [] }
   hist.runs.push({
     id: `eval_${new Date().toISOString().replace(/[-:]/g, '').slice(0, 13)}`,
-    at: new Date().toISOString(), model: MODEL, promptVersion: PROMPT_VERSION,
-    passed, total: cases.length, costUsd: Number(spent.toFixed(4)), ms: Date.now() - t0,
+    at: new Date().toISOString(),
+    model: MODEL,
+    promptVersion: PROMPT_VERSION,
+    passed,
+    total: cases.length,
+    costUsd: Number(spent.toFixed(4)),
+    ms: Date.now() - t0,
     cases: done.map((r) => ({ id: r.ec.id, name: r.ec.name, category: r.ec.category, pass: r.pass, checks: r.checks })),
   })
   mkdirSync(path.dirname(file), { recursive: true })

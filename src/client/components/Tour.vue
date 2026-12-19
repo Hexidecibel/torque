@@ -17,12 +17,18 @@ const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced
 /** The part of an element its scrolling ancestors actually show. */
 function visible(el: Element): DOMRect | null {
   const b = el.getBoundingClientRect()
-  let l = b.left, t = b.top, r = b.right, bt = b.bottom
+  let l = b.left,
+    t = b.top,
+    r = b.right,
+    bt = b.bottom
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY
     if (o === 'visible' || o === '') continue
     const pb = p.getBoundingClientRect()
-    l = Math.max(l, pb.left); t = Math.max(t, pb.top); r = Math.min(r, pb.right); bt = Math.min(bt, pb.bottom)
+    l = Math.max(l, pb.left)
+    t = Math.max(t, pb.top)
+    r = Math.min(r, pb.right)
+    bt = Math.min(bt, pb.bottom)
   }
   return r > l && bt > t ? new DOMRect(l, t, r - l, bt - t) : null
 }
@@ -35,7 +41,9 @@ function measure(): DOMRect | null {
     if (!el) continue
     const b = visible(el)
     if (!b) continue
-    r = r ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom }
+    r = r
+      ? { l: Math.min(r.l, b.left), t: Math.min(r.t, b.top), r: Math.max(r.r, b.right), b: Math.max(r.b, b.bottom) }
+      : { l: b.left, t: b.top, r: b.right, b: b.bottom }
   }
   return r ? new DOMRect(r.l, r.t, r.r - r.l, r.b - r.t) : null
 }
@@ -56,7 +64,8 @@ function reveal() {
 function layout() {
   vw.value = innerWidth
   const pad = docked.value && tour.active ? `${(box.value?.offsetHeight ?? 150) + 16}px` : ''
-  if (document.documentElement.style.getPropertyValue('--tour-pad') !== pad) document.documentElement.style.setProperty('--tour-pad', pad || '0px')
+  if (document.documentElement.style.getPropertyValue('--tour-pad') !== pad)
+    document.documentElement.style.setProperty('--tour-pad', pad || '0px')
   const r = measure()
   const W = innerWidth
   const H = innerHeight
@@ -164,23 +173,44 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
     <div v-if="tour.active" class="tour" :class="{ docked, still: reduced }">
       <div class="catch" aria-hidden="true" />
       <div class="hole" :class="{ off: !hole.on }" :style="holeStyle" aria-hidden="true" />
-      <div ref="box" class="callout pop-surface" :class="{ below: !docked && pos.side === 1, noarrow: docked || pos.side === 0 }" :style="boxStyle" role="dialog" aria-modal="true" aria-labelledby="tour-tx">
+      <div
+        ref="box"
+        class="callout pop-surface"
+        :class="{ below: !docked && pos.side === 1, noarrow: docked || pos.side === 0 }"
+        :style="boxStyle"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-tx"
+      >
         <div v-if="tour.busy" class="busy" aria-hidden="true" />
         <div class="ct">
           <span class="tag">{{ String(tour.i + 1).padStart(2, '0') }} · {{ step.tag }}</span>
           <button class="x" type="button" aria-label="Skip tour" title="Skip (Esc)" @click="end()">
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
           </button>
         </div>
         <Transition name="tx" mode="out-in">
           <p id="tour-tx" :key="tour.i" class="tx" aria-live="polite">{{ step.text }}</p>
         </Transition>
         <div class="cf">
-          <span class="dots" aria-hidden="true"><i v-for="(_, i) in STEPS" :key="i" :class="{ on: i === tour.i, past: i < tour.i }" /></span>
+          <span class="dots" aria-hidden="true"
+            ><i v-for="(_, i) in STEPS" :key="i" :class="{ on: i === tour.i, past: i < tour.i }"
+          /></span>
           <span class="prog" :aria-label="`Step ${tour.i + 1} of ${STEPS.length}`">{{ tour.i + 1 }}/{{ STEPS.length }}</span>
           <span class="sp" />
           <button v-if="!last" class="btn sm ghost" type="button" @click="end()">Skip</button>
-          <button v-if="tour.i > 0 && !step.noBack" class="btn sm" type="button" :disabled="tour.busy" title="Back (Left arrow)" @click="back()">Back</button>
+          <button
+            v-if="tour.i > 0 && !step.noBack"
+            class="btn sm"
+            type="button"
+            :disabled="tour.busy"
+            title="Back (Left arrow)"
+            @click="back()"
+          >
+            Back
+          </button>
           <button ref="nextBtn" class="btn sm primary nx" type="button" :title="last ? 'Done' : 'Next (Right arrow)'" @click="next()">
             {{ last ? 'Done' : 'Next' }}
           </button>
@@ -191,50 +221,199 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
 </template>
 
 <style scoped>
-.tour { position: fixed; inset: 0; z-index: 90; }
-.catch { position: absolute; inset: 0; }
-.hole {
-  position: absolute; left: 0; top: 0; border-radius: 6px; pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(63, 182, 168, 0.85), 0 0 0 4px rgba(63, 182, 168, 0.14), 0 0 0 9999px rgba(4, 5, 7, 0.66);
-  transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1), width 250ms cubic-bezier(0.2, 0.7, 0.2, 1), height 250ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 200ms;
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
 }
-.hole.off { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 9999px rgba(4, 5, 7, 0.66); }
+.catch {
+  position: absolute;
+  inset: 0;
+}
+.hole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px rgba(63, 182, 168, 0.85),
+    0 0 0 4px rgba(63, 182, 168, 0.14),
+    0 0 0 9999px rgba(4, 5, 7, 0.66);
+  transition:
+    transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 200ms;
+}
+.hole.off {
+  box-shadow:
+    0 0 0 0 transparent,
+    0 0 0 0 transparent,
+    0 0 0 9999px rgba(4, 5, 7, 0.66);
+}
 .callout {
-  position: absolute; left: 0; top: 0; width: min(320px, calc(100vw - 16px)); max-width: none; padding: 10px 12px 10px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(320px, calc(100vw - 16px));
+  max-width: none;
+  padding: 10px 12px 10px;
   transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.ct { display: flex; align-items: center; gap: 8px; }
-.tag { font-family: var(--mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; flex: 1; }
-.x { background: none; border: 0; color: var(--text-3); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; cursor: pointer; margin-right: -4px; }
-.x:hover { color: var(--text); background: var(--hover); }
-.noarrow::after { display: none; }
-.tx { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
-.cf { display: flex; align-items: center; gap: 6px; }
-.cf .sp { flex: 1; }
-.dots { display: flex; gap: 4px; }
-.dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); transition: background 200ms, width 200ms; }
-.dots i.past { background: var(--text-3); }
-.dots i.on { background: var(--accent); width: 14px; border-radius: 3px; }
-.prog { font-family: var(--mono); font-size: 11px; color: var(--text-3); margin-left: 4px; }
-.nx { min-width: 56px; justify-content: center; }
-.busy { position: absolute; left: 0; right: 0; top: 0; height: 2px; overflow: hidden; border-radius: 6px 6px 0 0; }
-.busy::after { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; background: var(--accent); animation: slide 1s ease-in-out infinite; }
-@keyframes slide { from { left: -30%; } to { left: 100%; } }
-
-.docked .callout {
-  transform: none; top: auto; left: 8px; right: 8px; width: auto;
-  bottom: calc(8px + env(safe-area-inset-bottom)); transition: none;
+.ct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 1;
+}
+.x {
+  background: none;
+  border: 0;
+  color: var(--text-3);
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-right: -4px;
+}
+.x:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.noarrow::after {
+  display: none;
+}
+.tx {
+  margin: 6px 0 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.cf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cf .sp {
+  flex: 1;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-2);
+  transition:
+    background 200ms,
+    width 200ms;
+}
+.dots i.past {
+  background: var(--text-3);
+}
+.dots i.on {
+  background: var(--accent);
+  width: 14px;
+  border-radius: 3px;
+}
+.prog {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-3);
+  margin-left: 4px;
+}
+.nx {
+  min-width: 56px;
+  justify-content: center;
+}
+.busy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+}
+.busy::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: var(--accent);
+  animation: slide 1s ease-in-out infinite;
+}
+@keyframes slide {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
 }
 
-.tour-enter-active, .tour-leave-active { transition: opacity 200ms; }
-.tour-enter-from, .tour-leave-to { opacity: 0; }
-.tx-enter-active, .tx-leave-active { transition: opacity 120ms, transform 120ms; }
-.tx-enter-from { opacity: 0; transform: translateY(3px); }
-.tx-leave-to { opacity: 0; }
+.docked .callout {
+  transform: none;
+  top: auto;
+  left: 8px;
+  right: 8px;
+  width: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  transition: none;
+}
 
-.still .hole, .still .callout, .still .dots i { transition: none; }
-.still .busy::after { animation: none; left: 0; width: 100%; opacity: 0.5; }
+.tour-enter-active,
+.tour-leave-active {
+  transition: opacity 200ms;
+}
+.tour-enter-from,
+.tour-leave-to {
+  opacity: 0;
+}
+.tx-enter-active,
+.tx-leave-active {
+  transition:
+    opacity 120ms,
+    transform 120ms;
+}
+.tx-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+.tx-leave-to {
+  opacity: 0;
+}
+
+.still .hole,
+.still .callout,
+.still .dots i {
+  transition: none;
+}
+.still .busy::after {
+  animation: none;
+  left: 0;
+  width: 100%;
+  opacity: 0.5;
+}
 @media (prefers-reduced-motion: reduce) {
-  .tour-enter-active, .tour-leave-active, .tx-enter-active, .tx-leave-active { transition: none; }
+  .tour-enter-active,
+  .tour-leave-active,
+  .tx-enter-active,
+  .tx-leave-active {
+    transition: none;
+  }
 }
 </style>

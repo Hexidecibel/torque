@@ -7,7 +7,15 @@ import { bus14Plan, plow07Plan } from './fixtures'
 
 const codes = (sb: Sandbox, p: Plan, role = sb.role) => checkPlan(sb, p, role).flags.map((f) => f.code)
 const draft = (sb: Sandbox, plan: Plan, id = 'plan_t') => {
-  sb.plans.set(id, { planId: id, runId: 'r', createdAt: '2026-12-18T00:00:00Z', createdByRole: sb.role, plan, check: checkPlan(sb, plan, sb.role), status: 'draft' })
+  sb.plans.set(id, {
+    planId: id,
+    runId: 'r',
+    createdAt: '2026-12-18T00:00:00Z',
+    createdByRole: sb.role,
+    plan,
+    check: checkPlan(sb, plan, sb.role),
+    status: 'draft',
+  })
   return id
 }
 
@@ -37,11 +45,15 @@ describe('guardrails', () => {
   it('warranty: blocks a claim on PATROL-09 (over 100k miles), accepts PATROL-22', () => {
     const sb = new Sandbox()
     const base: Plan = {
-      assetId: 'PATROL-22', summary: 'Transmission repair under warranty for the harsh 3-4 shift.',
+      assetId: 'PATROL-22',
+      summary: 'Transmission repair under warranty for the harsh 3-4 shift.',
       claims: { overdueInspections: [], warrantyCovered: true },
       workOrder: { title: 'Harsh 3-4 shift, P0751', system: 'transmission', priority: 'high' },
-      laborLines: [{ task: 'Diagnose', hours: 1 }], partReservations: [], poRequests: [],
-      warrantyClaim: { system: 'transmission', note: 'P0751 shift solenoid' }, openQuestions: [],
+      laborLines: [{ task: 'Diagnose', hours: 1 }],
+      partReservations: [],
+      poRequests: [],
+      warrantyClaim: { system: 'transmission', note: 'P0751 shift solenoid' },
+      openQuestions: [],
     }
     expect(checkPlan(sb, base, 'fleet_manager').flags.filter((f) => f.severity !== 'info')).toEqual([])
     const p09 = { ...base, assetId: 'PATROL-09' }
@@ -62,7 +74,9 @@ describe('apply', () => {
     expect(r.created.workOrderId).toBe('WO-26201')
     expect(sb.part('BP-4410')!.qtyReserved).toBe(2)
     expect(r.created.purchaseOrders[0]).toMatchObject({ partNo: 'RT-2210', status: 'submitted' })
-    expect(sb.audit.map((a) => a.action)).toEqual(expect.arrayContaining(['work_order_created', 'parts_reserved', 'po_submitted', 'plan_applied']))
+    expect(sb.audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['work_order_created', 'parts_reserved', 'po_submitted', 'plan_applied']),
+    )
     expect(applyPlan(sb, id, 'fleet_manager').ok).toBe(false)
   })
   it('re-checks the role at apply time: draft as manager, apply as technician is blocked', () => {

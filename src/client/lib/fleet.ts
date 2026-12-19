@@ -14,12 +14,8 @@ export function fleetStatus(a: Asset): FleetStatus {
 }
 
 export const meter = (a: Asset) =>
-  a.odometer != null ? `${a.odometer.toLocaleString('en-US')} mi` : a.engineHours != null ? `${a.engineHours.toLocaleString('en-US')} h` : '—'
-
-// Due items: overdue or due-soon inspections and PM, soonest first.
-export function dueItems(a: Asset) {
-  const out: { label: string; days: number; overdue: boolean }[] = []
-  for (const i of a.inspections) if (i.state !== 'ok') out.push({ label: i.label, days: i.daysUntilDue, overdue: i.state === 'overdue' })
-  for (const p of a.pm) if (p.state !== 'ok') out.push({ label: `${p.code} ${p.label}`, days: p.daysUntilDue, overdue: p.state === 'overdue' })
-  return out.sort((x, y) => x.days - y.days)
-}
+  a.odometer != null
+    ? `${a.odometer.toLocaleString('en-US')} mi`
+    : a.engineHours != null
+      ? `${a.engineHours.toLocaleString('en-US')} h`
+      : '—'

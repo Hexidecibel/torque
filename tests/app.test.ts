@@ -21,14 +21,20 @@ const post = (url: string, body: unknown, cookie: string) =>
   app.request(url, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body) })
 
 function sseEvents(body: string) {
-  return body.split('\n\n').map((b) => b.split('\n').find((l) => l.startsWith('data: '))).filter(Boolean).map((l) => JSON.parse(l!.slice(6)))
+  return body
+    .split('\n\n')
+    .map((b) => b.split('\n').find((l) => l.startsWith('data: ')))
+    .filter(Boolean)
+    .map((l) => JSON.parse(l!.slice(6)))
 }
 
 beforeEach(() => {
   _resetSpendForTests()
   delete process.env.TORQUE_DAILY_CAP_USD
   process.env.ANTHROPIC_API_KEY = 'sk-test-not-real'
-  writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: false }] })
+  writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), {
+    invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: false }],
+  })
   responses = bus14Responses()
 })
 
@@ -50,7 +56,11 @@ describe('http surface', () => {
     const long = await post('/api/runs', { prompt: 'x'.repeat(700) }, sid)
     expect(long.status).toBe(400)
     expect((await long.json()).error).toMatch(/characters/)
-    const bad = await app.request('/api/role', { method: 'POST', headers: { cookie: sid, 'content-type': 'application/json' }, body: '{not json' })
+    const bad = await app.request('/api/role', {
+      method: 'POST',
+      headers: { cookie: sid, 'content-type': 'application/json' },
+      body: '{not json',
+    })
     expect(bad.status).toBe(400)
   })
   it('invite link sets an httpOnly cookie and strips the key from the URL', async () => {
@@ -130,7 +140,9 @@ describe('runs', () => {
     expect(ev.some((e) => e.type === 'error')).toBe(false)
   })
   it('a revoked invite is treated as no invite', async () => {
-    writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: true }] })
+    writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), {
+      invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: true }],
+    })
     const sid = await session()
     const st = await (await app.request('/api/state', { headers: { cookie: `${sid}; tq_inv=${KEY}` } })).json()
     expect(st.spend).toMatchObject({ mode: 'replay', invited: false })

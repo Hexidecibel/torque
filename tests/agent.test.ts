@@ -8,7 +8,15 @@ async function run(responses: Parameters<typeof scripted>[0], prompt = 'Bus 14 g
   const sb = new Sandbox()
   const events: TraceEvent[] = []
   const client = scripted(responses)
-  const out = await runAgent({ sb, prompt, role: 'fleet_manager', client, emit: (e) => { events.push(e) } })
+  const out = await runAgent({
+    sb,
+    prompt,
+    role: 'fleet_manager',
+    client,
+    emit: (e) => {
+      events.push(e)
+    },
+  })
   return { sb, events, out, client }
 }
 
@@ -16,7 +24,9 @@ describe('agent loop (scripted client, no API)', () => {
   it('reads, then submits a valid plan that is stored as a draft', async () => {
     const { sb, events, out, client } = await run(bus14Responses())
     expect(out.outcome).toBe('plan')
-    expect(events.map((e) => e.type)).toEqual(expect.arrayContaining(['run_started', 'text', 'tool_call', 'tool_result', 'usage', 'plan', 'done']))
+    expect(events.map((e) => e.type)).toEqual(
+      expect.arrayContaining(['run_started', 'text', 'tool_call', 'tool_result', 'usage', 'plan', 'done']),
+    )
     expect(sb.plans.get(out.planId!)!.status).toBe('draft')
     expect(client.calls).toHaveLength(3)
     // System prompt and tools carry cache breakpoints; the request is wrapped as data.
@@ -57,7 +67,19 @@ describe('agent loop (scripted client, no API)', () => {
   it('API errors become a friendly sentence', async () => {
     const sb = new Sandbox()
     const events: TraceEvent[] = []
-    await runAgent({ sb, prompt: 'x', role: 'fleet_manager', client: { create: async () => { throw new Error('secret internal detail /srv/app/config') } }, emit: (e) => { events.push(e) } })
+    await runAgent({
+      sb,
+      prompt: 'x',
+      role: 'fleet_manager',
+      client: {
+        create: async () => {
+          throw new Error('secret internal detail /srv/app/config')
+        },
+      },
+      emit: (e) => {
+        events.push(e)
+      },
+    })
     const err = events.find((e) => e.type === 'error')
     expect(err && err.type === 'error' && err.message).not.toMatch(/secret|home/)
   })

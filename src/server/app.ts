@@ -7,8 +7,13 @@ import { getConnInfo } from '@hono/node-server/conninfo'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
-  EvalHistory, PoDecisionRequest, RoleRequest, RunRequest,
-  type HealthResponse, type StateResponse, type TraceEvent,
+  EvalHistory,
+  PoDecisionRequest,
+  RoleRequest,
+  RunRequest,
+  type HealthResponse,
+  type StateResponse,
+  type TraceEvent,
 } from '../shared/schemas'
 import { PRESETS } from '../shared/presets'
 import { parseOrDie, readBody } from './validate'
@@ -18,8 +23,18 @@ import { LIMITS, realClient, runAgent, type MessagesClient } from './agent/loop'
 import { MODEL, PROMPT_VERSION } from './agent/prompt'
 import { inspectionStatus, pmStatus, warrantyStatus, available, daysBetween } from './domain'
 import {
-  dailyCapUsd, perIpRunsPerHour, REPLAY_COPY, decideMode, findInvite, ipRunsThisHour,
-  keySpend, noteIpRun, recordLiveRun, recordSpend, spentToday, type InviteRecord,
+  dailyCapUsd,
+  perIpRunsPerHour,
+  REPLAY_COPY,
+  decideMode,
+  findInvite,
+  ipRunsThisHour,
+  keySpend,
+  noteIpRun,
+  recordLiveRun,
+  recordSpend,
+  spentToday,
+  type InviteRecord,
 } from './spend'
 import { loadRecordings, pickRecording, playRecording } from './replay'
 
@@ -31,7 +46,7 @@ export interface AppOptions {
   replaySpeed?: number
 }
 
-export const CSP = [
+const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
@@ -89,7 +104,9 @@ export function createApp(opts: AppOptions = {}) {
     await next()
   })
 
-  app.get('/api/health', (c) => c.json<HealthResponse>({ ok: true, model: MODEL, promptVersion: PROMPT_VERSION, replays: loadRecordings().length }))
+  app.get('/api/health', (c) =>
+    c.json<HealthResponse>({ ok: true, model: MODEL, promptVersion: PROMPT_VERSION, replays: loadRecordings().length }),
+  )
 
   app.get('/api/state', (c) => c.json(stateOf(c)))
 
@@ -99,7 +116,14 @@ export function createApp(opts: AppOptions = {}) {
     const { role } = body.data
     const sb = c.get('sb')
     if (sb.role !== role) {
-      sb.log({ planId: null, actor: sb.userFor(role).name, role, action: 'role_switched', detail: `Acting as ${sb.data.roles[role].label}`, ok: true })
+      sb.log({
+        planId: null,
+        actor: sb.userFor(role).name,
+        role,
+        action: 'role_switched',
+        detail: `Acting as ${sb.data.roles[role].label}`,
+        ok: true,
+      })
     }
     sb.role = role
     return c.json(stateOf(c))
@@ -122,7 +146,14 @@ export function createApp(opts: AppOptions = {}) {
     const p = sb.plans.get(c.req.param('id').slice(0, 40))
     if (p && p.status === 'draft') {
       p.status = 'discarded'
-      sb.log({ planId: p.planId, actor: sb.userFor(sb.role).name, role: sb.role, action: 'plan_discarded', detail: 'Discarded without applying', ok: true })
+      sb.log({
+        planId: p.planId,
+        actor: sb.userFor(sb.role).name,
+        role: sb.role,
+        action: 'plan_discarded',
+        detail: 'Discarded without applying',
+        ok: true,
+      })
     }
     return c.json(stateOf(c))
   })
@@ -176,7 +207,9 @@ export function createApp(opts: AppOptions = {}) {
           try {
             const out = await runAgent({ sb, prompt, role, client: makeClient(), emit, signal: ac.signal })
             recordSpend(invite?.id ?? null, out.costUsd)
-            console.log(`[run] live ${out.runId} key=${invite?.label ?? '-'} outcome=${out.outcome} turns=${out.turns} cost=$${out.costUsd.toFixed(4)}`)
+            console.log(
+              `[run] live ${out.runId} key=${invite?.label ?? '-'} outcome=${out.outcome} turns=${out.turns} cost=$${out.costUsd.toFixed(4)}`,
+            )
           } finally {
             liveRunsInFlight--
           }
@@ -223,7 +256,11 @@ function clientIp(c: Context): string {
   }
   const xff = c.req.header('x-forwarded-for')
   if (xff && (peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1' || peer === '0.0.0.0')) {
-    const last = xff.split(',').map((s) => s.trim()).filter(Boolean).at(-1)
+    const last = xff
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .at(-1)
     if (last) return last.slice(0, 64)
   }
   return peer
@@ -263,20 +300,31 @@ function stateOf(c: Context<Env>): StateResponse {
       const pm = pmStatus(a, asOf)
       const w = warrantyStatus(a, asOf)
       return {
-        id: a.id, unit: a.unit, type: a.type, year: a.year, make: a.make, model: a.model,
-        department: a.department, odometer: a.odometer ?? null, engineHours: a.engineHours ?? null, status: a.status,
+        id: a.id,
+        unit: a.unit,
+        type: a.type,
+        year: a.year,
+        make: a.make,
+        model: a.model,
+        department: a.department,
+        odometer: a.odometer ?? null,
+        engineHours: a.engineHours ?? null,
+        status: a.status,
         body: a.body ?? null,
         location: a.location ?? null,
         oos: a.oos ? { ...a.oos, daysDown: daysBetween(a.oos.since, asOf) } : null,
-        inspections: insp, pm, warranty: w,
+        inspections: insp,
+        pm,
+        warranty: w,
         openWorkOrders: sb.data.workOrders.filter((x) => x.assetId === a.id && x.closed === null).length,
       }
     }),
     parts: sb.data.parts.map((p) => ({ ...p, available: available(p) })),
     workOrders: [...sb.data.workOrders].sort((a, b) => b.opened.localeCompare(a.opened) || b.id.localeCompare(a.id)),
     purchaseOrders: [...sb.purchaseOrders].reverse(),
-    plans: [...sb.plans.values()].reverse().map((p) => ({ planId: p.planId, status: p.status, assetId: p.plan.assetId, createdAt: p.createdAt, summary: p.plan.summary })),
+    plans: [...sb.plans.values()]
+      .reverse()
+      .map((p) => ({ planId: p.planId, status: p.status, assetId: p.plan.assetId, createdAt: p.createdAt, summary: p.plan.summary })),
     audit: [...sb.audit].reverse().slice(0, 200),
   }
 }
-

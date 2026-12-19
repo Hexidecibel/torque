@@ -22,7 +22,11 @@ const showQs = ref(false)
 // Plan-time role flags go stale when someone switches seats, so recompute
 // against the role selected now. The server repeats it on Apply either way.
 const PERM_LABEL: Record<Permission, string> = {
-  create_work_order: 'create WO', add_labor: 'add labor', reserve_parts: 'reserve parts', request_po: 'request PO', approve_po: 'approve PO',
+  create_work_order: 'create WO',
+  add_labor: 'add labor',
+  reserve_parts: 'reserve parts',
+  request_po: 'request PO',
+  approve_po: 'approve PO',
 }
 const missing = computed(() => {
   const need: Permission[] = []
@@ -50,15 +54,43 @@ function splitTask(task: string) {
   return m ? { code: m[1], desc: task.replace(m[0], '').trim() } : { code: '', desc: task }
 }
 const rows = computed(() => {
-  const out: { kind: string; qty: string; code: string; desc: string; hrs: string; amt: number; chip: string; st: string; title?: string }[] = []
+  const out: {
+    kind: string
+    qty: string
+    code: string
+    desc: string
+    hrs: string
+    amt: number
+    chip: string
+    st: string
+    title?: string
+  }[] = []
   for (const l of p.value.laborLines) {
     const t = splitTask(l.task)
-    out.push({ kind: 'Labor', qty: '', code: t.code, desc: t.desc, hrs: l.hours.toFixed(1), amt: laborCents(l.hours, rate.value), chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Added' : 'Draft' })
+    out.push({
+      kind: 'Labor',
+      qty: '',
+      code: t.code,
+      desc: t.desc,
+      hrs: l.hours.toFixed(1),
+      amt: laborCents(l.hours, rate.value),
+      chip: applied.value ? 'ok' : 'pending',
+      st: applied.value ? 'Added' : 'Draft',
+    })
   }
   for (const r of p.value.partReservations) {
     const part = partBy(r.partNo)
-    out.push({ kind: 'Part', qty: String(r.qty), code: r.partNo, desc: part?.description ?? '', hrs: '', amt: (part?.unitCostCents ?? 0) * r.qty,
-      chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Reserved' : 'Reserve', title: part ? `Bin ${part.bin} · ${part.qtyOnHand - part.qtyReserved} available` : undefined })
+    out.push({
+      kind: 'Part',
+      qty: String(r.qty),
+      code: r.partNo,
+      desc: part?.description ?? '',
+      hrs: '',
+      amt: (part?.unitCostCents ?? 0) * r.qty,
+      chip: applied.value ? 'ok' : 'pending',
+      st: applied.value ? 'Reserved' : 'Reserve',
+      title: part ? `Bin ${part.bin} · ${part.qtyOnHand - part.qtyReserved} available` : undefined,
+    })
   }
   for (const po of p.value.poRequests) {
     const route = check.value.poRouting.find((r) => r.partNo.toUpperCase() === po.partNo.toUpperCase())
@@ -66,13 +98,28 @@ const rows = computed(() => {
     const part = partBy(po.partNo)
     const review = route?.route === 'review'
     out.push({
-      kind: 'PO', qty: String(po.qty), code: po.partNo, desc: part?.description ?? po.reason, hrs: '', amt: route?.totalCents ?? po.qty * po.estimatedUnitCostCents,
+      kind: 'PO',
+      qty: String(po.qty),
+      code: po.partNo,
+      desc: part?.description ?? po.reason,
+      hrs: '',
+      amt: route?.totalCents ?? po.qty * po.estimatedUnitCostCents,
       chip: made ? (made.status === 'pending_review' ? 'warn' : 'ok') : review ? 'warn' : 'pending',
       st: made ? `${made.id} · ${made.status === 'pending_review' ? 'review' : 'sent'}` : review ? 'Needs review' : 'Auto-submit',
       title: part ? `${part.vendor} · ${part.leadDays}d lead` : undefined,
     })
   }
-  if (p.value.warrantyClaim) out.push({ kind: 'Warranty', qty: '', code: '', desc: p.value.warrantyClaim.note, hrs: '', amt: 0, chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Filed' : 'Claim' })
+  if (p.value.warrantyClaim)
+    out.push({
+      kind: 'Warranty',
+      qty: '',
+      code: '',
+      desc: p.value.warrantyClaim.note,
+      hrs: '',
+      amt: 0,
+      chip: applied.value ? 'ok' : 'pending',
+      st: applied.value ? 'Filed' : 'Claim',
+    })
   return out
 })
 const est = computed(() => check.value.estimatedCost)
@@ -91,61 +138,113 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   <div class="panel plan" :class="status" data-tour="plan">
     <div class="panel-h">
       <span>{{ applied && created?.workOrderId ? created.workOrderId : 'Draft WO' }}</span>
-      <EntityLink class="mono" kind="asset" :id="asset?.id ?? p.assetId" />
+      <EntityLink :id="asset?.id ?? p.assetId" class="mono" kind="asset" />
       <span v-if="asset" class="dim hide-sm">{{ asset.year }} {{ asset.make }} {{ asset.model }}</span>
       <span class="chip" :class="{ draft: 'pending', applied: 'ok', blocked: 'bad', discarded: 'plain' }[status]">
         {{ { draft: 'Draft', applied: 'Applied', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
       </span>
       <span class="sp" />
-      <EntityLink class="mono id" kind="plan" :id="run.plan!.planId" />
+      <EntityLink :id="run.plan!.planId" class="mono id" kind="plan" />
     </div>
 
     <div v-if="p.workOrder" class="head">
       <div class="title">{{ p.workOrder.title }}</div>
       <dl class="kv">
-        <div><dt>System</dt><dd>{{ humanize(p.workOrder.system) }} <EntityLink class="mono" kind="vmrs" :id="vmrsCode(p.workOrder.system)" /></dd></div>
-        <div><dt>Priority</dt><dd><span class="chip" :class="PRIO[p.workOrder.priority] || 'plain'">{{ humanize(p.workOrder.priority) }}</span></dd></div>
-        <div v-if="asset"><dt>Charge to</dt><dd>{{ asset.department }}</dd></div>
-        <div><dt>Warranty</dt><dd>{{ p.warrantyClaim ? 'Claim' : 'No' }}</dd></div>
+        <div>
+          <dt>System</dt>
+          <dd>{{ humanize(p.workOrder.system) }} <EntityLink :id="vmrsCode(p.workOrder.system)" class="mono" kind="vmrs" /></dd>
+        </div>
+        <div>
+          <dt>Priority</dt>
+          <dd>
+            <span class="chip" :class="PRIO[p.workOrder.priority] || 'plain'">{{ humanize(p.workOrder.priority) }}</span>
+          </dd>
+        </div>
+        <div v-if="asset">
+          <dt>Charge to</dt>
+          <dd>{{ asset.department }}</dd>
+        </div>
+        <div>
+          <dt>Warranty</dt>
+          <dd>{{ p.warrantyClaim ? 'Claim' : 'No' }}</dd>
+        </div>
       </dl>
       <p class="sum" :class="{ clamp: !showDetails }"><Linkify :text="p.summary" /></p>
       <p v-if="showDetails && p.workOrder.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
-      <button class="more" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">{{ showDetails ? 'less' : 'details' }}</button>
+      <button class="more" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+        {{ showDetails ? 'less' : 'details' }}
+      </button>
     </div>
-    <div v-else class="head"><p class="sum"><Linkify :text="p.summary" /></p></div>
+    <div v-else class="head">
+      <p class="sum"><Linkify :text="p.summary" /></p>
+    </div>
 
     <div v-if="flags.length" class="flags" data-tour="flags">
       <div
-        v-for="(f, i) in flags" :key="i" class="flag click" :class="{ on: isOpen({ kind: 'flag', id: f.idx }) }" :data-ref="`flag:${f.idx}`" tabindex="0" role="button"
-        @click="openRef({ kind: 'flag', id: f.idx })" @keydown.enter.self="openRef({ kind: 'flag', id: f.idx })"
+        v-for="(f, i) in flags"
+        :key="i"
+        class="flag click"
+        :class="{ on: isOpen({ kind: 'flag', id: f.idx }) }"
+        :data-ref="`flag:${f.idx}`"
+        tabindex="0"
+        role="button"
+        @click="openRef({ kind: 'flag', id: f.idx })"
+        @keydown.enter.self="openRef({ kind: 'flag', id: f.idx })"
       >
         <span class="chip" :class="SEV[f.severity].chip">{{ SEV[f.severity].t }}</span>
-        <span class="fmsg">{{ f.message }}<span v-if="f.claimed || f.expected" class="dim"> · plan: {{ f.claimed ?? '—' }} · records: {{ f.expected ?? '—' }}</span></span>
-        <Help v-if="i === 0" @click.stop label="About guardrail flags">Code, not the model, recomputes inspections, warranty, stock, fitment and PO routing from the records and flags any claim that disagrees. Block flags stop Apply.</Help>
+        <span class="fmsg"
+          >{{ f.message
+          }}<span v-if="f.claimed || f.expected" class="dim"> · plan: {{ f.claimed ?? '—' }} · records: {{ f.expected ?? '—' }}</span></span
+        >
+        <Help v-if="i === 0" label="About guardrail flags" @click.stop
+          >Code, not the model, recomputes inspections, warranty, stock, fitment and PO routing from the records and flags any claim that
+          disagrees. Block flags stop Apply.</Help
+        >
       </div>
     </div>
 
     <div v-if="rows.length" class="tbl-wrap">
       <table class="tbl lines">
-        <thead><tr><th>Type</th><th class="num">Qty</th><th>Code / Part #</th><th>Description</th><th class="num hide-sm">Hrs</th><th class="num">Amount</th><th>Status</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th class="num">Qty</th>
+            <th>Code / Part #</th>
+            <th>Description</th>
+            <th class="num hide-sm">Hrs</th>
+            <th class="num">Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="(r, i) in rows" :key="i" :class="r.chip">
             <td class="muted">{{ r.kind }}</td>
             <td class="num">{{ r.qty }}</td>
-            <td class="mono nowrap"><EntityLink v-if="r.kind !== 'Labor' && r.code" kind="part" :id="partBy(r.code)?.partNo ?? r.code" /><template v-else>{{ r.code }}</template></td>
+            <td class="mono nowrap">
+              <EntityLink v-if="r.kind !== 'Labor' && r.code" :id="partBy(r.code)?.partNo ?? r.code" kind="part" /><template v-else>{{
+                r.code
+              }}</template>
+            </td>
             <td class="clip" :title="r.title ?? r.desc">{{ r.desc }}</td>
             <td class="num hide-sm">{{ r.hrs }}</td>
             <td class="num">{{ r.amt ? money(r.amt) : '' }}</td>
-            <td><span class="chip" :class="r.chip">{{ r.st }}</span></td>
+            <td>
+              <span class="chip" :class="r.chip">{{ r.st }}</span>
+            </td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
             <td colspan="2" class="muted">Total</td>
-            <td colspan="2" class="dim tsplit">Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents) }}<template v-if="core"> · Core {{ money(core) }}</template></td>
+            <td colspan="2" class="dim tsplit">
+              Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents)
+              }}<template v-if="core"> · Core {{ money(core) }}</template>
+            </td>
             <td class="num hide-sm">{{ hours.toFixed(1) }}</td>
             <td class="num strong">{{ money(total) }}</td>
-            <td><span class="dim" :title="`POs over ${money(threshold)} wait for a person`">Review &gt; {{ money(threshold) }}</span></td>
+            <td>
+              <span class="dim" :title="`POs over ${money(threshold)} wait for a person`">Review &gt; {{ money(threshold) }}</span>
+            </td>
           </tr>
         </tfoot>
       </table>
@@ -153,16 +252,20 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     <div v-else-if="nothing" class="empty">No writes proposed.</div>
 
     <div v-if="p.openQuestions.length" class="qs">
-      <button class="qbtn" type="button" :aria-expanded="showQs" @click="showQs = !showQs">Questions <span class="count">{{ p.openQuestions.length }}</span></button>
-      <ol v-if="showQs"><li v-for="(q, i) in p.openQuestions" :key="i"><Linkify :text="q" /></li></ol>
+      <button class="qbtn" type="button" :aria-expanded="showQs" @click="showQs = !showQs">
+        Questions <span class="count">{{ p.openQuestions.length }}</span>
+      </button>
+      <ol v-if="showQs">
+        <li v-for="(q, i) in p.openQuestions" :key="i"><Linkify :text="q" /></li>
+      </ol>
     </div>
 
     <div class="foot" data-tour="apply">
       <template v-if="applied && created">
         <span class="ok-t strong">Written</span>
         <span class="mono written">
-          <EntityLink v-if="created.workOrderId" kind="wo" :id="created.workOrderId" />
-          <EntityLink v-for="x in created.purchaseOrders" :key="x.id" kind="po" :id="x.id" />
+          <EntityLink v-if="created.workOrderId" :id="created.workOrderId" kind="wo" />
+          <EntityLink v-for="x in created.purchaseOrders" :id="x.id" :key="x.id" kind="po" />
         </span>
         <span class="sp" />
         <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
@@ -175,7 +278,9 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         <span class="who">
           <span class="dim">As</span> {{ actor?.name }} <span class="dim">· {{ state ? roleLabel(state.role) : '' }}</span>
         </span>
-        <span v-if="missing.length" class="chip bad" :title="`Missing: ${missing.map((m) => PERM_LABEL[m]).join(', ')}`">No {{ PERM_LABEL[missing[0]] }}</span>
+        <span v-if="missing.length" class="chip bad" :title="`Missing: ${missing.map((m) => PERM_LABEL[m]).join(', ')}`"
+          >No {{ PERM_LABEL[missing[0]] }}</span
+        >
         <span class="sp" />
         <button class="btn" type="button" :disabled="run.applying" @click="discardCurrentPlan">Discard</button>
         <button class="btn primary apply" type="button" :disabled="run.applying || nothing" @click="applyCurrentPlan">Apply</button>
@@ -184,51 +289,193 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     <div v-if="status === 'blocked' && run.applyResult" class="refused" data-tour="refused">
       <span class="chip bad">Blocked at apply</span>
       <span>{{ run.applyResult.blockedReasons[0] }}</span>
-      <Help label="Why re-check at apply?" left>Apply re-runs every check against the role clicking it and the stock right now. A plan drafted under one seat can't be applied from another.</Help>
+      <Help label="Why re-check at apply?" left
+        >Apply re-runs every check against the role clicking it and the stock right now. A plan drafted under one seat can't be applied from
+        another.</Help
+      >
     </div>
   </div>
 </template>
 
 <style scoped>
-.plan .panel-h .sp { flex: 1; }
-.id { font-size: 11px; }
-.head { padding: 10px 12px; border-bottom: 1px solid var(--line); }
-.title { font-weight: 600; font-size: 14px; }
-.kv { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 6px; }
-.kv > div { display: flex; gap: 6px; align-items: center; }
-.kv dt { color: var(--text-3); font-size: 12px; }
-.kv dd { margin: 0; }
-.sum { margin: 0; color: var(--text-2); font-size: 12.5px; }
-.notes { margin-top: 6px; }
-.clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.more, .qbtn { background: none; border: 0; padding: 0; color: var(--text-3); font-size: 11px; cursor: pointer; text-decoration: underline; }
-.qbtn { text-decoration: none; font-size: 12px; color: var(--text-2); }
-.flags { padding: 6px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.flag { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; margin: 0 -6px; padding: 3px 6px; border-radius: 3px; cursor: pointer; }
-.flag:hover, .flag.on { background: var(--hover); }
-.written { display: inline-flex; gap: 8px; }
-.flag .chip { margin-top: 1px; min-width: 62px; }
-.fmsg { flex: 1; min-width: 0; }
-.lines tbody tr.pending td { color: var(--text-2); }
-.lines tbody tr.pending td:first-child { box-shadow: inset 2px 0 0 var(--line-2); }
-.lines tbody tr.ok td:first-child { box-shadow: inset 2px 0 0 var(--ok); }
-.lines tbody tr.warn td:first-child { box-shadow: inset 2px 0 0 var(--warn); }
-.lines tfoot td { border-top: 1px solid var(--line-2); padding: 6px 10px; }
-.tsplit { font-size: 11.5px; }
-.strong { font-weight: 600; }
-.qs { padding: 6px 12px; border-top: 1px solid var(--line); }
-.qs ol { margin: 6px 0 2px; padding-left: 18px; color: var(--text-2); font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
-.foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.foot .sp { flex: 1; }
-.who { font-size: 12.5px; }
-.refused { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(224, 96, 90, .35); background: rgba(224, 96, 90, .06); font-size: 12.5px; flex-wrap: wrap; }
-.plan.applied { border-color: rgba(79, 181, 122, .35); }
-.plan.blocked { border-color: rgba(224, 96, 90, .4); }
-.plan.discarded { opacity: .65; }
+.plan .panel-h .sp {
+  flex: 1;
+}
+.id {
+  font-size: 11px;
+}
+.head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 6px 0 6px;
+}
+.kv > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.kv dt {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.kv dd {
+  margin: 0;
+}
+.sum {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.notes {
+  margin-top: 6px;
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more,
+.qbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.qbtn {
+  text-decoration: none;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.flags {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  margin: 0 -6px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.flag:hover,
+.flag.on {
+  background: var(--hover);
+}
+.written {
+  display: inline-flex;
+  gap: 8px;
+}
+.flag .chip {
+  margin-top: 1px;
+  min-width: 62px;
+}
+.fmsg {
+  flex: 1;
+  min-width: 0;
+}
+.lines tbody tr.pending td {
+  color: var(--text-2);
+}
+.lines tbody tr.pending td:first-child {
+  box-shadow: inset 2px 0 0 var(--line-2);
+}
+.lines tbody tr.ok td:first-child {
+  box-shadow: inset 2px 0 0 var(--ok);
+}
+.lines tbody tr.warn td:first-child {
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+.lines tfoot td {
+  border-top: 1px solid var(--line-2);
+  padding: 6px 10px;
+}
+.tsplit {
+  font-size: 11.5px;
+}
+.strong {
+  font-weight: 600;
+}
+.qs {
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+}
+.qs ol {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.foot .sp {
+  flex: 1;
+}
+.who {
+  font-size: 12.5px;
+}
+.refused {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(224, 96, 90, 0.35);
+  background: rgba(224, 96, 90, 0.06);
+  font-size: 12.5px;
+  flex-wrap: wrap;
+}
+.plan.applied {
+  border-color: rgba(79, 181, 122, 0.35);
+}
+.plan.blocked {
+  border-color: rgba(224, 96, 90, 0.4);
+}
+.plan.discarded {
+  opacity: 0.65;
+}
 @media (max-width: 760px) {
-  .foot { position: sticky; bottom: 0; background: var(--surface); z-index: 2; }
-  .hide-sm { display: none; }
-  .lines .clip { max-width: 120px; }
-  .tsplit { display: none; }
+  .foot {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    z-index: 2;
+  }
+  .hide-sm {
+    display: none;
+  }
+  .lines .clip {
+    max-width: 120px;
+  }
+  .tsplit {
+    display: none;
+  }
 }
 </style>

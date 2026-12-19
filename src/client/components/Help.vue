@@ -51,7 +51,9 @@ void props
 
 <template>
   <span ref="root" class="help" @pointerenter="enter" @pointerleave="leave">
-    <button type="button" :aria-label="label" :aria-expanded="open" :aria-controls="id" @click.stop="toggle" @focus="focus" @blur="leave">?</button>
+    <button type="button" :aria-label="label" :aria-expanded="open" :aria-controls="id" @click.stop="toggle" @focus="focus" @blur="leave">
+      ?
+    </button>
     <span v-if="open" :id="id" class="pop pop-surface below" :class="{ left }" role="tooltip"><slot /></span>
   </span>
 </template>

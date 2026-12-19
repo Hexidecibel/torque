@@ -29,7 +29,9 @@ describe('domain rules (fixed as-of date 2026-12-21)', () => {
     expect(() => runReadTool(sb, 'delete_everything', {})).toThrow()
   })
   it('labor guide returns flat-rate times for the asset type only', () => {
-    const g = runReadTool(sb, 'get_labor_guide', { asset_id: 'BUS-14', system: 'brakes' }) as { tasks: { code: string; hours: number; vmrs: string }[] }
+    const g = runReadTool(sb, 'get_labor_guide', { asset_id: 'BUS-14', system: 'brakes' }) as {
+      tasks: { code: string; hours: number; vmrs: string }[]
+    }
     expect(g.tasks.length).toBeGreaterThan(0)
     expect(g.tasks.every((t) => t.vmrs === '013')).toBe(true)
     const patrol = runReadTool(sb, 'get_labor_guide', { asset_id: 'PATROL-22' }) as { tasks: { code: string }[] }

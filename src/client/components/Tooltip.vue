@@ -86,9 +86,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-show="tip.on" ref="box" class="tip pop-surface" :class="{ below: tip.below }" role="tooltip" :style="{ transform: `translate(${tip.x}px, ${tip.y}px)`, '--ax': `${tip.ax}px` }">{{ tip.text }}</div>
+  <div
+    v-show="tip.on"
+    ref="box"
+    class="tip pop-surface"
+    :class="{ below: tip.below }"
+    role="tooltip"
+    :style="{ transform: `translate(${tip.x}px, ${tip.y}px)`, '--ax': `${tip.ax}px` }"
+  >
+    {{ tip.text }}
+  </div>
 </template>
 
 <style scoped>
-.tip { position: fixed; left: 0; top: 0; z-index: 95; pointer-events: none; }
+.tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 95;
+  pointer-events: none;
+}
 </style>

@@ -42,7 +42,12 @@ function readJson<T extends z.ZodType>(file: string, schema: T, fallback: z.infe
   }
   const r = schema.safeParse(raw)
   if (r.success) return r.data
-  console.error(`[state] ${path.basename(file)} does not match its schema: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
+  console.error(
+    `[state] ${path.basename(file)} does not match its schema: ${r.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join('; ')}`,
+  )
   return fallback
 }
 

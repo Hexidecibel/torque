@@ -4,7 +4,7 @@ import { reactive } from 'vue'
 import { state, run, composer, startRun, clearRun, setRole, resetSandbox, applyCurrentPlan } from './api'
 import { go, currentPath, stack, fullRef } from './router'
 
-export const TOUR_KEY = 'torque.tour.v1'
+const TOUR_KEY = 'torque.tour.v1'
 
 export interface TourStep {
   tag: string
@@ -23,7 +23,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 let hurry = false
 
 /** Resolves once the selector renders, or after the timeout. */
-export async function waitFor(sel: string, ms = 8000): Promise<Element | null> {
+async function waitFor(sel: string, ms = 8000): Promise<Element | null> {
   const end = Date.now() + ms
   for (;;) {
     const el = document.querySelector(sel)
@@ -54,7 +54,9 @@ async function typeInto(text: string) {
 
 export const STEPS: TourStep[] = [
   {
-    tag: 'Request', route: '/', target: ['[data-tour=composer]'],
+    tag: 'Request',
+    route: '/',
+    target: ['[data-tour=composer]'],
     text: 'A tech reports a problem in plain words.',
     async enter() {
       clearRun()
@@ -63,7 +65,9 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Trace', route: '/', target: ['[data-tour=trace]'],
+    tag: 'Trace',
+    route: '/',
+    target: ['[data-tour=trace]'],
     text: 'It reads the records. Read-only, nothing changes.',
     async enter() {
       tour.mutated = true
@@ -74,7 +78,9 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Guardrails', route: '/', target: ['[data-tour=flags]'],
+    tag: 'Guardrails',
+    route: '/',
+    target: ['[data-tour=flags]'],
     text: 'Code checks the facts. Overdue inspection caught.',
     async enter() {
       await until(() => run.status !== 'running')
@@ -82,11 +88,15 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Plan', route: '/', target: ['[data-tour=plan]'],
+    tag: 'Plan',
+    route: '/',
+    target: ['[data-tour=plan]'],
     text: 'A proposed plan. Nothing is written yet.',
   },
   {
-    tag: 'Re-check', route: '/', target: ['[data-tour=apply]', '[data-tour=refused]'],
+    tag: 'Re-check',
+    route: '/',
+    target: ['[data-tour=apply]', '[data-tour=refused]'],
     text: 'Technician clicks Apply. Blocked: permissions are checked again.',
     async enter() {
       await setRole('technician', true)
@@ -95,7 +105,9 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Apply', route: '/', target: ['[data-tour=apply]'],
+    tag: 'Apply',
+    route: '/',
+    target: ['[data-tour=apply]'],
     text: 'Fleet manager applies. Written and audited.',
     async enter() {
       await setRole('fleet_manager', true)
@@ -103,11 +115,16 @@ export const STEPS: TourStep[] = [
     },
   },
   {
-    tag: 'Review', route: '/review', target: ['[data-tour=review]'],
+    tag: 'Review',
+    route: '/review',
+    target: ['[data-tour=review]'],
     text: 'POs over $5,000 wait here for a human.',
   },
   {
-    tag: 'Your turn', route: '/', target: ['[data-tour=composer]'], noBack: true,
+    tag: 'Your turn',
+    route: '/',
+    target: ['[data-tour=composer]'],
+    noBack: true,
     text: 'Your turn. Plow 07 needs a $6,240 pump. Run it.',
     async enter() {
       await resetSandbox(true)

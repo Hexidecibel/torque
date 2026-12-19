@@ -31,34 +31,66 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
 
 <template>
   <div v-if="error || runs === null || !runs.length || !current" class="page">
-    <div v-if="error" class="panel"><div class="empty">Load failed<button class="btn sm" type="button" @click="load">Retry</button></div></div>
-    <div v-else-if="runs === null" class="panel" aria-busy="true"><div class="panel-b"><span class="skel sk4" /><span class="skel sk5" /></div></div>
+    <div v-if="error" class="panel">
+      <div class="empty">Load failed<button class="btn sm" type="button" @click="load">Retry</button></div>
+    </div>
+    <div v-else-if="runs === null" class="panel" aria-busy="true">
+      <div class="panel-b"><span class="skel sk4" /><span class="skel sk5" /></div>
+    </div>
     <div v-else-if="!runs.length" class="panel"><div class="empty">No eval runs</div></div>
-
   </div>
   <div v-else class="view evals">
     <div class="mtabs">
       <div class="seg" role="group" aria-label="Show">
         <button type="button" :aria-pressed="tab === 'scen'" @click="tab = 'scen'">Scenarios</button>
-        <button type="button" :aria-pressed="tab === 'hist'" @click="tab = 'hist'">History<span class="count">{{ runs.length }}</span></button>
+        <button type="button" :aria-pressed="tab === 'hist'" @click="tab = 'hist'">
+          History<span class="count">{{ runs.length }}</span>
+        </button>
       </div>
     </div>
     <div class="page fit ev1" :class="{ mhide: tab !== 'scen' }">
       <div class="stats">
-        <div><span class="label">Score</span><b class="mono" :class="tone(current)">{{ current.passed }}/{{ current.total }}</b></div>
-        <div><span class="label">Model</span><b class="mono">{{ current.model }}</b></div>
-        <div><span class="label">Prompt</span><b class="mono">{{ current.promptVersion }}</b></div>
-        <div><span class="label">Cost</span><b class="mono">{{ apiCost(current.costUsd) }}</b></div>
-        <div><span class="label">Time</span><b class="mono">{{ secs(current.ms) }}</b></div>
+        <div>
+          <span class="label">Score</span><b class="mono" :class="tone(current)">{{ current.passed }}/{{ current.total }}</b>
+        </div>
+        <div>
+          <span class="label">Model</span><b class="mono">{{ current.model }}</b>
+        </div>
+        <div>
+          <span class="label">Prompt</span><b class="mono">{{ current.promptVersion }}</b>
+        </div>
+        <div>
+          <span class="label">Cost</span><b class="mono">{{ apiCost(current.costUsd) }}</b>
+        </div>
+        <div>
+          <span class="label">Time</span><b class="mono">{{ secs(current.ms) }}</b>
+        </div>
       </div>
       <div class="panel tpanel scen">
-        <div class="panel-h">Scenarios <span class="count">{{ current.cases.length }}</span><span class="sp" /><span class="dim mono rid">{{ current.id }}</span></div>
+        <div class="panel-h">
+          Scenarios <span class="count">{{ current.cases.length }}</span><span class="sp" /><span class="dim mono rid">{{
+            current.id
+          }}</span>
+        </div>
         <div class="tbox">
           <table class="tbl">
-            <thead><tr><th /><th>Scenario</th><th class="hide-sm">Category</th><th class="num">Checks</th></tr></thead>
+            <thead>
+              <tr>
+                <th />
+                <th>Scenario</th>
+                <th class="hide-sm">Category</th>
+                <th class="num">Checks</th>
+              </tr>
+            </thead>
             <tbody>
               <template v-for="c in current.cases" :key="c.id">
-                <tr class="row" :aria-expanded="!!open[c.id]" tabindex="0" @click="open[c.id] = !open[c.id]" @keydown.enter="open[c.id] = !open[c.id]">
+                <tr
+                  class="row"
+                  :aria-expanded="!!open[c.id]"
+                  tabindex="0"
+                  @click="open[c.id] = !open[c.id]"
+                  @keydown.enter="open[c.id] = !open[c.id]"
+                >
                   <td class="mk" :class="c.pass ? 'ok-t' : 'bad-t'"><Icon :name="c.pass ? 'check' : 'x'" :size="12" /></td>
                   <td>{{ c.name }}</td>
                   <td class="hide-sm muted">{{ humanize(c.category) }}</td>
@@ -68,7 +100,7 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
                   <td />
                   <td colspan="3">
                     <div v-for="(k, i) in c.checks" :key="i" class="chk mono" :class="k.pass ? '' : 'bad-t'">
-                      {{ k.pass ? 'pass' : 'FAIL' }}  {{ k.label }}<span v-if="k.detail" class="dim"> · {{ k.detail }}</span>
+                      {{ k.pass ? 'pass' : 'FAIL' }} {{ k.label }}<span v-if="k.detail" class="dim"> · {{ k.detail }}</span>
                     </div>
                   </td>
                 </tr>
@@ -81,12 +113,34 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
     </div>
     <div class="page fit ev2" :class="{ mhide: tab !== 'hist' }">
       <div class="panel tpanel">
-        <div class="panel-h">History <span class="count">{{ runs.length }}</span></div>
+        <div class="panel-h">
+          History <span class="count">{{ runs.length }}</span>
+        </div>
         <div class="tbox">
           <table class="tbl">
-            <thead><tr><th>Run</th><th class="hide-sm">Prompt</th><th class="num">Score</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th class="hide-sm">Prompt</th>
+                <th class="num">Score</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr v-for="r in newestFirst" :key="r.id" class="row" :class="{ on: r.id === current.id }" tabindex="0" @click="selected = r.id; tab = 'scen'" @keydown.enter="selected = r.id; tab = 'scen'">
+              <tr
+                v-for="r in newestFirst"
+                :key="r.id"
+                class="row"
+                :class="{ on: r.id === current.id }"
+                tabindex="0"
+                @click="
+                  selected = r.id
+                  tab = 'scen'
+                "
+                @keydown.enter="
+                  selected = r.id
+                  tab = 'scen'
+                "
+              >
                 <td class="nowrap">{{ date(r.at) }}</td>
                 <td class="hide-sm mono muted">{{ r.promptVersion }}</td>
                 <td class="num mono" :class="tone(r)">{{ r.passed }}/{{ r.total }}</td>
@@ -100,25 +154,72 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
 </template>
 
 <style scoped>
-.evals { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.ev1 { padding-right: 5px; }
-.ev2 { padding-left: 5px; }
-.panel-h .sp { flex: 1; }
-.rid { font-weight: 400; font-size: 11px; }
-.row { cursor: pointer; }
-.row.on td { background: var(--surface-2); }
-.mk { width: 22px; }
-.sub td { background: var(--bg); padding-top: 4px; padding-bottom: 8px; }
-.chk { font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; }
+.evals {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.ev1 {
+  padding-right: 5px;
+}
+.ev2 {
+  padding-left: 5px;
+}
+.panel-h .sp {
+  flex: 1;
+}
+.rid {
+  font-weight: 400;
+  font-size: 11px;
+}
+.row {
+  cursor: pointer;
+}
+.row.on td {
+  background: var(--surface-2);
+}
+.mk {
+  width: 22px;
+}
+.sub td {
+  background: var(--bg);
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+.chk {
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
 @media (max-width: 1000px) {
-  .evals { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .ev1 { padding-right: 16px; }
-  .ev2 { padding-left: 16px; padding-top: 0; }
+  .evals {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .ev1 {
+    padding-right: 16px;
+  }
+  .ev2 {
+    padding-left: 16px;
+    padding-top: 0;
+  }
 }
 @media (max-width: 760px) {
-  .evals { display: flex; flex-direction: column; }
-  .stats { flex-wrap: wrap; }
-  .stats > div { flex: 1 1 30%; padding: 5px 10px; border-bottom: 0; }
-  .stats b { font-size: 13px; overflow-wrap: anywhere; }
+  .evals {
+    display: flex;
+    flex-direction: column;
+  }
+  .stats {
+    flex-wrap: wrap;
+  }
+  .stats > div {
+    flex: 1 1 30%;
+    padding: 5px 10px;
+    border-bottom: 0;
+  }
+  .stats b {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
 }
 </style>
