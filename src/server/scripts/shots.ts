@@ -420,7 +420,7 @@ async function phaseMapFallback(browser: Browser) {
 // What each tour step is about. Every one of these must be on screen, inside its scroll
 // box, and not under a sticky bar or the callout, or the step points at nothing.
 const TOUR_KEYS: Record<string, string[]> = {
-  Ask: ['[data-tour=composer] textarea'],
+  Ask: ['[data-tour=field]'],
   Watch: ['[data-tour=trace] .panel-h', '[data-tour=trace] .card'],
   Plan: [
     '[data-tour=plan] .hero .title',

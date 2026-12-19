@@ -4,20 +4,22 @@
 
 An AI agent for fleet maintenance that can't change anything on its own.
 
-![Torque: a drafted repair plan with its guardrail checks next to the agent's trace](assets/screenshot.png)
+[![Torque on a phone: tap a problem, watch it check the records, get a plan that caught an overdue inspection, approve it](assets/demo.gif)](https://fleet.ccushman.com/demo.mp4)
+
+45 seconds on a phone, recorded runs only ([mp4](https://fleet.ccushman.com/demo.mp4), regenerate with `bin/demo-video`).
 
 Live demo: https://fleet.ccushman.com. Everyone gets recorded runs. Live runs need an invite link.
 
-You describe a problem the way a driver or tech would ("DVIR on Bus 14: grinding front brakes, pulls left"). The agent reads the unit's records with read-only tools and hands back one structured repair plan: a work order, labor lines, part reservations and purchase orders. Code checks that plan against the records. Nothing is written until a person with the right role clicks Apply, and Apply checks everything again.
+You describe a problem the way a driver or tech would ("DVIR on Bus 14: grinding front brakes, pulls left"). The agent reads the unit's records with read-only tools and hands back one structured repair plan: a work order, labor lines, part reservations and purchase orders. Code checks that plan against the records. Nothing is written until a person with the right role clicks Approve, and the server checks everything again.
 
 This is my own take on the problem. It runs on made-up data for a fictional county fleet (school buses, patrol cars, plows, refuse trucks), and it says nothing about how any real fleet software works inside.
 
 ## How a run works
 
-1. **Read.** The request goes to the model as data inside a tagged block, never as instructions, capped at 600 characters. The model has six read-only tools: asset, work order history, PM status, inspections, parts search and the flat-rate labor guide. Each call streams into a trace over SSE as it happens.
+1. **Read.** The request goes to the model as data inside a tagged block, never as instructions, capped at 600 characters. The model has six read-only tools: asset, work order history, PM status, inspections, parts search and the flat-rate labor guide. Each call streams over SSE as it happens and shows up as a plain step card ("Brake inspection 26 days overdue"). The raw trace is one click away under Details.
 2. **Plan.** The model calls `submit_plan` once. The server validates it with a zod schema. If it does not parse, the run fails where you can see it. There is no quiet retry.
 3. **Guardrails.** Deterministic checks recompute the facts from the records: overdue inspections, warranty coverage, stock, part fitment, PO cost and review routing, and role permissions. When the model and the records disagree, the plan shows "plan said X, records say Y".
-4. **Apply, with a re-check.** Apply is the only write path. It runs every check again for the role clicking it and the stock at that moment, writes the diff and logs it to an audit trail keyed by plan id. POs over $5,000 go to a review queue.
+4. **Approve, with a re-check.** Approve calls Apply, the only write path. It runs every check again for the role clicking it and the stock at that moment, writes the diff and logs it to an audit trail keyed by plan id. POs over $5,000 go to a review queue.
 5. **Evals.** Twelve scenarios graded by code against the seed data, stored per model and prompt version and shown on the Evals tab.
 
 ```
@@ -35,7 +37,7 @@ Every shape that crosses a boundary (seed data, tool inputs and outputs, trace e
 
 - **No write tools.** The model can only propose. That makes prompt injection a lot less interesting: text in a request or a record can change what gets proposed, not what gets written.
 - **Code decides the facts.** The model claims which inspections are overdue and whether warranty applies. Code works it out and flags the gap. I'd rather show the disagreement than trust the prose.
-- **Check twice.** Permissions and stock are checked when the plan is drafted and again at Apply. Draft a plan as Fleet manager, switch "Acting as" to Technician, and the server refuses the Apply.
+- **Check twice.** Permissions and stock are checked when the plan is drafted and again at Apply. Draft a plan as Fleet manager, switch "Acting as" to Technician, and the server refuses to approve it.
 - **Whoever applies can't approve.** A big PO waits for a manager who is not the person who applied the plan that raised it. The rule keys on the user, not the role, so the Fleet manager who applies has to hand it to the Shop manager.
 - **Stale plans don't apply.** A plan remembers the version of every record it depends on (the asset, its work orders and inspections, the stock of each part it uses). If any of them changed, or the plan is over 30 minutes old, Apply refuses and offers a re-plan. Even a stock change that still leaves enough parts blocks it, because the plan was reasoned on numbers that are no longer true.
 - **Catalog prices, not model prices.** PO review routing uses the catalog cost, never the model's estimate.

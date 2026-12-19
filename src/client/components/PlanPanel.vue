@@ -424,7 +424,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     <div class="foot abar" data-tour="apply">
       <template v-if="applied && created">
         <span class="sp" />
-        <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
+        <button class="btn sm" type="button" @click="go('/work-orders')">{{ isMobile ? 'Orders' : 'Work orders' }}</button>
         <button class="btn sm" type="button" @click="go('/review')">Audit</button>
         <button v-if="isMobile" class="btn primary newreq" type="button" @click="newRequest">New request</button>
       </template>

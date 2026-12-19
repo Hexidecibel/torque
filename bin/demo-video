@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Private shim: the real script lives in the ops overlay (.ops -> ../fleet-copilot-ops).
+TORQUE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export TORQUE_ROOT
+exec "$TORQUE_ROOT/.ops/bin/demo-video" "$@"

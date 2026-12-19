@@ -523,11 +523,13 @@ main:focus {
 .fstrip {
   display: flex;
   flex-direction: row;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 4px;
+  padding: 8px 16px 8px 8px;
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--line);
+  /* on narrow phones the row scrolls: the right edge fades so the cut reads as "more" */
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
 }
 .fstrip a {
   flex: none;
@@ -535,7 +537,7 @@ main:focus {
   align-items: center;
   gap: 6px;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 10px;
   border-radius: 22px;
   border: 1px solid var(--line-2);
   color: var(--text-2);

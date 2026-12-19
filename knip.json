@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": ["src/server/scripts/*.ts", "src/client/main.ts", "scripts/*.ts"],
-  "project": ["src/**/*.{ts,vue}", "tests/**/*.ts", "scripts/**/*.ts"]
+  "project": ["src/**/*.{ts,vue}", "tests/**/*.ts", "scripts/**/*.ts"],
+  "ignoreBinaries": ["ffmpeg"]
 }
