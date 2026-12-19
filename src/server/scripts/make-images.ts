@@ -1,5 +1,5 @@
 // Renders the OG card and PNG icons into src/client/public with headless Chromium.
-// Run via bin/make-images. Output files are committed; this only needs re-running when the art changes.
+// Run via npm run images. Output files are committed; this only needs re-running when the art changes.
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
