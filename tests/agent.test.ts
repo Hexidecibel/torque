@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Sandbox } from '../src/server/store'
 import { runAgent, costOf, LIMITS } from '../src/server/agent/loop'
-import type { TraceEvent } from '../src/shared/types'
+import type { TraceEvent } from '../src/shared/schemas'
 import { bus14Plan, bus14Responses, message, scripted, text, toolUse } from './fixtures'
 
 async function run(responses: Parameters<typeof scripted>[0], prompt = 'Bus 14 grinding brakes') {

@@ -1,11 +1,13 @@
 // Client state: the session snapshot from /api/state plus the current run.
 import { computed, reactive, ref } from 'vue'
-import type { AppState } from '../../server/app'
-import type { ApplyResult, PlanCheck, Role, RunMode, TraceEvent } from '../../shared/types'
-import type { Plan } from '../../shared/plan'
+import type { z } from 'zod'
+import {
+  ApplyResponse, ErrorResponse, EvalHistory, PoDecisionResponse, StateResponse, TraceEvent,
+  type ApplyResult, type Plan, type PlanCheck, type Role, type RunMode,
+} from '../../shared/schemas'
 import { toast } from './toast'
 
-export type State = AppState
+export type State = StateResponse
 export const state = ref<State | null>(null)
 export const loadError = ref<string | null>(null)
 // A prompt another page wants placed in the composer (e.g. an empty state's action).
@@ -16,7 +18,16 @@ export const composer = ref('')
 class FriendlyError extends Error {}
 const friendly = (e: unknown) => (e instanceof FriendlyError ? e.message : 'Something went wrong. Please try again.')
 
-async function call<T>(url: string, body?: unknown): Promise<T> {
+// The server and client share these schemas, so a mismatch here means a stale tab or a
+// server bug. The user gets a plain message; the details go to the console in dev.
+function parseOrWarn<S extends z.ZodType>(schema: S, data: unknown, what: string): z.infer<S> {
+  const r = schema.safeParse(data)
+  if (r.success) return r.data
+  if (import.meta.env.DEV) console.error(`${what} did not match its schema`, r.error.issues, data)
+  throw new FriendlyError('The server sent something this page did not expect. Reload and try again.')
+}
+
+async function call<S extends z.ZodType>(url: string, schema: S, body?: unknown): Promise<z.infer<S>> {
   let res: Response
   try {
     res = await fetch(url, body === undefined
@@ -32,15 +43,16 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
     /* non-JSON error page from a proxy */
   }
   if (!res.ok) {
-    const msg = (data as { error?: string } | null)?.error
+    const err = ErrorResponse.safeParse(data)
+    const msg = err.success ? err.data.error : ''
     throw new FriendlyError(msg || (res.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'Something went wrong. Please try again.'))
   }
-  return data as T
+  return parseOrWarn(schema, data, url)
 }
 
 export async function refresh() {
   try {
-    state.value = await call<State>('/api/state')
+    state.value = await call('/api/state', StateResponse)
     loadError.value = null
   } catch (e) {
     loadError.value = friendly(e)
@@ -49,7 +61,7 @@ export async function refresh() {
 
 export async function setRole(role: Role, quiet = false) {
   try {
-    state.value = await call<State>('/api/role', { role })
+    state.value = await call('/api/role', StateResponse, { role })
     const user = state.value.users.find((u) => u.role === role)
     if (!quiet) toast('info', `Acting as ${state.value.roles[role].label}`, user?.name)
   } catch (e) {
@@ -59,7 +71,7 @@ export async function setRole(role: Role, quiet = false) {
 
 export async function resetSandbox(quiet = false) {
   try {
-    state.value = await call<State>('/api/reset', {})
+    state.value = await call('/api/reset', StateResponse, {})
     clearRun()
     if (!quiet) toast('info', 'Sandbox reset', 'Records restored to the seed data')
   } catch (e) {
@@ -194,10 +206,10 @@ export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
   if (!res.ok || !res.body) {
     let msg = res.status === 429 ? 'Too many runs from your network. Wait a minute and try again.' : 'The run could not start. Please try again.'
     try {
-      const j = (await res.json()) as { error?: string }
-      if (j.error) msg = j.error
+      const j = ErrorResponse.safeParse(await res.json())
+      if (j.success) msg = j.data.error
     } catch {
-      /* keep default */
+      // Not JSON (a proxy error page): keep the default message.
     }
     return failRun(msg)
   }
@@ -216,10 +228,18 @@ export async function startRun(prompt: string, opts: { tour?: boolean } = {}) {
         buf = buf.slice(i + 2)
         const data = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n')
         if (!data) continue
+        let frame: unknown
         try {
-          handle(JSON.parse(data) as TraceEvent)
+          frame = JSON.parse(data)
         } catch {
-          /* ignore a malformed frame rather than kill the run */
+          frame = undefined
+        }
+        const ev = TraceEvent.safeParse(frame)
+        if (ev.success) handle(ev.data)
+        else {
+          // One bad frame should not kill the run; say so in the trace instead.
+          if (import.meta.env.DEV) console.error('Trace event did not match its schema', ev.error.issues, frame)
+          run.steps.push({ key: `s${++stepSeq}`, kind: 'error', message: 'Skipped one step the page could not read.' })
         }
       }
     }
@@ -252,7 +272,7 @@ export async function applyCurrentPlan() {
   if (!run.plan || run.applying) return
   run.applying = true
   try {
-    const r = await call<{ result: ApplyResult; state: State }>(`/api/plans/${encodeURIComponent(run.plan.planId)}/apply`, {})
+    const r = await call(`/api/plans/${encodeURIComponent(run.plan.planId)}/apply`, ApplyResponse, {})
     state.value = r.state
     run.applyResult = r.result
     if (r.result.ok) {
@@ -276,7 +296,7 @@ export async function applyCurrentPlan() {
 export async function discardCurrentPlan() {
   if (!run.plan) return
   try {
-    state.value = await call<State>(`/api/plans/${encodeURIComponent(run.plan.planId)}/discard`, {})
+    state.value = await call(`/api/plans/${encodeURIComponent(run.plan.planId)}/discard`, StateResponse, {})
     run.planStatus = 'discarded'
     toast('info', 'Plan discarded', 'Nothing was written')
   } catch (e) {
@@ -286,7 +306,7 @@ export async function discardCurrentPlan() {
 
 export async function decidePo(poId: string, decision: 'approve' | 'reject') {
   try {
-    const r = await call<{ result: { ok: boolean; message?: string }; state: State }>(`/api/pos/${encodeURIComponent(poId)}/decision`, { decision })
+    const r = await call(`/api/pos/${encodeURIComponent(poId)}/decision`, PoDecisionResponse, { decision })
     state.value = r.state
     if (r.result.ok) toast(decision === 'approve' ? 'ok' : 'info', `${poId} ${decision === 'approve' ? 'approved' : 'rejected'}`, undefined, { action: { label: `View ${poId}`, ref: { kind: 'po', id: poId } } })
     else toast('bad', 'Not allowed', r.result.message)
@@ -295,6 +315,6 @@ export async function decidePo(poId: string, decision: 'approve' | 'reject') {
   }
 }
 
-export async function loadEvals<T>(): Promise<T> {
-  return call<T>('/api/evals')
+export async function loadEvals(): Promise<EvalHistory> {
+  return call('/api/evals', EvalHistory)
 }

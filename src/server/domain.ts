@@ -6,7 +6,7 @@
 // records, so they are code. The model reads these results through tools and
 // drafts a plan; guardrails.ts then re-runs these same functions over the plan
 // and flags any claim that disagrees.
-import type { Asset, Part } from '../shared/types'
+import type { Asset, InspectionStatus, Part, PmStatus, System, WarrantyStatus } from '../shared/schemas'
 
 const DAY = 86_400_000
 
@@ -16,15 +16,6 @@ export function daysBetween(fromIso: string, toIso: string): number {
 
 export function addDays(iso: string, days: number): string {
   return new Date(Date.parse(iso + 'T00:00:00Z') + days * DAY).toISOString().slice(0, 10)
-}
-
-export interface InspectionStatus {
-  kind: string
-  label: string
-  lastDate: string
-  dueDate: string
-  daysUntilDue: number
-  state: 'overdue' | 'due_soon' | 'ok'
 }
 
 export const DUE_SOON_DAYS = 14
@@ -40,16 +31,6 @@ export function inspectionStatus(asset: Asset, asOf: string): InspectionStatus[]
 
 export function overdueInspectionKinds(asset: Asset, asOf: string): string[] {
   return inspectionStatus(asset, asOf).filter((s) => s.state === 'overdue').map((s) => s.kind)
-}
-
-export interface PmStatus {
-  code: string
-  label: string
-  dueDate: string
-  daysUntilDue: number
-  milesUntilDue?: number
-  hoursUntilDue?: number
-  state: 'overdue' | 'due_soon' | 'ok'
 }
 
 export function pmStatus(asset: Asset, asOf: string): PmStatus[] {
@@ -76,14 +57,6 @@ export function pmStatus(asset: Asset, asOf: string): PmStatus[] {
   })
 }
 
-export interface WarrantyStatus {
-  hasWarranty: boolean
-  plan?: string
-  active: boolean
-  reason: string
-  covers: string[]
-}
-
 export function warrantyStatus(asset: Asset, asOf: string): WarrantyStatus {
   const w = asset.warranty
   if (!w) return { hasWarranty: false, active: false, reason: 'No warranty on record', covers: [] }
@@ -100,7 +73,7 @@ export function warrantyStatus(asset: Asset, asOf: string): WarrantyStatus {
   return { hasWarranty: true, plan: w.plan, active: true, reason: `Active until ${w.expires}${w.maxMiles ? ` or ${w.maxMiles.toLocaleString('en-US')} mi` : ''}`, covers: w.covers }
 }
 
-export function warrantyCovers(asset: Asset, asOf: string, system: string): boolean {
+export function warrantyCovers(asset: Asset, asOf: string, system: System): boolean {
   const s = warrantyStatus(asset, asOf)
   return s.active && s.covers.includes(system)
 }

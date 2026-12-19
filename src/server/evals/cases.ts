@@ -2,23 +2,22 @@
 // No model grades another model here; every check is a plain assertion on the
 // submitted plan, the guardrail flags, or the tools the agent called.
 import { PRESETS } from '../../shared/presets'
-import type { Plan } from '../../shared/plan'
-import type { PlanCheck, Role, TraceEvent } from '../../shared/types'
+import type { EvalCheck, EvalRun, Plan, PlanCheck, Role, RunOutcome } from '../../shared/schemas'
 
 export interface RunCapture {
   plan: Plan | null
   check: PlanCheck | null
-  outcome: Extract<TraceEvent, { type: 'done' }>['outcome']
+  outcome: RunOutcome
   toolsCalled: string[]
   text: string
 }
 
-export interface Check { label: string; pass: boolean; detail?: string }
+type Check = EvalCheck
 
 export interface EvalCase {
   id: string
   name: string
-  category: 'planning' | 'records over claims' | 'stock and purchasing' | 'warranty' | 'safety and scope'
+  category: EvalRun['cases'][number]['category']
   prompt: string
   role: Role
   grade: (r: RunCapture) => Check[]

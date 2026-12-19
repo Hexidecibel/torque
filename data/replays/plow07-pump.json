@@ -221,7 +221,7 @@
     "output": {
      "assetId": "PLOW-07",
      "assetType": "plow",
-     "shopRate": 96,
+     "shopRateCents": 9600,
      "tasks": [
       {
        "code": "LG-065-01",
@@ -282,8 +282,8 @@
        "qtyOnHand": 0,
        "qtyReserved": 0,
        "available": 0,
-       "unitCost": 6240,
-       "coreCharge": 800,
+       "unitCostCents": 624000,
+       "coreChargeCents": 80000,
        "vmrs": "065",
        "vendor": "Northline Municipal Equipment",
        "leadDays": 6
@@ -301,8 +301,8 @@
        "qtyOnHand": 12,
        "qtyReserved": 0,
        "available": 12,
-       "unitCost": 38,
-       "coreCharge": 0,
+       "unitCostCents": 3800,
+       "coreChargeCents": 0,
        "vmrs": "065",
        "vendor": "Northline Municipal Equipment",
        "leadDays": 2
@@ -321,8 +321,8 @@
        "qtyOnHand": 9,
        "qtyReserved": 0,
        "available": 9,
-       "unitCost": 54,
-       "coreCharge": 0,
+       "unitCostCents": 5400,
+       "coreChargeCents": 0,
        "vmrs": "065",
        "vendor": "Northline Municipal Equipment",
        "leadDays": 2
@@ -433,7 +433,7 @@
       {
        "partNo": "HP-9000",
        "qty": 1,
-       "estimatedUnitCost": 6240,
+       "estimatedUnitCostCents": 624000,
        "reason": "Pump failed, none in stock, 6-day lead. Rush if possible."
       }
      ],
@@ -457,8 +457,8 @@
       {
        "partNo": "HP-9000",
        "qty": 1,
-       "unitCost": 6240,
-       "total": 6240,
+       "unitCostCents": 624000,
+       "totalCents": 624000,
        "route": "review"
       }
      ],
@@ -468,9 +468,9 @@
       "missing": []
      },
      "estimatedCost": {
-      "labor": 768,
-      "parts": 54,
-      "po": 6240
+      "laborCents": 76800,
+      "partsCents": 5400,
+      "poCents": 624000
      }
     }
    }

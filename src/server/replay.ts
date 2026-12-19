@@ -7,24 +7,15 @@
 // queue behave exactly as they do live.
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { PlanSchema } from '../shared/plan'
 import { PRESETS } from '../shared/presets'
-import type { Role, TraceEvent } from '../shared/types'
+import { Recording, type ReplayReason, type Role, type TraceEvent } from '../shared/schemas'
 import { DATA_DIR, normalizeAssetId, type Sandbox } from './store'
 import { checkPlan } from './agent/guardrails'
 import { newId } from './agent/loop'
-import { REPLAY_COPY, type ReplayReason } from './spend'
+import { REPLAY_COPY } from './spend'
+import { parseOrDie } from './validate'
 
-export interface Recording {
-  id: string
-  prompt: string
-  role: Role
-  model: string
-  promptVersion: string
-  recordedAt: string
-  costUsd: number
-  events: { t: number; e: TraceEvent }[]
-}
+export type { Recording }
 
 let cache: Recording[] | null = null
 export function loadRecordings(): Recording[] {
@@ -36,7 +27,10 @@ export function loadRecordings(): Recording[] {
   } catch {
     files = []
   }
-  cache = files.map((f) => JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Recording)
+  cache = files.map((f) => {
+    const file = path.join(dir, f)
+    return parseOrDie(Recording, JSON.parse(readFileSync(file, 'utf8')), file)
+  })
   return cache
 }
 
@@ -91,7 +85,7 @@ export async function playRecording(o: {
     if (e.type === 'run_started') {
       await o.emit({ ...e, runId: newId('run'), mode: 'replay', replayOf: o.rec.prompt, reason: REPLAY_COPY[o.reason] })
     } else if (e.type === 'plan') {
-      const plan = PlanSchema.parse(e.plan)
+      const plan = e.plan
       const check = checkPlan(o.sb, plan, o.role)
       planId = newId('plan')
       o.sb.plans.set(planId, { planId, runId: 'replay', createdAt: new Date().toISOString(), createdByRole: o.role, plan, check, status: 'draft' })

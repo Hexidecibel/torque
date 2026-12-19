@@ -1,13 +1,7 @@
 // Suggested prompts. The first three are the chips on the first screen; every
 // preset has a recorded run in data/replays/ (bin/record-replays), which is
 // what visitors without an invite key see.
-export interface Preset {
-  id: string
-  label: string
-  assetId: string
-  prompt: string
-  chip: boolean
-}
+import type { Preset } from './schemas'
 
 export const PRESETS: Preset[] = [
   { id: 'bus14-brakes', label: 'Bus 14 grinding brakes', assetId: 'BUS-14', chip: true,

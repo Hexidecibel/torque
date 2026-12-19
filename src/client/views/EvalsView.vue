@@ -3,10 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { loadEvals } from '../lib/api'
 import { apiCost, date, secs, humanize } from '../lib/format'
 import Icon from '../components/Icon.vue'
-
-interface Check { label: string; pass: boolean; detail?: string }
-interface Case { id: string; name: string; category: string; pass: boolean; checks: Check[] }
-interface EvalRun { id: string; at: string; model: string; promptVersion: string; passed: number; total: number; costUsd: number; ms: number; cases: Case[] }
+import type { EvalRun } from '../../shared/schemas'
 
 const runs = ref<EvalRun[] | null>(null)
 const error = ref('')
@@ -18,8 +15,8 @@ async function load() {
   error.value = ''
   runs.value = null
   try {
-    const r = await loadEvals<{ runs: EvalRun[] }>()
-    runs.value = r.runs ?? []
+    const r = await loadEvals()
+    runs.value = r.runs
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Load failed'
   }

@@ -7,14 +7,13 @@
 //   bin/eval --dry           list cases and exit (no API calls)
 //
 // Each case gets a fresh sandbox. A run-wide spend ceiling stops the set early.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PRESETS } from '../../shared/presets'
-import type { TraceEvent } from '../../shared/types'
+import { EvalHistory, Recording, type TraceEvent } from '../../shared/schemas'
 import { DATA_DIR, Sandbox } from '../store'
 import { realClient, runAgent } from '../agent/loop'
 import { MODEL, PROMPT_VERSION } from '../agent/prompt'
-import type { Recording } from '../replay'
 import { CASES, type RunCapture } from './cases'
 
 const MAX_SET_COST_USD = Number(process.env.TORQUE_EVAL_MAX_USD ?? '1.5')
@@ -61,10 +60,11 @@ async function runCase(ec: (typeof CASES)[number]) {
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${ec.id.padEnd(26)} $${out.costUsd.toFixed(3)}  ${out.turns} turns${pass ? '' : '  <- ' + checks.filter((x) => !x.pass).map((x) => x.label + (x.detail ? ` (${x.detail})` : '')).join('; ')}`)
   if (!pass && process.env.TORQUE_EVAL_VERBOSE) console.log(JSON.stringify({ text: cap.text, tools: cap.toolsCalled, plan: cap.plan, flags: cap.check?.flags }, null, 1))
   if (record && PRESETS.some((p) => p.id === ec.id)) {
-    const rec: Recording = {
+    // Parsed before writing, so a recording that would fail at load never lands.
+    const rec = Recording.parse({
       id: ec.id, prompt: ec.prompt, role: ec.role, model: MODEL, promptVersion: PROMPT_VERSION,
       recordedAt: new Date().toISOString(), costUsd: out.costUsd, events,
-    }
+    })
     mkdirSync(path.join(DATA_DIR, 'replays'), { recursive: true })
     writeFileSync(path.join(DATA_DIR, 'replays', `${ec.id}.json`), JSON.stringify(rec, null, 1) + '\n')
   }
@@ -87,8 +87,7 @@ if (done.length < cases.length) console.log(`${cases.length - done.length} case(
 
 if (!only) {
   const file = path.join(DATA_DIR, 'evals', 'history.json')
-  let hist: { runs: unknown[] } = { runs: [] }
-  try { hist = JSON.parse(readFileSync(file, 'utf8')) } catch { /* first run */ }
+  const hist: EvalHistory = existsSync(file) ? EvalHistory.parse(JSON.parse(readFileSync(file, 'utf8'))) : { runs: [] }
   hist.runs.push({
     id: `eval_${new Date().toISOString().replace(/[-:]/g, '').slice(0, 13)}`,
     at: new Date().toISOString(), model: MODEL, promptVersion: PROMPT_VERSION,

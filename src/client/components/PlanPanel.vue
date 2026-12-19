@@ -4,15 +4,16 @@ import { vmrsCode } from '../../shared/vmrs'
 import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel } from '../lib/api'
 import { go, openRef, isOpen } from '../lib/router'
 import { money, humanize } from '../lib/format'
-import type { Permission } from '../../shared/types'
+import { laborCents } from '../../shared/money'
+import type { Permission } from '../../shared/schemas'
 import Help from './Help.vue'
 import EntityLink from './EntityLink.vue'
 import Linkify from './Linkify.vue'
 
 const p = computed(() => run.plan!.plan)
 const check = computed(() => run.plan!.check)
-const rate = computed(() => state.value?.org.laborRate ?? 0)
-const threshold = computed(() => state.value?.org.poReviewThreshold ?? 0)
+const rate = computed(() => state.value?.org.laborRateCents ?? 0)
+const threshold = computed(() => state.value?.org.poReviewThresholdCents ?? 0)
 const partBy = (no: string) => state.value?.parts.find((x) => x.partNo.toUpperCase() === no.toUpperCase())
 const asset = computed(() => state.value?.assets.find((a) => a.id.toUpperCase() === p.value.assetId.toUpperCase()))
 const showDetails = ref(false)
@@ -52,11 +53,11 @@ const rows = computed(() => {
   const out: { kind: string; qty: string; code: string; desc: string; hrs: string; amt: number; chip: string; st: string; title?: string }[] = []
   for (const l of p.value.laborLines) {
     const t = splitTask(l.task)
-    out.push({ kind: 'Labor', qty: '', code: t.code, desc: t.desc, hrs: l.hours.toFixed(1), amt: l.hours * rate.value, chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Added' : 'Draft' })
+    out.push({ kind: 'Labor', qty: '', code: t.code, desc: t.desc, hrs: l.hours.toFixed(1), amt: laborCents(l.hours, rate.value), chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Added' : 'Draft' })
   }
   for (const r of p.value.partReservations) {
     const part = partBy(r.partNo)
-    out.push({ kind: 'Part', qty: String(r.qty), code: r.partNo, desc: part?.description ?? '', hrs: '', amt: (part?.unitCost ?? 0) * r.qty,
+    out.push({ kind: 'Part', qty: String(r.qty), code: r.partNo, desc: part?.description ?? '', hrs: '', amt: (part?.unitCostCents ?? 0) * r.qty,
       chip: applied.value ? 'ok' : 'pending', st: applied.value ? 'Reserved' : 'Reserve', title: part ? `Bin ${part.bin} · ${part.qtyOnHand - part.qtyReserved} available` : undefined })
   }
   for (const po of p.value.poRequests) {
@@ -65,7 +66,7 @@ const rows = computed(() => {
     const part = partBy(po.partNo)
     const review = route?.route === 'review'
     out.push({
-      kind: 'PO', qty: String(po.qty), code: po.partNo, desc: part?.description ?? po.reason, hrs: '', amt: route?.total ?? po.qty * po.estimatedUnitCost,
+      kind: 'PO', qty: String(po.qty), code: po.partNo, desc: part?.description ?? po.reason, hrs: '', amt: route?.totalCents ?? po.qty * po.estimatedUnitCostCents,
       chip: made ? (made.status === 'pending_review' ? 'warn' : 'ok') : review ? 'warn' : 'pending',
       st: made ? `${made.id} · ${made.status === 'pending_review' ? 'review' : 'sent'}` : review ? 'Needs review' : 'Auto-submit',
       title: part ? `${part.vendor} · ${part.leadDays}d lead` : undefined,
@@ -75,11 +76,11 @@ const rows = computed(() => {
   return out
 })
 const est = computed(() => check.value.estimatedCost)
-const total = computed(() => est.value.labor + est.value.parts + est.value.po)
+const total = computed(() => est.value.laborCents + est.value.partsCents + est.value.poCents)
 const hours = computed(() => p.value.laborLines.reduce((n, l) => n + l.hours, 0))
 const core = computed(() => {
   let n = 0
-  for (const r of [...p.value.partReservations, ...p.value.poRequests]) n += (partBy(r.partNo)?.coreCharge ?? 0) * r.qty
+  for (const r of [...p.value.partReservations, ...p.value.poRequests]) n += (partBy(r.partNo)?.coreChargeCents ?? 0) * r.qty
   return n
 })
 const nothing = computed(() => !p.value.workOrder && !rows.value.length)
@@ -141,7 +142,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         <tfoot>
           <tr>
             <td colspan="2" class="muted">Total</td>
-            <td colspan="2" class="dim tsplit">Labor {{ money(est.labor) }} · Parts {{ money(est.parts) }} · PO {{ money(est.po) }}<template v-if="core"> · Core {{ money(core) }}</template></td>
+            <td colspan="2" class="dim tsplit">Labor {{ money(est.laborCents) }} · Parts {{ money(est.partsCents) }} · PO {{ money(est.poCents) }}<template v-if="core"> · Core {{ money(core) }}</template></td>
             <td class="num hide-sm">{{ hours.toFixed(1) }}</td>
             <td class="num strong">{{ money(total) }}</td>
             <td><span class="dim" :title="`POs over ${money(threshold)} wait for a person`">Review &gt; {{ money(threshold) }}</span></td>

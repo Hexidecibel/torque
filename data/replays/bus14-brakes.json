@@ -256,7 +256,7 @@
     "output": {
      "assetId": "BUS-14",
      "assetType": "school_bus",
-     "shopRate": 96,
+     "shopRateCents": 9600,
      "tasks": [
       {
        "code": "LG-013-01",
@@ -369,8 +369,8 @@
        "qtyOnHand": 6,
        "qtyReserved": 0,
        "available": 6,
-       "unitCost": 186,
-       "coreCharge": 0,
+       "unitCostCents": 18600,
+       "coreChargeCents": 0,
        "vmrs": "013",
        "vendor": "Midstate Truck Parts",
        "leadDays": 2
@@ -386,8 +386,8 @@
        "qtyOnHand": 0,
        "qtyReserved": 0,
        "available": 0,
-       "unitCost": 418,
-       "coreCharge": 0,
+       "unitCostCents": 41800,
+       "coreChargeCents": 0,
        "vmrs": "013",
        "vendor": "Midstate Truck Parts",
        "leadDays": 3
@@ -405,8 +405,8 @@
        "qtyOnHand": 4,
        "qtyReserved": 1,
        "available": 3,
-       "unitCost": 92.5,
-       "coreCharge": 25,
+       "unitCostCents": 9250,
+       "coreChargeCents": 2500,
        "vmrs": "013",
        "vendor": "Midstate Truck Parts",
        "leadDays": 2
@@ -424,8 +424,8 @@
        "qtyOnHand": 3,
        "qtyReserved": 0,
        "available": 3,
-       "unitCost": 71,
-       "coreCharge": 0,
+       "unitCostCents": 7100,
+       "coreChargeCents": 0,
        "vmrs": "013",
        "vendor": "Midstate Truck Parts",
        "leadDays": 2
@@ -505,7 +505,7 @@
       {
        "partNo": "RT-2210",
        "qty": 2,
-       "estimatedUnitCost": 418,
+       "estimatedUnitCostCents": 41800,
        "reason": "Front rotors, both sides. 0 on hand, and rotors are past or near the discard limit."
       }
      ],
@@ -529,8 +529,8 @@
       {
        "partNo": "RT-2210",
        "qty": 2,
-       "unitCost": 418,
-       "total": 836,
+       "unitCostCents": 41800,
+       "totalCents": 83600,
        "route": "auto_submit"
       }
      ],
@@ -540,9 +540,9 @@
       "missing": []
      },
      "estimatedCost": {
-      "labor": 432,
-      "parts": 186,
-      "po": 836
+      "laborCents": 43200,
+      "partsCents": 18600,
+      "poCents": 83600
      }
     }
    }

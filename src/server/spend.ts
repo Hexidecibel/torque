@@ -14,6 +14,8 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { z } from 'zod'
+import { InviteFile, SpendFile, type InviteRecord, type ReplayReason } from '../shared/schemas'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const STATE_DIR = process.env.TORQUE_STATE_DIR || path.join(ROOT, 'state')
@@ -23,28 +25,25 @@ export const dailyCapUsd = () => Number(process.env.TORQUE_DAILY_CAP_USD ?? '2')
 export const perIpRunsPerHour = () => Number(process.env.TORQUE_PER_IP_RUNS ?? '20')
 export const DEFAULT_KEY_CAP_USD = 1
 
-export interface InviteRecord {
-  id: string
-  label: string
-  hash: string
-  createdAt: string
-  capUsd: number
-  revoked: boolean
-}
-
-interface InviteFile { invites: InviteRecord[] }
-interface SpendFile { day: string; totalUsd: number; byKey: Record<string, number>; liveRuns: number }
+export type { InviteRecord }
 
 export function hashKey(key: string): string {
   return createHash('sha256').update(key).digest('hex')
 }
 
-function readJson<T>(file: string, fallback: T): T {
+// A missing or unreadable state file falls back to empty, but a file that
+// parses and does not match its schema is logged: that is a bug, not a fresh box.
+function readJson<T extends z.ZodType>(file: string, schema: T, fallback: z.infer<T>): z.infer<T> {
+  let raw: unknown
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as T
+    raw = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
     return fallback
   }
+  const r = schema.safeParse(raw)
+  if (r.success) return r.data
+  console.error(`[state] ${path.basename(file)} does not match its schema: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
+  return fallback
 }
 
 export function writeJsonAtomic(file: string, data: unknown) {
@@ -64,7 +63,7 @@ export function loadInvites(): InviteFile {
   const f = invitesFile()
   if (!existsSync(f)) return { invites: [] }
   const mtimeMs = statSync(f).mtimeMs
-  if (!inviteCache || inviteCache.mtimeMs !== mtimeMs) inviteCache = { mtimeMs, data: readJson<InviteFile>(f, { invites: [] }) }
+  if (!inviteCache || inviteCache.mtimeMs !== mtimeMs) inviteCache = { mtimeMs, data: readJson(f, InviteFile, { invites: [] }) }
   return inviteCache.data
 }
 
@@ -82,7 +81,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 let spend: SpendFile | null = null
 function ledger(): SpendFile {
-  if (!spend) spend = readJson<SpendFile>(spendFile(), { day: today(), totalUsd: 0, byKey: {}, liveRuns: 0 })
+  if (!spend) spend = readJson(spendFile(), SpendFile, { day: today(), totalUsd: 0, byKey: {}, liveRuns: 0 })
   if (spend.day !== today()) spend = { day: today(), totalUsd: 0, byKey: spend.byKey, liveRuns: 0 }
   return spend
 }
@@ -117,8 +116,6 @@ export function noteIpRun(ip: string, now = Date.now()) {
   ipRunsThisHour(ip, now)
   ipRuns.get(ip)!.push(now)
 }
-
-export type ReplayReason = 'no_invite' | 'daily_cap' | 'key_cap' | 'ip_limit' | 'no_api_key' | 'tour'
 
 export const REPLAY_COPY: Record<ReplayReason, string> = {
   no_invite: "Live mode is invite-only. You're watching recorded runs.",

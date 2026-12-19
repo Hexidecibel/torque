@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { state, roleLabel } from '../../lib/api'
 import { findWo, findPart, findAsset } from '../../lib/entities'
 import { humanize, money, date, time } from '../../lib/format'
+import { laborCents } from '../../../shared/money'
 import { vmrsCode } from '../../../shared/vmrs'
 import EntityLink from '../EntityLink.vue'
 import Linkify from '../Linkify.vue'
@@ -10,13 +11,13 @@ import Linkify from '../Linkify.vue'
 const props = defineProps<{ id: string }>()
 const w = computed(() => findWo(props.id)!)
 const asset = computed(() => findAsset(w.value.assetId))
-const rate = computed(() => state.value?.org.laborRate ?? 0)
+const rate = computed(() => state.value?.org.laborRateCents ?? 0)
 const SOURCE: Record<string, string> = {
   dvir: 'DVIR defect', pm: 'Scheduled PM', inspection: 'Inspection finding', road_call: 'Road call', tech_found: 'Found by tech', driver_report: 'Driver report', plan: 'Agent plan',
 }
 const labor = computed(() => w.value.laborLines?.length ? w.value.laborLines : w.value.laborHours ? [{ task: humanize(w.value.system), hours: w.value.laborHours }] : [])
 const parts = computed(() => w.value.parts.map((p) => ({ ...p, part: findPart(p.partNo) })))
-const total = computed(() => labor.value.reduce((n, l) => n + l.hours * rate.value, 0) + parts.value.reduce((n, p) => n + (p.part?.unitCost ?? 0) * p.qty, 0) + (w.value.sublet?.cost ?? 0))
+const total = computed(() => labor.value.reduce((n, l) => n + laborCents(l.hours, rate.value), 0) + parts.value.reduce((n, p) => n + (p.part?.unitCostCents ?? 0) * p.qty, 0) + (w.value.sublet?.costCents ?? 0))
 const audit = computed(() => (state.value?.audit ?? []).filter((a) => (w.value.planId && a.planId === w.value.planId) || a.detail.includes(w.value.id)).slice().reverse())
 const timeline = computed(() => {
   const out: { at: string; what: string; who?: string; plan?: string }[] = []
@@ -54,9 +55,9 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
     <table class="tbl">
       <thead><tr><th>Line</th><th>Description</th><th class="num">Qty/Hrs</th><th class="num">Amount</th></tr></thead>
       <tbody>
-        <tr v-for="(l, i) in labor" :key="`l${i}`"><td class="muted">Labor</td><td class="clip">{{ l.task }}</td><td class="num">{{ l.hours.toFixed(1) }}</td><td class="num">{{ money(l.hours * rate) }}</td></tr>
-        <tr v-for="p in parts" :key="p.partNo"><td class="nowrap"><EntityLink kind="part" :id="p.partNo" class="mono" /></td><td class="clip">{{ p.part?.description }}</td><td class="num">{{ p.qty }}</td><td class="num">{{ money((p.part?.unitCost ?? 0) * p.qty) }}</td></tr>
-        <tr v-if="w.sublet"><td class="muted">Sublet</td><td class="clip">{{ w.sublet.vendor }} · {{ w.sublet.description }}</td><td /><td class="num">{{ money(w.sublet.cost) }}</td></tr>
+        <tr v-for="(l, i) in labor" :key="`l${i}`"><td class="muted">Labor</td><td class="clip">{{ l.task }}</td><td class="num">{{ l.hours.toFixed(1) }}</td><td class="num">{{ money(laborCents(l.hours, rate)) }}</td></tr>
+        <tr v-for="p in parts" :key="p.partNo"><td class="nowrap"><EntityLink kind="part" :id="p.partNo" class="mono" /></td><td class="clip">{{ p.part?.description }}</td><td class="num">{{ p.qty }}</td><td class="num">{{ money((p.part?.unitCostCents ?? 0) * p.qty) }}</td></tr>
+        <tr v-if="w.sublet"><td class="muted">Sublet</td><td class="clip">{{ w.sublet.vendor }} · {{ w.sublet.description }}</td><td /><td class="num">{{ money(w.sublet.costCents) }}</td></tr>
         <tr v-if="!labor.length && !parts.length && !w.sublet"><td colspan="4" class="dim">No lines</td></tr>
       </tbody>
       <tfoot><tr><td colspan="3" class="muted">Total</td><td class="num strong">{{ money(total) }}</td></tr></tfoot>

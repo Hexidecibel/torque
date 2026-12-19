@@ -4,10 +4,14 @@ import { getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { streamSSE } from 'hono/streaming'
 import { getConnInfo } from '@hono/node-server/conninfo'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { ROLES, type Role, type TraceEvent } from '../shared/types'
+import {
+  EvalHistory, PoDecisionRequest, RoleRequest, RunRequest,
+  type HealthResponse, type StateResponse, type TraceEvent,
+} from '../shared/schemas'
 import { PRESETS } from '../shared/presets'
+import { parseOrDie, readBody } from './validate'
 import { DATA_DIR, getSandbox, newSessionId, resetSandbox, SESSION_TTL_MS, type Sandbox } from './store'
 import { applyPlan, decidePo } from './apply'
 import { LIMITS, realClient, runAgent, type MessagesClient } from './agent/loop'
@@ -85,17 +89,17 @@ export function createApp(opts: AppOptions = {}) {
     await next()
   })
 
-  app.get('/api/health', (c) => c.json({ ok: true, model: MODEL, promptVersion: PROMPT_VERSION, replays: loadRecordings().length }))
+  app.get('/api/health', (c) => c.json<HealthResponse>({ ok: true, model: MODEL, promptVersion: PROMPT_VERSION, replays: loadRecordings().length }))
 
   app.get('/api/state', (c) => c.json(stateOf(c)))
 
   app.post('/api/role', async (c) => {
-    const body = await safeJson(c)
-    const role = body?.role as Role
-    if (!ROLES.includes(role)) return c.json({ error: 'Unknown role.' }, 400)
+    const body = await readBody(c, RoleRequest)
+    if (!body.ok) return body.res
+    const { role } = body.data
     const sb = c.get('sb')
     if (sb.role !== role) {
-      sb.log({ planId: null, actor: sb.userFor(role).name, role, action: 'role_switched', detail: `Acting as ${sb.data.roles[role as Role].label}`, ok: true })
+      sb.log({ planId: null, actor: sb.userFor(role).name, role, action: 'role_switched', detail: `Acting as ${sb.data.roles[role].label}`, ok: true })
     }
     sb.role = role
     return c.json(stateOf(c))
@@ -124,27 +128,24 @@ export function createApp(opts: AppOptions = {}) {
   })
 
   app.post('/api/pos/:id/decision', async (c) => {
-    const body = await safeJson(c)
-    const decision = body?.decision
-    if (decision !== 'approve' && decision !== 'reject') return c.json({ error: 'Decision must be approve or reject.' }, 400)
+    const body = await readBody(c, PoDecisionRequest)
+    if (!body.ok) return body.res
+    const { decision } = body.data
     const sb = c.get('sb')
     const result = decidePo(sb, c.req.param('id').slice(0, 20), decision, sb.role)
     return c.json({ result, state: stateOf(c) })
   })
 
   app.get('/api/evals', (c) => {
-    try {
-      return c.json(JSON.parse(readFileSync(path.join(DATA_DIR, 'evals', 'history.json'), 'utf8')))
-    } catch {
-      return c.json({ runs: [] })
-    }
+    const file = path.join(DATA_DIR, 'evals', 'history.json')
+    if (!existsSync(file)) return c.json<EvalHistory>({ runs: [] })
+    return c.json<EvalHistory>(parseOrDie(EvalHistory, JSON.parse(readFileSync(file, 'utf8')), file))
   })
 
   app.post('/api/runs', async (c) => {
-    const body = await safeJson(c)
-    const prompt = typeof body?.prompt === 'string' ? body.prompt.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').trim() : ''
-    if (prompt.length < 3) return c.json({ error: 'Describe what the vehicle needs, for example "Bus 14 is grinding when braking."' }, 400)
-    if (prompt.length > LIMITS.maxPromptChars) return c.json({ error: `Keep the request under ${LIMITS.maxPromptChars} characters.` }, 400)
+    const body = await readBody(c, RunRequest)
+    if (!body.ok) return body.res
+    const { prompt, tour } = body.data
 
     const sid = c.get('sid')
     if (activeRuns.has(sid)) return c.json({ error: 'A run is already in progress in this tab. Wait for it to finish.' }, 409)
@@ -154,7 +155,7 @@ export function createApp(opts: AppOptions = {}) {
     const ip = c.get('ip')
     let decision = decideMode(invite, ip)
     // The guided tour always plays the recorded run: it must cost nothing.
-    if (body?.tour === true) decision = { mode: 'replay', reason: 'tour' }
+    if (tour) decision = { mode: 'replay', reason: 'tour' }
     // Global concurrency guard for live runs; overflow is replayed, not refused.
     if (decision.mode === 'live' && liveRunsInFlight >= 4) decision = { mode: 'replay', reason: 'ip_limit' }
     const role = sb.role
@@ -211,15 +212,6 @@ export function createApp(opts: AppOptions = {}) {
   return app
 }
 
-async function safeJson(c: Context): Promise<Record<string, unknown> | null> {
-  try {
-    const v = await c.req.json()
-    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
-
 // A reverse proxy appends the real client to X-Forwarded-For; only believe that header
 // when the TCP peer is loopback (i.e. the proxy itself).
 function clientIp(c: Context): string {
@@ -237,7 +229,7 @@ function clientIp(c: Context): string {
   return peer
 }
 
-function stateOf(c: Context<Env>) {
+function stateOf(c: Context<Env>): StateResponse {
   const sb = c.get('sb')
   const invite = c.get('invite')
   const ip = c.get('ip')
@@ -245,7 +237,7 @@ function stateOf(c: Context<Env>) {
   const asOf = sb.asOf
   return {
     org: sb.data.org,
-    yards: sb.data.yards ?? [],
+    yards: sb.data.yards,
     role: sb.role,
     roles: sb.data.roles,
     users: sb.data.users,
@@ -288,4 +280,3 @@ function stateOf(c: Context<Env>) {
   }
 }
 
-export type AppState = ReturnType<typeof stateOf>

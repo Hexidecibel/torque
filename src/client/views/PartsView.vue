@@ -23,7 +23,7 @@ const stats = computed(() => ({
   skus: parts.value.length,
   out: parts.value.filter((p) => p.available === 0).length,
   reserved: parts.value.reduce((n, p) => n + p.qtyReserved, 0),
-  value: parts.value.reduce((n, p) => n + p.qtyOnHand * p.unitCost, 0),
+  value: parts.value.reduce((n, p) => n + p.qtyOnHand * p.unitCostCents, 0),
 }))
 </script>
 
@@ -63,7 +63,7 @@ const stats = computed(() => ({
               <td class="num hide-sm">{{ p.qtyOnHand }}</td>
               <td class="num hide-sm muted">{{ p.qtyReserved || '' }}</td>
               <td class="num" :class="{ 'bad-t': p.available === 0, 'warn-t': p.available > 0 && p.available <= 2 }">{{ p.available }}</td>
-              <td class="num">{{ money(p.unitCost) }}<span v-if="p.coreCharge" class="dim" :title="`Core charge ${money(p.coreCharge)}`"> +c</span></td>
+              <td class="num">{{ money(p.unitCostCents) }}<span v-if="p.coreChargeCents" class="dim" :title="`Core charge ${money(p.coreChargeCents)}`"> +c</span></td>
               <td class="hide-sm muted nowrap" :title="`${p.leadDays}d lead`">{{ p.vendor }} · {{ p.leadDays }}d</td>
             </tr>
           </tbody>

@@ -4,7 +4,7 @@ import { ROUTES, currentPath, go, onLinkClick, subCrumb, fullRef } from './lib/r
 import { refTitle } from './lib/entities'
 import { state, loadError, refresh, setRole, resetSandbox, pendingPos, run } from './lib/api'
 import { tour, startTour, shouldAutoStart } from './lib/tour'
-import type { Role } from '../shared/types'
+import type { Role } from '../shared/schemas'
 import Logo from './components/Logo.vue'
 import Icon from './components/Icon.vue'
 import Help from './components/Help.vue'

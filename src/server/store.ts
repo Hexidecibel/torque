@@ -5,16 +5,19 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
-import type {
-  AuditEntry, Part, PurchaseOrder, Role, Seed, StoredPlan, WorkOrder,
-} from '../shared/types'
+import { Seed, type AuditEntry, type Part, type PurchaseOrder, type Role, type StoredPlan, type WorkOrder } from '../shared/schemas'
+import { parseOrDie } from './validate'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data')
 
 let seedCache: Seed | null = null
+
 export function loadSeed(): Seed {
-  if (!seedCache) seedCache = JSON.parse(readFileSync(path.join(DATA_DIR, 'seed.json'), 'utf8')) as Seed
+  if (!seedCache) {
+    const file = path.join(DATA_DIR, 'seed.json')
+    seedCache = parseOrDie(Seed, JSON.parse(readFileSync(file, 'utf8')), file)
+  }
   return seedCache
 }
 

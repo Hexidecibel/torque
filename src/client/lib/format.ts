@@ -1,9 +1,9 @@
-const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
-const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+import { formatCents } from '../../shared/money'
+
 const int = new Intl.NumberFormat('en-US')
 
-export const money = (n: number) => (Number.isInteger(n) && Math.abs(n) >= 100 ? usd0.format(n) : usd2.format(n))
-export const money2 = (n: number) => usd2.format(n)
+// Every amount on the wire is integer cents.
+export const money = formatCents
 export const count = (n: number) => int.format(n)
 export function apiCost(n: number) {
   if (n === 0) return '$0.00'

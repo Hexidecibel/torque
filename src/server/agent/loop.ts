@@ -4,15 +4,14 @@
 // stops at the plan instead of acting on it.
 import Anthropic from '@anthropic-ai/sdk'
 import { randomBytes } from 'node:crypto'
-import { PlanSchema } from '../../shared/plan'
-import type { Role, TraceEvent } from '../../shared/types'
+import { MAX_PROMPT_CHARS, PlanSchema, type RunMode, type RunOutcome as Outcome, type Role, type TraceEvent } from '../../shared/schemas'
 import type { Sandbox } from '../store'
 import { TOOLS, ToolInputError, runReadTool } from './tools'
 import { MODEL, SYSTEM_PROMPT, wrapRequest } from './prompt'
 import { checkPlan } from './guardrails'
 
 export const LIMITS = {
-  maxPromptChars: 600,
+  maxPromptChars: MAX_PROMPT_CHARS,
   maxTurns: 8,
   maxTokens: 8000,
   maxToolResultChars: 6000,
@@ -49,14 +48,14 @@ export interface RunOptions {
   client: MessagesClient
   emit: (e: TraceEvent) => void | Promise<void>
   signal?: AbortSignal
-  mode?: 'live' | 'mock'
+  mode?: Exclude<RunMode, 'replay'>
 }
 
 export interface RunOutcome {
   runId: string
   costUsd: number
   turns: number
-  outcome: Extract<TraceEvent, { type: 'done' }>['outcome']
+  outcome: Outcome
   planId?: string
 }
 

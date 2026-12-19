@@ -10,7 +10,7 @@ import { chromium, type Browser, type Page } from 'playwright-core'
 import { spawn, execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { PlanSchema } from '../../shared/plan'
+import { PlanSchema } from '../../shared/schemas'
 import { PRESETS } from '../../shared/presets'
 
 const root = join(import.meta.dirname, '../../..')

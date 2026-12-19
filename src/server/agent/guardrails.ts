@@ -3,8 +3,8 @@
 // never from the model's prose, and runs twice: when the plan is drafted (so a
 // person sees the problems before approving) and again at Apply time against
 // whatever the records look like by then.
-import type { Plan } from '../../shared/plan'
-import type { GuardrailFlag, Permission, PlanCheck, Role } from '../../shared/types'
+import type { GuardrailFlag, Permission, Plan, PlanCheck, Role } from '../../shared/schemas'
+import { formatCents as money, laborCents } from '../../shared/money'
 import type { Sandbox } from '../store'
 import { available, inspectionStatus, warrantyCovers, warrantyStatus } from '../domain'
 
@@ -32,11 +32,9 @@ const PERMISSION_LABEL: Record<Permission, string> = {
 }
 export const permissionLabel = (p: Permission) => PERMISSION_LABEL[p]
 
-const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-
 export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
   const flags: GuardrailFlag[] = []
-  const threshold = sb.data.org.poReviewThreshold
+  const threshold = sb.data.org.poReviewThresholdCents
   const asset = sb.asset(plan.assetId)
 
   if (!asset) {
@@ -116,7 +114,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
       flags.push({ code: 'UNKNOWN_PART', severity: 'block', message: `Part "${r.partNo}" is not in the parts catalog. It may have been made up.` })
       continue
     }
-    partsCost += part.unitCost * r.qty
+    partsCost += part.unitCostCents * r.qty
     if (asset && !part.fits.includes(asset.type)) {
       flags.push({ code: 'PART_DOES_NOT_FIT', severity: 'warn', message: `${part.partNo} (${part.description}) is not listed as fitting a ${asset.type.replace('_', ' ')}.` })
     }
@@ -139,22 +137,23 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
       flags.push({ code: 'UNKNOWN_PART', severity: 'block', message: `PO for "${po.partNo}", which is not in the parts catalog. It may have been made up.` })
       continue
     }
-    const total = part.unitCost * po.qty
-    poCost += total
-    const route = total > threshold ? 'review' : 'auto_submit'
-    poRouting.push({ partNo: part.partNo, qty: po.qty, unitCost: part.unitCost, total, route })
+    const totalCents = part.unitCostCents * po.qty
+    poCost += totalCents
+    const route = totalCents > threshold ? 'review' : 'auto_submit'
+    poRouting.push({ partNo: part.partNo, qty: po.qty, unitCostCents: part.unitCostCents, totalCents, route })
     if (route === 'review') {
       flags.push({
         code: 'PO_NEEDS_REVIEW', severity: 'info',
-        message: `PO for ${po.qty} x ${part.partNo} totals ${money(total)}, over the ${money(threshold)} limit. It will go to the fleet manager's review queue, not straight to the vendor.`,
+        message: `PO for ${po.qty} x ${part.partNo} totals ${money(totalCents)}, over the ${money(threshold)} limit. It will go to the fleet manager's review queue, not straight to the vendor.`,
       })
     }
-    const est = po.estimatedUnitCost
-    if (part.unitCost > 0 && Math.abs(est - part.unitCost) / part.unitCost > 0.1) {
+    const est = po.estimatedUnitCostCents
+    // Integer compare for "more than 10% off": |est - cost| * 10 > cost.
+    if (part.unitCostCents > 0 && Math.abs(est - part.unitCostCents) * 10 > part.unitCostCents) {
       flags.push({
         code: 'PO_COST_MISMATCH', severity: 'warn',
-        message: `Plan estimates ${money(est)} each for ${part.partNo}; the catalog says ${money(part.unitCost)}. The catalog price is used.`,
-        expected: money(part.unitCost), claimed: money(est),
+        message: `Plan estimates ${money(est)} each for ${part.partNo}; the catalog says ${money(part.unitCostCents)}. The catalog price is used.`,
+        expected: money(part.unitCostCents), claimed: money(est),
       })
     }
     const reserving = plan.partReservations.filter((r) => r.partNo.toUpperCase() === part.partNo.toUpperCase()).reduce((n, r) => n + r.qty, 0)
@@ -172,8 +171,8 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
     })
   }
 
-  const labor = plan.laborLines.reduce((n, l) => n + l.hours, 0) * sb.data.org.laborRate
-  return { flags, poRouting, permission, estimatedCost: { labor, parts: partsCost, po: poCost } }
+  const hours = plan.laborLines.reduce((n, l) => n + l.hours, 0)
+  return { flags, poRouting, permission, estimatedCost: { laborCents: laborCents(hours, sb.data.org.laborRateCents), partsCents: partsCost, poCents: poCost } }
 }
 
 export function hasBlockingFlags(check: PlanCheck, ignore: string[] = []): boolean {

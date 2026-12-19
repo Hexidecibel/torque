@@ -8,7 +8,7 @@ import Linkify from '../Linkify.vue'
 
 const props = defineProps<{ id: string }>()
 const po = computed(() => findPo(props.id)!)
-const thr = computed(() => state.value?.org.poReviewThreshold ?? 0)
+const thr = computed(() => state.value?.org.poReviewThresholdCents ?? 0)
 const canApprove = computed(() => !!state.value && state.value.roles[state.value.role].permissions.includes('approve_po'))
 const busy = ref(false)
 async function decide(d: 'approve' | 'reject') {
@@ -33,12 +33,12 @@ const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Ne
     </div>
     <table class="tbl">
       <thead><tr><th>Part #</th><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
-      <tbody><tr><td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td><td class="clip">{{ po.description }}</td><td class="num">{{ po.qty }}</td><td class="num">{{ money(po.unitCost) }}</td><td class="num">{{ money(po.total) }}</td></tr></tbody>
-      <tfoot><tr><td colspan="4" class="muted">Total</td><td class="num strong">{{ money(po.total) }}</td></tr></tfoot>
+      <tbody><tr><td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td><td class="clip">{{ po.description }}</td><td class="num">{{ po.qty }}</td><td class="num">{{ money(po.unitCostCents) }}</td><td class="num">{{ money(po.totalCents) }}</td></tr></tbody>
+      <tfoot><tr><td colspan="4" class="muted">Total</td><td class="num strong">{{ money(po.totalCents) }}</td></tr></tfoot>
     </table>
     <div class="dsec">
       <div class="label">Approval</div>
-      <div :class="po.total > thr ? 'warn-t' : 'muted'">{{ po.total > thr ? `Over the ${money(thr)} limit · a fleet manager decides` : `Under ${money(thr)} · submitted without review` }}</div>
+      <div :class="po.totalCents > thr ? 'warn-t' : 'muted'">{{ po.totalCents > thr ? `Over the ${money(thr)} limit · a fleet manager decides` : `Under ${money(thr)} · submitted without review` }}</div>
       <div class="muted"><Linkify :text="po.reason" /></div>
       <div v-if="po.status === 'pending_review'" class="dact">
         <span v-if="!canApprove" class="dim">{{ roleLabel(state!.role) }} can't approve</span>

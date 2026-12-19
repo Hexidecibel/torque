@@ -52,7 +52,7 @@ const ACTION_TONE: Record<string, string> = {
         Purchase orders
         <span class="count">{{ pendingPos.length }} to review</span>
         <span class="sp" />
-        <span class="dim thr">Review &gt; {{ money(state!.org.poReviewThreshold) }}</span>
+        <span class="dim thr">Review &gt; {{ money(state!.org.poReviewThresholdCents) }}</span>
         <Help label="About PO review">POs over the limit stop here for a fleet manager, routed on the catalog price, never the model's estimate.</Help>
       </div>
       <div class="tbox">
@@ -68,7 +68,7 @@ const ACTION_TONE: Record<string, string> = {
               <td class="nowrap hide-sm"><EntityLink kind="part" :id="po.partNo" class="mono" /></td>
               <td class="hide-sm clip grow" :title="po.reason">{{ po.description }}</td>
               <td class="nowrap hide-sm"><EntityLink kind="asset" :id="po.assetId" class="mono" /></td>
-              <td class="num">{{ money(po.total) }}</td>
+              <td class="num">{{ money(po.totalCents) }}</td>
               <td class="hide-sm muted nowrap"><EntityLink kind="tech" :id="po.requestedBy" /></td>
               <td class="hide-sm"><span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span></td>
               <td class="num nowrap">

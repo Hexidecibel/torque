@@ -28,7 +28,7 @@ beforeEach(() => {
   _resetSpendForTests()
   delete process.env.TORQUE_DAILY_CAP_USD
   process.env.ANTHROPIC_API_KEY = 'sk-test-not-real'
-  writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '', capUsd: 1, revoked: false }] })
+  writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: false }] })
   responses = bus14Responses()
 })
 
@@ -130,7 +130,7 @@ describe('runs', () => {
     expect(ev.some((e) => e.type === 'error')).toBe(false)
   })
   it('a revoked invite is treated as no invite', async () => {
-    writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '', capUsd: 1, revoked: true }] })
+    writeJsonAtomic(path.join(STATE_DIR, 'invites.json'), { invites: [{ id: 'inv_1', label: 'test', hash: hashKey(KEY), createdAt: '2026-12-18T00:00:00Z', capUsd: 1, revoked: true }] })
     const sid = await session()
     const st = await (await app.request('/api/state', { headers: { cookie: `${sid}; tq_inv=${KEY}` } })).json()
     expect(st.spend).toMatchObject({ mode: 'replay', invited: false })

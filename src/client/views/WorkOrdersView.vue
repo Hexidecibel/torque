@@ -58,7 +58,7 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
               <td class="hide-sm nowrap muted">{{ shortDate(w.opened) }}</td>
               <td class="hide-sm muted nowrap">{{ w.source ? SOURCE[w.source] : '—' }}</td>
               <td class="hide-sm muted" :title="humanize(w.system)"><EntityLink kind="vmrs" :id="w.vmrs ?? vmrsCode(w.system)" class="mono" /></td>
-              <td class="clip m2 grow" :title="w.complaint ?? w.summary"><span class="lc2">{{ w.summary }}<span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.cost) }}</span><span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span></span></td>
+              <td class="clip m2 grow" :title="w.complaint ?? w.summary"><span class="lc2">{{ w.summary }}<span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.costCents) }}</span><span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span></span></td>
               <td class="num hide-sm">{{ w.laborHours ? w.laborHours.toFixed(1) : '' }}</td>
               <td class="hide-sm muted clip">{{ w.chargeTo ?? '' }}</td>
               <td><span class="chip" :class="chip(w.status)">{{ humanize(w.status) }}</span></td>

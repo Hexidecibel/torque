@@ -24,8 +24,8 @@ const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Re
         <dt>Bin</dt><dd class="mono">{{ p.bin }}</dd>
         <dt>VMRS</dt><dd><EntityLink v-if="p.vmrs" kind="vmrs" :id="p.vmrs" class="mono" /> <span class="dim">{{ humanize(p.system) }}</span></dd>
         <dt>Vendor</dt><dd>{{ p.vendor }} <span class="dim">· {{ p.leadDays }}d lead</span></dd>
-        <dt>Unit cost</dt><dd>{{ money(p.unitCost) }}</dd>
-        <template v-if="p.coreCharge"><dt>Core</dt><dd>{{ money(p.coreCharge) }} <span class="dim">refunded on return</span></dd></template>
+        <dt>Unit cost</dt><dd>{{ money(p.unitCostCents) }}</dd>
+        <template v-if="p.coreChargeCents"><dt>Core</dt><dd>{{ money(p.coreChargeCents) }} <span class="dim">refunded on return</span></dd></template>
         <dt>Fits</dt><dd>{{ p.fits.map(humanize).join(', ') }}</dd>
       </dl>
     </div>
@@ -37,7 +37,7 @@ const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Re
     </div>
     <div class="dsec">
       <div class="label">POs <span class="count">{{ openPos.length }}</span></div>
-      <div v-for="x in openPos" :key="x.id" class="li"><EntityLink kind="po" :id="x.id" class="mono" /><span class="muted">{{ x.qty }} · {{ money(x.total) }}</span><span class="chip" :class="PO_CHIP[x.status][0]">{{ PO_CHIP[x.status][1] }}</span></div>
+      <div v-for="x in openPos" :key="x.id" class="li"><EntityLink kind="po" :id="x.id" class="mono" /><span class="muted">{{ x.qty }} · {{ money(x.totalCents) }}</span><span class="chip" :class="PO_CHIP[x.status][0]">{{ PO_CHIP[x.status][1] }}</span></div>
       <div v-if="!openPos.length" class="dim">None</div>
     </div>
     <div class="label tlabel">Where used <span class="count">{{ used.length }}</span></div>

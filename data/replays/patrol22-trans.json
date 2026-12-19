@@ -174,7 +174,7 @@
     "output": {
      "assetId": "PATROL-22",
      "assetType": "patrol",
-     "shopRate": 96,
+     "shopRateCents": 9600,
      "tasks": [
       {
        "code": "LG-027-01",
@@ -272,8 +272,8 @@
        "qtyOnHand": 1,
        "qtyReserved": 0,
        "available": 1,
-       "unitCost": 1148,
-       "coreCharge": 250,
+       "unitCostCents": 114800,
+       "coreChargeCents": 25000,
        "vmrs": "027",
        "vendor": "County Auto Supply",
        "leadDays": 4
@@ -291,8 +291,8 @@
        "qtyOnHand": 5,
        "qtyReserved": 0,
        "available": 5,
-       "unitCost": 46,
-       "coreCharge": 0,
+       "unitCostCents": 4600,
+       "coreChargeCents": 0,
        "vmrs": "027",
        "vendor": "County Auto Supply",
        "leadDays": 1
@@ -379,9 +379,9 @@
       "missing": []
      },
      "estimatedCost": {
-      "labor": 96,
-      "parts": 0,
-      "po": 0
+      "laborCents": 9600,
+      "partsCents": 0,
+      "poCents": 0
      }
     }
    }

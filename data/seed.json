@@ -2,8 +2,8 @@
   "org": {
     "name": "Millbrook County Fleet Services",
     "asOf": "2026-12-21",
-    "poReviewThreshold": 5000,
-    "laborRate": 96
+    "poReviewThresholdCents": 500000,
+    "laborRateCents": 9600
   },
   "yards": [
     {
@@ -327,7 +327,7 @@
         "lat": 47.7155,
         "lng": -117.401,
         "yard": null,
-        "label": "Field · route 12"
+        "label": "Field \u00b7 route 12"
       }
     },
     {
@@ -417,7 +417,7 @@
         "lat": 47.681,
         "lng": -117.442,
         "yard": null,
-        "label": "Field · Northwest Blvd"
+        "label": "Field \u00b7 Northwest Blvd"
       }
     },
     {
@@ -507,7 +507,7 @@
         "lat": 47.6505,
         "lng": -117.378,
         "yard": null,
-        "label": "Field · South Hill"
+        "label": "Field \u00b7 South Hill"
       }
     },
     {
@@ -688,7 +688,7 @@
         "lat": 47.688,
         "lng": -117.335,
         "yard": null,
-        "label": "Field · storm route 2"
+        "label": "Field \u00b7 storm route 2"
       }
     },
     {
@@ -835,7 +835,7 @@
         "lat": 47.701,
         "lng": -117.372,
         "yard": null,
-        "label": "Field · route 4"
+        "label": "Field \u00b7 route 4"
       }
     },
     {
@@ -1202,7 +1202,7 @@
         "lat": 47.656,
         "lng": -117.416,
         "yard": null,
-        "label": "Field · Station 3"
+        "label": "Field \u00b7 Station 3"
       }
     }
   ],
@@ -1217,7 +1217,7 @@
       "bin": "A3-12",
       "qtyOnHand": 6,
       "qtyReserved": 0,
-      "unitCost": 186,
+      "unitCostCents": 18600,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013"
@@ -1232,7 +1232,7 @@
       "bin": "A3-14",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 418,
+      "unitCostCents": 41800,
       "vendor": "Midstate Truck Parts",
       "leadDays": 3,
       "vmrs": "013"
@@ -1249,11 +1249,11 @@
       "bin": "A4-02",
       "qtyOnHand": 4,
       "qtyReserved": 1,
-      "unitCost": 92.5,
+      "unitCostCents": 9250,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013",
-      "coreCharge": 25
+      "coreChargeCents": 2500
     },
     {
       "partNo": "SA-0330",
@@ -1267,7 +1267,7 @@
       "bin": "A4-05",
       "qtyOnHand": 3,
       "qtyReserved": 0,
-      "unitCost": 71,
+      "unitCostCents": 7100,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "013"
@@ -1282,7 +1282,7 @@
       "bin": "B1-03",
       "qtyOnHand": 8,
       "qtyReserved": 2,
-      "unitCost": 64,
+      "unitCostCents": 6400,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "013"
@@ -1297,7 +1297,7 @@
       "bin": "B1-04",
       "qtyOnHand": 4,
       "qtyReserved": 0,
-      "unitCost": 88,
+      "unitCostCents": 8800,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "013"
@@ -1312,11 +1312,11 @@
       "bin": "C2-01",
       "qtyOnHand": 1,
       "qtyReserved": 0,
-      "unitCost": 1148,
+      "unitCostCents": 114800,
       "vendor": "County Auto Supply",
       "leadDays": 4,
       "vmrs": "027",
-      "coreCharge": 250
+      "coreChargeCents": 25000
     },
     {
       "partNo": "TX-FLT-10R",
@@ -1330,7 +1330,7 @@
       "bin": "C2-03",
       "qtyOnHand": 5,
       "qtyReserved": 0,
-      "unitCost": 46,
+      "unitCostCents": 4600,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "027"
@@ -1345,11 +1345,11 @@
       "bin": "D1-01",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 6240,
+      "unitCostCents": 624000,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 6,
       "vmrs": "065",
-      "coreCharge": 800
+      "coreChargeCents": 80000
     },
     {
       "partNo": "HH-0412",
@@ -1363,7 +1363,7 @@
       "bin": "D1-08",
       "qtyOnHand": 12,
       "qtyReserved": 0,
-      "unitCost": 38,
+      "unitCostCents": 3800,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 2,
       "vmrs": "065"
@@ -1381,7 +1381,7 @@
       "bin": "D1-10",
       "qtyOnHand": 9,
       "qtyReserved": 0,
-      "unitCost": 54,
+      "unitCostCents": 5400,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 2,
       "vmrs": "065"
@@ -1396,7 +1396,7 @@
       "bin": "D2-02",
       "qtyOnHand": 2,
       "qtyReserved": 0,
-      "unitCost": 212,
+      "unitCostCents": 21200,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 5,
       "vmrs": "065"
@@ -1411,7 +1411,7 @@
       "bin": "Y-OUT-3",
       "qtyOnHand": 5,
       "qtyReserved": 0,
-      "unitCost": 612,
+      "unitCostCents": 61200,
       "vendor": "Northline Municipal Equipment",
       "leadDays": 6,
       "vmrs": "002"
@@ -1429,7 +1429,7 @@
       "bin": "E1-01",
       "qtyOnHand": 22,
       "qtyReserved": 0,
-      "unitCost": 21,
+      "unitCostCents": 2100,
       "vendor": "Midstate Truck Parts",
       "leadDays": 1,
       "vmrs": "045"
@@ -1447,7 +1447,7 @@
       "bin": "E1-02",
       "qtyOnHand": 14,
       "qtyReserved": 0,
-      "unitCost": 33,
+      "unitCostCents": 3300,
       "vendor": "Midstate Truck Parts",
       "leadDays": 1,
       "vmrs": "045"
@@ -1466,7 +1466,7 @@
       "bin": "BULK-1",
       "qtyOnHand": 160,
       "qtyReserved": 0,
-      "unitCost": 14.5,
+      "unitCostCents": 1450,
       "vendor": "County Lubricants",
       "leadDays": 3,
       "vmrs": "045"
@@ -1484,7 +1484,7 @@
       "bin": "E2-01",
       "qtyOnHand": 30,
       "qtyReserved": 0,
-      "unitCost": 9,
+      "unitCostCents": 900,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "045"
@@ -1501,11 +1501,11 @@
       "bin": "F1-01",
       "qtyOnHand": 2,
       "qtyReserved": 0,
-      "unitCost": 268,
+      "unitCostCents": 26800,
       "vendor": "Midstate Truck Parts",
       "leadDays": 2,
       "vmrs": "031",
-      "coreCharge": 22
+      "coreChargeCents": 2200
     },
     {
       "partNo": "ALT-160",
@@ -1518,11 +1518,11 @@
       "bin": "F1-06",
       "qtyOnHand": 1,
       "qtyReserved": 1,
-      "unitCost": 540,
+      "unitCostCents": 54000,
       "vendor": "Midstate Truck Parts",
       "leadDays": 3,
       "vmrs": "031",
-      "coreCharge": 120
+      "coreChargeCents": 12000
     },
     {
       "partNo": "LT-LED-4",
@@ -1539,7 +1539,7 @@
       "bin": "F3-10",
       "qtyOnHand": 18,
       "qtyReserved": 0,
-      "unitCost": 24,
+      "unitCostCents": 2400,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "034"
@@ -1556,7 +1556,7 @@
       "bin": "F4-01",
       "qtyOnHand": 0,
       "qtyReserved": 0,
-      "unitCost": 17,
+      "unitCostCents": 1700,
       "vendor": "County Auto Supply",
       "leadDays": 1,
       "vmrs": "002"
@@ -1573,7 +1573,7 @@
       "bin": "T-RACK-2",
       "qtyOnHand": 6,
       "qtyReserved": 2,
-      "unitCost": 465,
+      "unitCostCents": 46500,
       "vendor": "Tri-County Tire",
       "leadDays": 2,
       "vmrs": "017"
@@ -1730,7 +1730,7 @@
       "sublet": {
         "vendor": "Central States Bus Sales (dealer)",
         "description": "EGR cooler replacement, warranty denied (out of coverage)",
-        "cost": 3860
+        "costCents": 386000
       },
       "vmrs": "045",
       "chargeTo": "Student Transportation"

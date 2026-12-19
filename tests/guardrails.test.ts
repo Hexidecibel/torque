@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { Sandbox } from '../src/server/store'
 import { checkPlan } from '../src/server/agent/guardrails'
 import { applyPlan, decidePo } from '../src/server/apply'
-import { PlanSchema, type Plan } from '../src/shared/plan'
+import { PlanSchema, type Plan } from '../src/shared/schemas'
 import { bus14Plan, plow07Plan } from './fixtures'
 
 const codes = (sb: Sandbox, p: Plan, role = sb.role) => checkPlan(sb, p, role).flags.map((f) => f.code)
 const draft = (sb: Sandbox, plan: Plan, id = 'plan_t') => {
-  sb.plans.set(id, { planId: id, runId: 'r', createdAt: '', createdByRole: sb.role, plan, check: checkPlan(sb, plan, sb.role), status: 'draft' })
+  sb.plans.set(id, { planId: id, runId: 'r', createdAt: '2026-12-18T00:00:00Z', createdByRole: sb.role, plan, check: checkPlan(sb, plan, sb.role), status: 'draft' })
   return id
 }
 
@@ -29,9 +29,9 @@ describe('guardrails', () => {
   })
   it('routes the $6,240 pump PO to review using the catalog price, not the estimate', () => {
     const sb = new Sandbox()
-    const lowball = { ...plow07Plan, poRequests: [{ ...plow07Plan.poRequests[0], estimatedUnitCost: 900 }] }
+    const lowball = { ...plow07Plan, poRequests: [{ ...plow07Plan.poRequests[0], estimatedUnitCostCents: 90000 }] }
     const check = checkPlan(sb, lowball, 'fleet_manager')
-    expect(check.poRouting[0]).toMatchObject({ total: 6240, route: 'review' })
+    expect(check.poRouting[0]).toMatchObject({ totalCents: 624000, route: 'review' })
     expect(check.flags.map((f) => f.code)).toEqual(expect.arrayContaining(['PO_NEEDS_REVIEW', 'PO_COST_MISMATCH']))
   })
   it('warranty: blocks a claim on PATROL-09 (over 100k miles), accepts PATROL-22', () => {

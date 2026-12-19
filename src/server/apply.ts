@@ -5,7 +5,8 @@
 // plan time would let someone draft as a manager, switch to a technician seat,
 // and apply; or let two plans both reserve the last rotor.
 import { vmrsCode } from '../shared/vmrs'
-import type { ApplyResult, PurchaseOrder, Role } from '../shared/types'
+import type { ApplyResult, PoDecisionResult, PurchaseOrder, Role } from '../shared/schemas'
+import { formatCents } from '../shared/money'
 import type { Sandbox } from './store'
 import { checkPlan, permissionLabel } from './agent/guardrails'
 
@@ -66,17 +67,17 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
     const req = plan.poRequests.find((p) => p.partNo.toUpperCase() === part.partNo.toUpperCase())!
     const po: PurchaseOrder = {
       id: sb.nextPoId(), planId, assetId: plan.assetId.toUpperCase(), partNo: part.partNo,
-      description: part.description, vendor: part.vendor, qty: route.qty, unitCost: route.unitCost,
-      total: route.total, reason: req.reason,
+      description: part.description, vendor: part.vendor, qty: route.qty, unitCostCents: route.unitCostCents,
+      totalCents: route.totalCents, reason: req.reason,
       status: route.route === 'review' ? 'pending_review' : 'submitted',
       requestedBy: actor, requestedAt: new Date().toISOString(),
     }
     sb.purchaseOrders.push(po)
-    created.purchaseOrders.push({ id: po.id, partNo: po.partNo, total: po.total, status: po.status })
+    created.purchaseOrders.push({ id: po.id, partNo: po.partNo, totalCents: po.totalCents, status: po.status })
     sb.log({
       planId, actor, role,
       action: po.status === 'pending_review' ? 'po_queued_for_review' : 'po_submitted',
-      detail: `${po.id}: ${po.qty} x ${po.partNo}, $${po.total.toFixed(2)}`, ok: true,
+      detail: `${po.id}: ${po.qty} x ${po.partNo}, ${formatCents(po.totalCents)}`, ok: true,
     })
   }
 
@@ -87,7 +88,7 @@ export function applyPlan(sb: Sandbox, planId: string, role: Role): ApplyResult 
   return stored.applyResult
 }
 
-export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'reject', role: Role) {
+export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'reject', role: Role): PoDecisionResult {
   const po = sb.purchaseOrders.find((p) => p.id === poId)
   const actor = sb.userFor(role).name
   if (!po) return { ok: false, message: 'That purchase order is not in this session.' }
@@ -99,6 +100,6 @@ export function decidePo(sb: Sandbox, poId: string, decision: 'approve' | 'rejec
   po.status = decision === 'approve' ? 'approved' : 'rejected'
   po.decidedBy = actor
   po.decidedAt = new Date().toISOString()
-  sb.log({ planId: po.planId, actor, role, action: decision === 'approve' ? 'po_approved' : 'po_rejected', detail: `${po.id}: $${po.total.toFixed(2)} to ${po.vendor}`, ok: true })
+  sb.log({ planId: po.planId, actor, role, action: decision === 'approve' ? 'po_approved' : 'po_rejected', detail: `${po.id}: ${formatCents(po.totalCents)} to ${po.vendor}`, ok: true })
   return { ok: true, message: `${po.id} ${po.status}.` }
 }

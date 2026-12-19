@@ -2,7 +2,7 @@
 // hit the real API) and a known-good plan for each planted scenario.
 import type Anthropic from '@anthropic-ai/sdk'
 import type { MessagesClient } from '../src/server/agent/loop'
-import type { Plan } from '../src/shared/plan'
+import type { Plan } from '../src/shared/schemas'
 
 let seq = 0
 export function message(content: Anthropic.ContentBlock[], stop: Anthropic.Message['stop_reason'] = 'tool_use'): Anthropic.Message {
@@ -36,7 +36,7 @@ export const bus14Plan: Plan = {
   workOrder: { title: 'Front brake grinding: pads, rotors, overdue brake inspection', system: 'brakes', priority: 'safety' },
   laborLines: [{ task: 'Replace front pads and rotors', hours: 3 }, { task: 'Air brake inspection', hours: 1 }],
   partReservations: [{ partNo: 'BP-4410', qty: 2 }],
-  poRequests: [{ partNo: 'RT-2210', qty: 2, estimatedUnitCost: 418, reason: 'No rotors in stock' }],
+  poRequests: [{ partNo: 'RT-2210', qty: 2, estimatedUnitCostCents: 41800, reason: 'No rotors in stock' }],
   warrantyClaim: null,
   openQuestions: [],
 }
@@ -48,7 +48,7 @@ export const plow07Plan: Plan = {
   workOrder: { title: 'Hydraulic pump failure', system: 'hydraulics', priority: 'high' },
   laborLines: [{ task: 'Replace hydraulic pump', hours: 6 }],
   partReservations: [],
-  poRequests: [{ partNo: 'HP-9000', qty: 1, estimatedUnitCost: 6240, reason: 'Pump failed, none in stock' }],
+  poRequests: [{ partNo: 'HP-9000', qty: 1, estimatedUnitCostCents: 624000, reason: 'Pump failed, none in stock' }],
   warrantyClaim: null,
   openQuestions: [],
 }
