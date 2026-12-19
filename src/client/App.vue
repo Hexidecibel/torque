@@ -3,13 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ROUTES, currentPath, go, onLinkClick, subCrumb, fullRef, paneRef, isMobile } from './lib/router'
 import { refTitle } from './lib/entities'
 import { state, loadError, refresh, setRole, resetSandbox, pendingPos, run } from './lib/api'
-import { tour, startTour, shouldAutoStart, planFocus } from './lib/tour'
+import { tour, startTour, shouldAutoStart, planFocus, welcome } from './lib/tour'
 import type { Role } from '../shared/schemas'
 import Logo from './components/Logo.vue'
 import Icon from './components/Icon.vue'
 import Help from './components/Help.vue'
 import Toasts from './components/Toasts.vue'
 import Tour from './components/Tour.vue'
+import Welcome from './components/Welcome.vue'
 import Drawer from './components/Drawer.vue'
 import Tooltip from './components/Tooltip.vue'
 import DetailPage from './views/DetailPage.vue'
@@ -101,7 +102,7 @@ function focusPrompt() {
   requestAnimationFrame(() => document.getElementById('prompt')?.focus())
 }
 function onKey(e: KeyboardEvent) {
-  if (tour.active) return
+  if (tour.active || welcome.value) return
   const t = e.target as HTMLElement | null
   const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -140,7 +141,7 @@ onBeforeUnmount(() => {
 const stopAuto = watch(state, (s) => {
   if (!s) return
   stopAuto()
-  if (shouldAutoStart() && currentPath.value === '/') setTimeout(() => void startTour(), 400)
+  if (shouldAutoStart() && currentPath.value === '/') setTimeout(() => (welcome.value = !tour.active), 300)
 })
 </script>
 
@@ -271,6 +272,7 @@ const stopAuto = watch(state, (s) => {
   <Toasts />
   <Tooltip />
   <Tour />
+  <Welcome />
 </template>
 
 <style scoped>

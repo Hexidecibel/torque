@@ -121,7 +121,7 @@ async function ctx(browser: Browser, size: Size, invite?: string, opts: { tour?:
     hasTouch: size.mobile,
     reducedMotion: 'reduce',
   })
-  // The tour auto-starts on a first visit; every context but the tour one has "seen" it.
+  // A first visit opens the welcome sheet; every context but the tour one has "seen" it.
   if (!opts.tour) await c.addInitScript(() => localStorage.setItem('torque.tour.v1', '1'))
   if (opts.blockTiles) await c.route('https://tiles.openfreemap.org/**', (r) => r.abort())
   const page = await c.newPage()
@@ -418,7 +418,7 @@ const TOUR_KEYS: Record<string, string[]> = {
     '[data-tour=plan] .apply',
   ],
   'Re-check': ['[data-tour=refused]'],
-  Apply: ['[data-tour=apply]'],
+  Apply: ['[data-tour=payoff]', '[data-tour=apply]'],
   Review: ['[data-tour=review] .panel-h'],
   'Your turn': ['[data-tour=run]'],
 }
@@ -485,8 +485,12 @@ async function tourKeyProblems(page: Page, keys: string[]): Promise<string[]> {
 
 async function phaseTour(browser: Browser) {
   for (const size of [DESK, LAPTOP, TABLET, ...PHONES]) {
-    // First visit: the tour starts on its own and drives the recorded Bus 14 run.
+    // First visit: the welcome sheet, then "Show me" starts the tour on the recorded Bus 14 run.
     const { c, page } = await ctx(browser, size, undefined, { tour: true })
+    await page.waitForSelector('.welcome .sheet')
+    await shot(page, 't00-welcome', size)
+    await page.getByRole('button', { name: 'Show me' }).click()
+    await page.waitForSelector('.welcome', { state: 'detached' })
     await page.waitForSelector('.tour .callout')
     const t0 = Date.now()
     for (let i = 1; ; i++) {

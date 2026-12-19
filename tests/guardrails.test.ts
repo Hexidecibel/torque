@@ -26,6 +26,9 @@ describe('guardrails', () => {
     const flags = checkPlan(sb, bus14Plan, 'fleet_manager').flags
     expect(flags.filter((f) => f.severity !== 'info')).toEqual([])
     expect(flags.map((f) => f.code)).toContain('OVERDUE_INSPECTION')
+    // Every flag carries a short "Word: what" line for the plan view.
+    for (const f of flags) expect(f.short).toMatch(/^(Caught|Held|Stopped): .{4,60}$/)
+    expect(flags.find((f) => f.code === 'OVERDUE_INSPECTION')?.short).toMatch(/^Caught: .+ \d+ days overdue$/)
   })
   it('flags a missed overdue inspection', () => {
     const sb = new Sandbox()

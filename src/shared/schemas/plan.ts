@@ -77,6 +77,8 @@ export const GuardrailFlag = z.object({
   code: z.string().regex(/^[A-Z_]+$/),
   severity: FlagSeverity,
   message: z.string(),
+  // A few words for the plan view, "Caught: ..." style. The message stays the full story.
+  short: z.string().optional(),
   // What the records say vs what the plan said, so the UI can show both.
   expected: z.string().optional(),
   claimed: z.string().optional(),

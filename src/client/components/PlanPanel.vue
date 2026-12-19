@@ -68,12 +68,35 @@ const missing = computed(() => {
   return need.filter((x) => !have.has(x))
 })
 
-const flags = computed(() => check.value.flags.map((f, i) => ({ ...f, idx: String(i) })).filter((f) => f.code !== 'ROLE_NOT_PERMITTED'))
 const SEV = { block: { chip: 'bad', t: 'Block' }, warn: { chip: 'warn', t: 'Check' }, info: { chip: 'info', t: 'Verified' } } as const
+// "Caught: inspection 26 days overdue" reads as the win it is: the word becomes the chip.
+const flags = computed(() =>
+  check.value.flags
+    .map((f, i) => {
+      const m = f.short?.match(/^(\w+): (.+)$/)
+      const word = m?.[1] ?? SEV[f.severity].t
+      const chip = f.severity === 'info' && word === 'Caught' ? 'ok' : SEV[f.severity].chip
+      return { ...f, idx: String(i), word, chip, line: m?.[2] ?? f.message }
+    })
+    .filter((f) => f.code !== 'ROLE_NOT_PERMITTED'),
+)
 
 const status = computed(() => run.planStatus)
 const applied = computed(() => status.value === 'applied')
 const created = computed(() => run.applyResult?.created)
+// The payoff, in real numbers from this run only: what got written and how much digging the AI did.
+const payoff = computed(() => {
+  const c = created.value
+  if (!applied.value || !c) return null
+  const parts = c.reservations.reduce((n, r) => n + r.qty, 0)
+  const bits: string[] = []
+  if (parts) bits.push(`${parts} ${parts === 1 ? 'part' : 'parts'} reserved`)
+  for (const po of c.purchaseOrders)
+    bits.push(`${money(po.totalCents)} order ${po.status === 'pending_review' ? 'sent for manager review' : 'sent to the vendor'}`)
+  const lookups = run.steps.filter((s) => s.kind === 'tool').length
+  if (lookups) bits.push(`${lookups} record ${lookups === 1 ? 'lookup' : 'lookups'} done for you`)
+  return { wo: c.workOrderId, bits }
+})
 const actor = computed(() => (state.value ? userFor(state.value.role) : undefined))
 
 // Labor tasks carry their flat-rate code in parentheses: pull it into a column.
@@ -231,10 +254,12 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         @click="openRef({ kind: 'flag', id: f.idx })"
         @keydown.enter.self="openRef({ kind: 'flag', id: f.idx })"
       >
-        <span class="chip" :class="SEV[f.severity].chip">{{ SEV[f.severity].t }}</span>
+        <span class="chip" :class="f.chip">{{ f.word }}</span>
         <span class="fmsg"
-          >{{ f.message
-          }}<span v-if="f.claimed || f.expected" class="dim"> · plan: {{ f.claimed ?? '—' }} · records: {{ f.expected ?? '—' }}</span></span
+          >{{ f.line
+          }}<span v-if="!f.short && (f.claimed || f.expected)" class="dim">
+            · plan: {{ f.claimed ?? '—' }} · records: {{ f.expected ?? '—' }}</span
+          ></span
         >
         <Help v-if="i === 0" label="About guardrail flags" @click.stop
           >Code, not the model, recomputes inspections, warranty, stock, fitment and PO routing from the records and flags any claim that
@@ -341,15 +366,13 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         from another, and a plan whose records changed since drafting must be re-planned.</Help
       >
     </div>
+    <div v-if="payoff" class="payoff" data-tour="payoff" role="status">
+      <span class="chip ok">Done</span>
+      <span v-if="payoff.wo" class="pi">Work order <EntityLink :id="payoff.wo" kind="wo" class="mono" /> opened</span>
+      <span v-for="(b, i) in payoff.bits" :key="i" class="pi">{{ b }}</span>
+    </div>
     <div class="foot abar" data-tour="apply">
       <template v-if="applied && created">
-        <span class="note">
-          <span class="ok-t strong">Written</span>
-          <span class="mono written">
-            <EntityLink v-if="created.workOrderId" :id="created.workOrderId" kind="wo" />
-            <EntityLink v-for="x in created.purchaseOrders" :id="x.id" :key="x.id" kind="po" />
-          </span>
-        </span>
         <span class="sp" />
         <button class="btn sm" type="button" @click="go('/work-orders')">Work orders</button>
         <button class="btn sm" type="button" @click="go('/review')">Audit</button>
@@ -472,10 +495,6 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 .flag:hover,
 .flag.on {
   background: var(--hover);
-}
-.written {
-  display: inline-flex;
-  gap: 8px;
 }
 .flag .chip {
   margin-top: 1px;
@@ -608,6 +627,28 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   font-size: 12.5px;
   flex-wrap: wrap;
 }
+.payoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(79, 181, 122, 0.35);
+  background: rgba(79, 181, 122, 0.07);
+  font-size: 12.5px;
+}
+.payoff .chip {
+  margin-right: 8px;
+}
+/* each item stays whole; the dot rides at the end of an item so no line starts with one */
+.pi {
+  white-space: nowrap;
+}
+.pi:not(:last-child)::after {
+  content: '·';
+  margin: 0 6px;
+  color: var(--text-3);
+}
 .plan.applied {
   border-color: rgba(79, 181, 122, 0.35);
 }
@@ -653,7 +694,8 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   }
   .flags,
   .qs,
-  .refused {
+  .refused,
+  .payoff {
     padding-left: 16px;
     padding-right: 16px;
   }

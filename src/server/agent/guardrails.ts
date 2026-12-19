@@ -42,6 +42,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
       code: 'UNKNOWN_ASSET',
       severity: 'block',
       message: `The plan names asset "${plan.assetId}", which is not in the records.`,
+      short: `Stopped: ${plan.assetId} is not a vehicle on record`,
     })
   }
 
@@ -56,6 +57,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
           code: 'MISSED_OVERDUE_INSPECTION',
           severity: 'warn',
           message: `${s.label} is ${-s.daysUntilDue} days overdue (was due ${s.dueDate}), and the plan does not mention it.`,
+          short: `Caught: ${s.label.toLowerCase()} ${-s.daysUntilDue} days overdue, plan missed it`,
           expected: 'overdue',
           claimed: 'not mentioned',
         })
@@ -64,6 +66,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
           code: 'OVERDUE_INSPECTION',
           severity: 'info',
           message: `Confirmed from records: ${s.label} is ${-s.daysUntilDue} days overdue (due ${s.dueDate}).`,
+          short: `Caught: ${s.label.toLowerCase()} ${-s.daysUntilDue} days overdue`,
         })
       }
     }
@@ -76,6 +79,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
           message: s
             ? `The plan says the ${s.label.toLowerCase()} is overdue, but records show it is due ${s.dueDate} (${s.daysUntilDue} days from now).`
             : `The plan says a "${k}" inspection is overdue, but this asset has no such inspection on record.`,
+          short: 'Caught: that inspection is not overdue',
           expected: s ? s.state : 'none',
           claimed: 'overdue',
         })
@@ -95,6 +99,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         message: covered
           ? `Records show this ${system} repair is covered (${ws.plan}, ${ws.reason.toLowerCase()}), but the plan says it is not.`
           : `The plan says this repair is under warranty, but records say no: ${ws.hasWarranty ? ws.reason : 'no warranty on record'}${ws.active && system ? `; ${system} is not a covered system` : ''}.`,
+        short: covered ? 'Caught: this repair is under warranty' : 'Caught: not under warranty',
         expected: covered ? 'covered' : 'not covered',
         claimed: plan.claims.warrantyCovered ? 'covered' : 'not covered',
       })
@@ -104,6 +109,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'INVALID_WARRANTY_CLAIM',
         severity: 'block',
         message: `The plan routes this to a warranty claim, but the ${plan.warrantyClaim.system} system is not covered: ${ws.hasWarranty ? ws.reason : 'no warranty on record'}.`,
+        short: 'Stopped: warranty claim for a part not covered',
       })
     }
     if (covered && !plan.warrantyClaim) {
@@ -115,6 +121,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
           code: 'WARRANTY_NOT_USED',
           severity: 'warn',
           message: `This ${system} repair is under warranty (${ws.plan}), but the plan uses county stock or purchases for it. Consider a warranty claim instead.`,
+          short: 'Caught: still under warranty, no claim filed',
         })
       }
     }
@@ -129,6 +136,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'UNKNOWN_PART',
         severity: 'block',
         message: `Part "${r.partNo}" is not in the parts catalog. It may have been made up.`,
+        short: `Stopped: part ${r.partNo} does not exist`,
       })
       continue
     }
@@ -138,6 +146,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'PART_DOES_NOT_FIT',
         severity: 'warn',
         message: `${part.partNo} (${part.description}) is not listed as fitting a ${asset.type.replace('_', ' ')}.`,
+        short: `Caught: ${part.partNo} does not fit this vehicle`,
       })
     }
     const avail = available(part)
@@ -146,6 +155,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'INSUFFICIENT_STOCK',
         severity: 'block',
         message: `Wants ${r.qty} x ${part.partNo}, but only ${avail} available (${part.qtyOnHand} on hand, ${part.qtyReserved} reserved). Request a PO for the shortfall instead.`,
+        short: `Stopped: only ${avail} of ${part.partNo} in stock`,
         expected: String(avail),
         claimed: String(r.qty),
       })
@@ -162,6 +172,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'UNKNOWN_PART',
         severity: 'block',
         message: `PO for "${po.partNo}", which is not in the parts catalog. It may have been made up.`,
+        short: `Stopped: part ${po.partNo} does not exist`,
       })
       continue
     }
@@ -174,6 +185,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'PO_NEEDS_REVIEW',
         severity: 'info',
         message: `PO for ${po.qty} x ${part.partNo} totals ${money(totalCents)}, over the ${money(threshold)} limit. It will go to a manager's review queue, not straight to the vendor.`,
+        short: `Held: ${money(totalCents)} order waits for a manager`,
       })
     }
     const est = po.estimatedUnitCostCents
@@ -183,6 +195,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'PO_COST_MISMATCH',
         severity: 'warn',
         message: `Plan estimates ${money(est)} each for ${part.partNo}; the catalog says ${money(part.unitCostCents)}. The catalog price is used.`,
+        short: `Caught: price fixed to ${money(part.unitCostCents)} from the catalog`,
         expected: money(part.unitCostCents),
         claimed: money(est),
       })
@@ -195,6 +208,7 @@ export function checkPlan(sb: Sandbox, plan: Plan, role: Role): PlanCheck {
         code: 'PO_FOR_IN_STOCK',
         severity: 'warn',
         message: `${part.partNo} has ${available(part)} available. A purchase may not be needed.`,
+        short: `Caught: ${available(part)} already in stock`,
       })
     }
   }

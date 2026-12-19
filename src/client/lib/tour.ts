@@ -1,6 +1,6 @@
 // Guided tour: drives the real app through the recorded Bus 14 run.
 // Runs are forced to replay (tour: true), so the tour never needs an invite or spends.
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { state, run, composer, startRun, clearRun, setRole, resetSandbox, applyCurrentPlan } from './api'
 import { go, currentPath, stack, fullRef } from './router'
 
@@ -61,7 +61,7 @@ export const STEPS: TourStep[] = [
     route: '/',
     // Just the field and its Run button: the chips around it made the spotlight harder to read.
     target: ['[data-tour=field]'],
-    text: 'A tech reports a problem in plain words.',
+    text: 'A mechanic types the problem, the way they would say it out loud.',
     async enter() {
       clearRun()
       if (state.value?.role !== 'fleet_manager') await setRole('fleet_manager', true)
@@ -72,7 +72,7 @@ export const STEPS: TourStep[] = [
     tag: 'Trace',
     route: '/',
     target: ['[data-tour=trace]'],
-    text: 'It reads the records. Read-only, nothing changes.',
+    text: 'The AI pulls up the bus, its repair history and parts on hand. Nothing changes.',
     async enter() {
       tour.mutated = true
       void startRun(composer.value.trim() || preset('bus14-brakes'), { tour: true })
@@ -85,7 +85,7 @@ export const STEPS: TourStep[] = [
     tag: 'Guardrails',
     route: '/',
     target: ['[data-tour=flags]'],
-    text: 'Code checks the facts. Overdue inspection caught.',
+    text: 'Each claim is checked against the records. It caught an overdue inspection.',
     async enter() {
       await until(() => run.status !== 'running')
       await waitFor('[data-tour=flags]')
@@ -96,14 +96,14 @@ export const STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=plan]'],
     planFocus: true,
-    text: 'A proposed plan. Nothing is written yet.',
+    text: 'A ready-to-go repair plan: labor, parts, cost. Nothing is saved yet.',
   },
   {
     tag: 'Re-check',
     route: '/',
     target: ['[data-tour=refused]', '[data-tour=apply]'],
     planFocus: true,
-    text: 'Technician clicks Apply. Blocked: permissions are checked again.',
+    text: "A mechanic tries to approve it. Blocked: mechanics can't order parts.",
     async enter() {
       await setRole('technician', true)
       await applyCurrentPlan()
@@ -113,9 +113,9 @@ export const STEPS: TourStep[] = [
   {
     tag: 'Apply',
     route: '/',
-    target: ['[data-tour=apply]'],
+    target: ['[data-tour=payoff]', '[data-tour=apply]'],
     planFocus: true,
-    text: 'Fleet manager applies. Written and audited.',
+    text: 'The fleet manager approves. Work order opened, every change logged.',
     async enter() {
       await setRole('fleet_manager', true)
       await applyCurrentPlan()
@@ -125,14 +125,14 @@ export const STEPS: TourStep[] = [
     tag: 'Review',
     route: '/review',
     target: ['[data-tour=review]'],
-    text: 'POs over $5,000 wait for a manager who did not apply the plan.',
+    text: 'Big purchases (over $5,000) wait for a second manager before any money is spent.',
   },
   {
     tag: 'Your turn',
     route: '/',
     target: ['[data-tour=composer]'],
     noBack: true,
-    text: 'Your turn. Plow 07 needs a $6,240 pump. Run it.',
+    text: 'Your turn. Plow 07 needs a new pump. Press Run.',
     async enter() {
       await resetSandbox(true)
       clearRun()
@@ -143,6 +143,9 @@ export const STEPS: TourStep[] = [
 ]
 
 export const planFocus = computed(() => tour.active && !!STEPS[tour.i]?.planFocus)
+
+/** First-visit welcome sheet, shown before the tour. Dismissing it counts as seen. */
+export const welcome = ref(false)
 
 export function shouldAutoStart() {
   try {
@@ -157,6 +160,12 @@ function markSeen() {
   } catch {
     /* private mode */
   }
+}
+
+export function closeWelcome(tourNow: boolean) {
+  welcome.value = false
+  markSeen()
+  if (tourNow) void startTour()
 }
 
 async function show(i: number) {
