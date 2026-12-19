@@ -11,11 +11,12 @@ const pos = computed(() => (state.value?.purchaseOrders ?? []).filter((x) => x.p
 const openPos = computed(() => pos.value.filter((x) => x.status !== 'rejected'))
 const onOrder = computed(() => pos.value.filter((x) => x.status === 'submitted' || x.status === 'approved').reduce((n, x) => n + x.qty, 0))
 const used = computed(() => (state.value?.workOrders ?? []).filter((w) => w.parts.some((x) => x.partNo === p.value.partNo)))
+const qtyOn = (w: { parts: { partNo: string; qty: number }[] }) => w.parts.filter((x) => x.partNo === p.value.partNo).reduce((n, x) => n + x.qty, 0)
 const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Review'], submitted: ['info', 'Submitted'], approved: ['ok', 'Approved'], rejected: ['bad', 'Rejected'] }
 </script>
 
 <template>
-  <div class="det">
+  <div class="det fitd">
     <div class="dhead">
       <div class="dtitle"><span class="mono">{{ p.partNo }}</span><span v-if="p.available === 0" class="chip bad">Out</span></div>
       <div>{{ p.description }}</div>
@@ -39,10 +40,21 @@ const PO_CHIP: Record<string, [string, string]> = { pending_review: ['warn', 'Re
       <div v-for="x in openPos" :key="x.id" class="li"><EntityLink kind="po" :id="x.id" class="mono" /><span class="muted">{{ x.qty }} · {{ money(x.total) }}</span><span class="chip" :class="PO_CHIP[x.status][0]">{{ PO_CHIP[x.status][1] }}</span></div>
       <div v-if="!openPos.length" class="dim">None</div>
     </div>
-    <div class="dsec">
-      <div class="label">Where used <span class="count">{{ used.length }}</span></div>
-      <div v-for="w in used" :key="w.id" class="li"><EntityLink kind="wo" :id="w.id" class="mono nowrap" /><EntityLink kind="asset" :id="w.assetId" class="mono" /><span class="dim nowrap">{{ shortDate(w.opened) }}</span></div>
-      <div v-if="!used.length" class="dim">No work orders yet</div>
+    <div class="label tlabel">Where used <span class="count">{{ used.length }}</span></div>
+    <div class="tbox">
+      <table class="tbl">
+        <thead><tr><th>WO</th><th>Asset</th><th>Opened</th><th class="num">Qty</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr v-for="w in used" :key="w.id">
+            <td class="nowrap"><EntityLink kind="wo" :id="w.id" class="mono" /></td>
+            <td class="nowrap"><EntityLink kind="asset" :id="w.assetId" class="mono" /></td>
+            <td class="muted nowrap">{{ shortDate(w.opened) }}</td>
+            <td class="num">{{ qtyOn(w) }}</td>
+            <td class="muted nowrap">{{ humanize(w.status) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-if="!used.length" class="tempty">No work orders yet</div>
     </div>
   </div>
 </template>

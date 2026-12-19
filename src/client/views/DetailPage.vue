@@ -5,18 +5,16 @@ import DetailFrame from '../components/detail/DetailFrame.vue'
 </script>
 
 <template>
-  <div v-if="fullRef" class="dpage">
+  <div v-if="fullRef" class="view dpage">
     <div class="panel dpanel"><DetailFrame :key="refKey(fullRef)" :r="fullRef" mode="full" /></div>
   </div>
 </template>
 
 <style scoped>
-.dpage { padding: 12px 16px 40px; max-width: 920px; }
-.dpanel { overflow: clip; }
-.dpanel :deep(.dbar) { top: var(--top); }
+.dpage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; max-width: 920px; width: 100%; }
+.dpanel { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }
 @media (max-width: 760px) {
-  .dpage { padding: 0; height: 100%; max-width: none; }
-  .dpanel { height: 100%; border-radius: 0; border-width: 0; }
-  .dpanel :deep(.dbar) { top: 0; }
+  .dpage { padding: 0; max-width: none; }
+  .dpanel { border-radius: 0; border-width: 0; }
 }
 </style>

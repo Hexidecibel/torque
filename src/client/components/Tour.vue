@@ -4,7 +4,6 @@ import { tour, STEPS, next, back, end } from '../lib/tour'
 
 const PAD = 6
 const GAP = 12
-const TOP = 52 // sticky top bar + margin
 const box = ref<HTMLElement | null>(null)
 const nextBtn = ref<HTMLButtonElement | null>(null)
 const hole = reactive({ x: 0, y: 0, w: 0, h: 0, on: false })
@@ -48,20 +47,10 @@ function bottomLimit() {
 
 /** Bring the target into the free area (below the top bar, above a docked callout). */
 function reveal() {
-  if (docked.value) {
-    // Phone: the page never scrolls; the panes do. The shell already ends above the callout.
-    const el = document.querySelector(step.value?.target[0] ?? '')
-    el?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
-    return
-  }
-  const r = measure()
-  if (!r) return
-  const lo = TOP
-  const hi = bottomLimit()
-  if (r.top >= lo && r.bottom <= hi) return
-  const room = hi - lo
-  const want = r.height <= room ? lo + (room - r.height) / 2 : lo
-  scrollBy({ top: r.top - want, behavior: reduced ? 'auto' : 'smooth' })
+  // Nothing scrolls as a page any more: the target's own scroll box brings it into view.
+  // (Docked on a phone, the shell already ends above the callout.)
+  const el = document.querySelector(step.value?.target[0] ?? '')
+  el?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
 }
 
 function layout() {

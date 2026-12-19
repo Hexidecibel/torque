@@ -39,6 +39,7 @@ const crumbs = computed(() => {
 })
 
 const roles = computed(() => (state.value ? (Object.keys(state.value.roles) as Role[]) : []))
+const ROLE_SHORT: Record<Role, string> = { technician: 'Tech', parts_clerk: 'Parts', fleet_manager: 'Mgr' }
 const live = computed(() => state.value?.spend.mode === 'live')
 const MODE_TEXT: Record<string, string> = {
   no_invite: 'Recorded runs · live mode is invite-only',
@@ -156,9 +157,12 @@ const stopAuto = watch(state, (s) => {
             </Help>
           </span>
           <label class="sr" for="role">Role</label>
-          <select id="role" class="input role-select" :value="state.role" title="Acting as" data-tour="role" @change="onRole">
-            <option v-for="r in roles" :key="r" :value="r">{{ state.roles[r].label }}</option>
-          </select>
+          <span class="rolebox">
+            <span class="rshort" aria-hidden="true">{{ ROLE_SHORT[state.role] }}</span><Icon name="chevronDown" :size="12" class="rchev" />
+            <select id="role" class="input role-select" :value="state.role" title="Acting as" data-tour="role" @change="onRole">
+              <option v-for="r in roles" :key="r" :value="r">{{ state.roles[r].label }}</option>
+            </select>
+          </span>
           <button class="btn ghost icon dsk" type="button" aria-label="Start tour" title="Tour" @click="startTour()"><Icon name="help" :size="16" /></button>
           <button class="btn ghost icon dsk" type="button" aria-label="Reset sandbox" title="Reset sandbox" :disabled="run.status === 'running'" @click="onReset"><Icon name="reset" :size="15" /></button>
         </template>
@@ -202,9 +206,9 @@ const stopAuto = watch(state, (s) => {
 <style scoped>
 .skip { position: absolute; left: -999px; top: 6px; z-index: 100; background: var(--surface-2); padding: 6px 10px; border-radius: var(--r); }
 .skip:focus { left: 8px; }
-.shell { display: flex; min-height: 100vh; }
+.shell { display: flex; height: calc(100dvh - var(--tour-pad, 0px)); overflow: hidden; }
 .side {
-  width: var(--side); flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  width: var(--side); flex: none; height: 100%; overflow-y: auto; display: flex; flex-direction: column;
   border-right: 1px solid var(--line); background: #0b0c0e; padding: 0 8px 8px;
 }
 .brand { display: flex; align-items: center; height: var(--top); padding: 0 6px; text-decoration: none; }
@@ -217,9 +221,9 @@ nav { display: flex; flex-direction: column; gap: 1px; }
 .nav.on { background: var(--surface-2); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
 .nav .n { margin-left: auto; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .side-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 6px; }
-.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .top {
-  position: sticky; top: 0; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 8px;
+  position: relative; flex: none; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 8px;
   padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg);
 }
 .top .sp { flex: 1; }
@@ -233,7 +237,12 @@ nav { display: flex; flex-direction: column; gap: 1px; }
 .mode.live .dot { background: var(--ok); }
 .mshort { display: none; }
 .role-select { width: 132px; font-size: 12px; }
-main { flex: 1; min-width: 0; }
+/* main never scrolls for list screens (their table boxes do); text pages
+   such as About scroll here */
+main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; }
+main > :not(.view) { flex: none; }
+.rolebox { display: contents; }
+.rshort, .rchev { display: none; }
 main:focus { outline: none; }
 .loading { display: flex; flex-direction: column; gap: 10px; }
 .loading .grid { display: grid; grid-template-columns: 1fr 380px; gap: 10px; }
@@ -244,7 +253,7 @@ main:focus { outline: none; }
   .shell { flex-direction: column; height: calc(100dvh - var(--tour-pad, 0px)); min-height: 0; overflow: hidden; padding-top: env(safe-area-inset-top); }
   .col { min-height: 0; flex: 1; }
   .top { position: static; flex: none; height: 40px; }
-  main { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  main { overscroll-behavior: contain; }
   .crumbs, .dsk { display: none; }
   .mtitle { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .side { display: none; }
@@ -253,7 +262,15 @@ main:focus { outline: none; }
   .mode { margin-right: 2px; }
   .mode :deep(.help) { display: none; }
   .crumbs { font-size: 12px; }
-  .role-select { width: 112px; }
+  .rolebox {
+    position: relative; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 7px 0 9px; flex: none;
+    border: 1px solid var(--line-2); border-radius: var(--r); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap;
+  }
+  .rolebox:focus-within { border-color: var(--accent); }
+  .rshort { display: inline; }
+  .rchev { display: inline-block; color: var(--text-3); }
+  /* the native select sits on top, invisible: tapping opens the OS sheet with the full names */
+  .role-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
   .loading .grid { grid-template-columns: 1fr; }
   .tabs {
     display: flex; flex-direction: row; gap: 0; flex: none; height: calc(52px + env(safe-area-inset-bottom)); z-index: 25;

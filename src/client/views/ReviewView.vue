@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { state, pendingPos, decidePo, roleLabel, draftPrompt } from '../lib/api'
-import { go, openRef, useListNav, isOpen, paneRef, refKey } from '../lib/router'
+import { go, openRef, useListNav, isOpen } from '../lib/router'
 import { money, time, humanize } from '../lib/format'
 import Help from '../components/Help.vue'
 import EntityLink from '../components/EntityLink.vue'
 import Linkify from '../components/Linkify.vue'
-import SplitPane from '../components/SplitPane.vue'
 import PaneDetail from '../components/PaneDetail.vue'
 
 const busy = ref<string | null>(null)
 const planFilter = ref('')
+// Phone: one table at a time, picked with the segmented control.
+const tab = ref<'po' | 'audit'>('po')
 const canApprove = computed(() => !!state.value && state.value.roles[state.value.role].permissions.includes('approve_po'))
 const pos = computed(() => state.value?.purchaseOrders ?? [])
 const audit = computed(() => (state.value?.audit ?? []).filter((a) => !planFilter.value || a.planId === planFilter.value))
@@ -38,10 +39,15 @@ const ACTION_TONE: Record<string, string> = {
 
 <template>
   <div class="view">
-  <SplitPane :reveal="paneRef && refKey(paneRef)" :label="['Purchase orders', 'Audit log']">
-  <template #top>
-  <div class="page pg1">
-    <div class="panel" data-tour="review">
+  <PaneDetail>
+  <div class="page fit rv">
+    <div class="mtabs">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" :aria-pressed="tab === 'po'" @click="tab = 'po'">Purchase orders<span class="count">{{ pendingPos.length || '' }}</span></button>
+        <button type="button" :aria-pressed="tab === 'audit'" @click="tab = 'audit'">Audit log</button>
+      </div>
+    </div>
+    <div class="panel tpanel" :class="{ mhide: tab !== 'po' }" data-tour="review">
       <div class="panel-h">
         Purchase orders
         <span class="count">{{ pendingPos.length }} to review</span>
@@ -49,8 +55,8 @@ const ACTION_TONE: Record<string, string> = {
         <span class="dim thr">Review &gt; {{ money(state!.org.poReviewThreshold) }}</span>
         <Help label="About PO review">POs over the limit stop here for a fleet manager, routed on the catalog price, never the model's estimate.</Help>
       </div>
-      <div class="tbl-wrap">
-        <table v-if="pos.length" class="tbl">
+      <div class="tbox">
+        <table class="tbl">
           <thead><tr><th>PO</th><th class="num hide-sm">Qty</th><th>Part #</th><th class="hide-sm">Description</th><th class="hide-sm">Asset</th><th class="num">Total</th><th class="hide-sm">Requested</th><th>Status</th><th /></tr></thead>
           <tbody>
             <tr
@@ -60,7 +66,7 @@ const ACTION_TONE: Record<string, string> = {
               <td class="mono nowrap">{{ po.id }}</td>
               <td class="num hide-sm">{{ po.qty }}</td>
               <td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td>
-              <td class="hide-sm clip" :title="po.reason">{{ po.description }}</td>
+              <td class="hide-sm clip grow" :title="po.reason">{{ po.description }}</td>
               <td class="nowrap hide-sm"><EntityLink kind="asset" :id="po.assetId" class="mono" /></td>
               <td class="num">{{ money(po.total) }}</td>
               <td class="hide-sm muted nowrap"><EntityLink kind="tech" :id="po.requestedBy" /></td>
@@ -75,15 +81,10 @@ const ACTION_TONE: Record<string, string> = {
             </tr>
           </tbody>
         </table>
-        <div v-else class="empty">No POs yet<button class="btn sm" type="button" @click="tryPlow">Try Plow 07</button></div>
+        <div v-if="!pos.length" class="tempty">No POs yet<button class="btn sm" type="button" @click="tryPlow">Try Plow 07</button></div>
       </div>
     </div>
-  </div>
-  </template>
-  <template #bottom>
-  <PaneDetail>
-  <div class="page pg2">
-    <div class="panel audit">
+    <div class="panel tpanel audit" :class="{ mhide: tab !== 'audit' }">
       <div class="panel-h">
         Audit log <span class="count">{{ audit.length }}</span>
         <span class="sp" />
@@ -93,8 +94,8 @@ const ACTION_TONE: Record<string, string> = {
           <option v-for="id in planIds" :key="id" :value="id">{{ id }}</option>
         </select>
       </div>
-      <div class="tbl-wrap">
-        <table v-if="audit.length" class="tbl">
+      <div class="tbox">
+        <table class="tbl rows2">
           <thead><tr><th>Time</th><th>Action</th><th class="hide-sm">Actor</th><th class="hide-sm">Plan</th><th>Detail</th></tr></thead>
           <tbody>
             <tr
@@ -105,27 +106,23 @@ const ACTION_TONE: Record<string, string> = {
               <td class="nowrap" :class="ACTION_TONE[a.action] ?? ''">{{ humanize(a.action) }}</td>
               <td class="nowrap hide-sm"><EntityLink kind="tech" :id="a.actor" /> <span class="dim">· {{ roleLabel(a.role) }}</span></td>
               <td class="hide-sm nowrap"><EntityLink v-if="a.planId" kind="plan" :id="a.planId" class="mono" /></td>
-              <td class="clip" :title="a.detail"><Linkify :text="a.detail" /></td>
+              <td class="clip m2 grow" :title="a.detail"><span class="lc2"><Linkify :text="a.detail" /></span></td>
             </tr>
           </tbody>
         </table>
-        <div v-else class="empty">No entries</div>
+        <div v-if="!audit.length" class="tempty">No entries</div>
       </div>
     </div>
   </div>
   </PaneDetail>
-  </template>
-  </SplitPane>
   </div>
 </template>
 
 <style scoped>
 .panel-h .sp { flex: 1; }
 .thr { font-weight: 400; font-size: 12px; }
-.pg1 { padding-bottom: 0; }
-.pg2 { padding-top: 0; }
 .audit { margin-top: 10px; }
-@media (max-width: 760px) { .audit { margin-top: 0; } }
+@media (max-width: 760px) { .audit { margin-top: 0; } .panel-h .thr { display: none; } }
 .sel { height: 24px; font-size: 12px; font-weight: 400; }
 .pend td:first-child { box-shadow: inset 2px 0 0 var(--warn); }
 .tbl td .btn + .btn { margin-left: 4px; }

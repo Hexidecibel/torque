@@ -107,7 +107,7 @@ const shot = async (page: Page, name: string, size: Size, full = false) => {
   // offset, so go back to the top first.
   if (full) await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(250)
-  if (size.mobile) await checkFit(page, `${name}-${size.name}`)
+  await checkFit(page, `${name}-${size.name}`)
   await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full && !size.mobile })
   console.log('shot', `${name}-${size.name}.png`)
 }
@@ -120,7 +120,50 @@ async function checkFit(page: Page, label: string) {
     return { h: d.scrollHeight, w: d.scrollWidth, ih: innerHeight, iw: innerWidth }
   })
   if (r.h > r.ih + 1 || r.w > r.iw + 1) layoutProblems.push(`${label}: page ${r.w}x${r.h} > viewport ${r.iw}x${r.ih}`)
+  for (const p of await tableProblems(page)) layoutProblems.push(`${label}: ${p}`)
 }
+
+// Table rules: only the table box scrolls (never main on a list screen), no
+// sideways overflow, and a short table still reaches the bottom of its area.
+async function tableProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = []
+    const main = document.querySelector('main')!
+    if (main.querySelector(':scope > .view') && main.scrollHeight > main.clientHeight + 1) out.push(`main scrolls (${main.scrollHeight} > ${main.clientHeight})`)
+    for (const b of document.querySelectorAll<HTMLElement>('.tbox')) {
+      const r = b.getBoundingClientRect()
+      if (!r.height) continue
+      if (b.scrollWidth > b.clientWidth + 1) out.push(`table sideways ${b.scrollWidth} > ${b.clientWidth}`)
+      if (b.scrollLeft) out.push('table scrolled sideways')
+      // The gap below the box: to the next visible block in its column, else to the bottom of its area.
+      const block = (b.closest('.tpanel') as HTMLElement | null) ?? b
+      let next = block.nextElementSibling as HTMLElement | null
+      while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling as HTMLElement | null
+      const host = b.closest('.dframe, .view') as HTMLElement | null
+      const limit = next ? next.getBoundingClientRect().top : host?.getBoundingClientRect().bottom ?? innerHeight
+      if (limit - r.bottom > 16) out.push(`table box ends ${Math.round(limit - r.bottom)}px above its area`)
+    }
+    return out
+  })
+}
+
+// Long table (Parts): scroll the table box; the header must stay put and the page must not move.
+async function checkStickyScroll(page: Page, label: string) {
+  const r = await page.evaluate(async () => {
+    const b = document.querySelector<HTMLElement>('.tbox')!
+    const th = b.querySelector('thead th')!
+    const before = th.getBoundingClientRect().top
+    b.scrollTop = 400
+    await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)))
+    return { scrolled: b.scrollTop, drift: Math.abs(th.getBoundingClientRect().top - before), page: document.scrollingElement!.scrollTop, main: document.querySelector('main')!.scrollTop }
+  })
+  if (!r.scrolled) layoutProblems.push(`${label}: table box did not scroll`)
+  if (r.drift > 1) layoutProblems.push(`${label}: header moved ${r.drift}px while scrolling`)
+  if (r.page || r.main) layoutProblems.push(`${label}: page/main scrolled`)
+}
+
+// Desktop: "New" in the Request header. Phone: the "New request" chip under the field.
+const newRequest = (page: Page) => page.locator('.ch button:visible, .mnew button:visible').first().click()
 
 async function runPreset(page: Page, id: string) {
   await page.locator('textarea').fill(prompt(id))
@@ -158,7 +201,7 @@ async function phaseNormal(browser: Browser, invite: string) {
     await page.waitForTimeout(900)
     await shot(page, '05-applied', size, true)
     // Plow pump: PO over threshold -> review queue.
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
     await page.locator('button.apply').click()
@@ -181,11 +224,11 @@ async function phaseNormal(browser: Browser, invite: string) {
     await go(page, '/about')
     await shot(page, '10-about', size, true)
     await go(page, '/')
-    await page.getByRole('button', { name: 'New', exact: true }).click().catch(() => {})
+    await newRequest(page).catch(() => {})
     await runPreset(page, 'patrol09-trans')
     await waitDone(page)
     await shot(page, '11-invalid-plan', size, true)
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await newRequest(page)
     await runPreset(page, 'ref03-packer')
     await waitDone(page)
     await shot(page, '12-run-error', size)
@@ -267,7 +310,7 @@ async function phaseDrill(browser: Browser) {
     await page.keyboard.press('Escape')
     await page.locator('button.apply').click()
     await page.waitForTimeout(6000)
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
     await page.locator('button.apply').click()
@@ -306,6 +349,47 @@ async function phaseDrill(browser: Browser) {
   }
 }
 
+// Table layout: a long table scrolled, short ones filling, detail tabs.
+async function phaseTables(browser: Browser) {
+  for (const size of [DESK, ...PHONES]) {
+    const { c, page } = await ctx(browser, size)
+    await shot(page, 't0-console-idle', size)
+    await page.locator('textarea').fill('x'.repeat(540))
+    await shot(page, 't0b-console-near-limit', size)
+    await page.locator('textarea').fill('Bus 22 no heat, driver says the defroster')
+    await go(page, '/parts')
+    await shot(page, 't1-parts', size)
+    await checkStickyScroll(page, `parts-${size.name}`)
+    await shot(page, 't2-parts-scrolled', size)
+    await go(page, '/review')
+    await shot(page, 't3-review', size)
+    if (size.mobile) {
+      await page.locator('.mtabs button', { hasText: 'Audit' }).click()
+      await shot(page, 't3b-review-audit', size)
+    }
+    await go(page, '/map')
+    await page.locator('tr[data-ref="asset:BUS-14"]').click()
+    await page.waitForTimeout(500)
+    await page.locator('.dframe .dtabs button', { hasText: 'Work orders' }).click()
+    await shot(page, 't4-asset-wo-tab', size)
+    await page.locator('.dframe .dtabs button', { hasText: 'Parts used' }).click()
+    await shot(page, 't4b-asset-parts-empty', size)
+    await page.keyboard.press('Escape')
+    await go(page, '/parts')
+    await page.locator('tr[data-ref^="part:"]').first().click()
+    await page.waitForTimeout(500)
+    await shot(page, 't5-part-where-used', size)
+    await page.keyboard.press('Escape')
+    await go(page, '/evals')
+    await page.waitForSelector('.evals')
+    await shot(page, 't6-evals', size)
+    await go(page, '/work-orders')
+    await page.locator('#woq').fill('zzzz')
+    await shot(page, 't7-wo-empty', size)
+    await c.close()
+  }
+}
+
 // Every toast variant, a tooltip and a help popover.
 async function phaseToasts(browser: Browser) {
   for (const size of [DESK, PHONE]) {
@@ -320,7 +404,7 @@ async function phaseToasts(browser: Browser) {
     await shot(page, 'n2-toast-blocked', size)
     await page.selectOption('select.role-select', 'fleet_manager')
     await page.waitForTimeout(5500)
-    await page.getByRole('button', { name: 'New', exact: true }).click()
+    await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
     await page.locator('button.apply').click()
@@ -353,11 +437,14 @@ const invite = mintInvite()
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
 let server = await startServer('2')
 try {
+  await phaseTables(browser)
+  if (process.env.SHOTS_ONLY !== 'tables') {
   await phaseTour(browser)
   await phaseNormal(browser, invite)
   await phaseMapFallback(browser)
   await phaseDrill(browser)
   await phaseToasts(browser)
+  }
   server.kill(); await new Promise((r) => setTimeout(r, 500))
   server = await startServer('0')
   await phaseCap(browser, invite)

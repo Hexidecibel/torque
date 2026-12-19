@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { state, run, startRun, stopRun, clearRun, draftPrompt, composer } from '../lib/api'
-import { go, openRef, isOpen, useListNav, paneRef, refKey } from '../lib/router'
+import { go, openRef, isOpen, useListNav, paneRef, isMobile } from '../lib/router'
 import { fleetStatus, type Asset } from '../lib/fleet'
 import Icon from '../components/Icon.vue'
 import TracePanel from '../components/TracePanel.vue'
 import PlanPanel from '../components/PlanPanel.vue'
 import FleetMap from '../components/FleetMap.vue'
-import SplitPane from '../components/SplitPane.vue'
 import PaneDetail from '../components/PaneDetail.vue'
 
 const box = ref<HTMLTextAreaElement | null>(null)
 const mapFailed = ref(false)
 const max = computed(() => state.value?.limits.maxPromptChars ?? 600)
 const tooLong = computed(() => composer.value.length > max.value)
+// The counter stays out of the way until the request gets close to the limit.
+const nearLimit = computed(() => composer.value.length > max.value - 100)
 const canRun = computed(() => composer.value.trim().length >= 3 && !tooLong.value && run.status !== 'running')
 const presets = computed(() => state.value?.presets ?? [])
 const assets = computed(() => state.value?.assets ?? [])
@@ -43,13 +44,16 @@ function usePreset(text: string) {
   composer.value = text
   void nextTick(() => box.value?.focus())
 }
-function prefill(a: Asset) {
-  composer.value = `${a.unit}: `
-  void nextTick(() => {
-    box.value?.focus()
-    box.value?.setSelectionRange(composer.value.length, composer.value.length)
-  })
+// The request box grows with its text; CSS caps it (3 lines on a phone).
+function grow() {
+  const el = box.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight + 2}px`
 }
+watch(composer, () => void nextTick(grow))
+watch(isMobile, () => void nextTick(grow))
+onMounted(grow)
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
     e.preventDefault()
@@ -77,96 +81,104 @@ const idle = computed(() => run.status === 'idle')
 </script>
 
 <template>
-  <div class="view console">
-    <SplitPane :reveal="paneRef ? refKey(paneRef) : run.plan?.planId" :label="['Request and trace', 'Plan']">
-      <template #top>
-        <aside class="agent">
-          <div class="panel" data-tour="composer">
-            <div class="panel-h">
-              Request
-              <span class="sp" />
-              <button v-if="!idle && run.status !== 'running'" class="btn sm ghost" type="button" @click="newRun"><Icon name="plus" :size="13" />New</button>
-            </div>
-            <form class="panel-b compose" @submit.prevent="submit">
-              <label class="sr" for="prompt">Request</label>
-              <textarea
-                id="prompt" ref="box" v-model="composer" class="input" rows="3" :maxlength="max + 50"
-                placeholder="Unit and problem, e.g. Bus 22 no heat" :disabled="run.status === 'running'" @keydown="onKey"
-              />
-              <div class="row">
-                <span class="dim mono" :class="{ 'bad-t': tooLong }">{{ composer.length }}/{{ max }}</span>
-                <span class="sp" />
-                <button v-if="run.status === 'running'" class="btn" type="button" @click="stopRun"><Icon name="stop" :size="13" />Stop</button>
-                <button v-else class="btn primary run" type="submit" :disabled="!canRun" title="Run (Ctrl+Enter)" data-tour="run"><Icon name="play" :size="13" />Run</button>
-              </div>
-              <div v-if="idle" class="chips" aria-label="Suggested requests">
-                <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">{{ p.label }}</button>
-              </div>
-            </form>
+  <div class="view console" :class="{ detail: !!paneRef }">
+    <aside class="agent">
+      <div class="panel cpanel" data-tour="composer">
+        <div class="panel-h ch">
+          Request
+          <span class="sp" />
+          <button v-if="!idle && run.status !== 'running'" class="btn sm ghost" type="button" @click="newRun"><Icon name="plus" :size="13" />New</button>
+        </div>
+        <form class="compose" @submit.prevent="submit">
+          <label class="sr" for="prompt">Request</label>
+          <div class="field">
+            <textarea
+              id="prompt" ref="box" v-model="composer" class="input" rows="1" :maxlength="max + 50"
+              placeholder="Unit and problem, e.g. Bus 22 no heat" :disabled="run.status === 'running'" @keydown="onKey"
+            />
+            <button v-if="run.status === 'running'" class="btn go" type="button" aria-label="Stop" title="Stop (Esc)" @click="stopRun"><Icon name="stop" :size="13" /><span class="bl">Stop</span></button>
+            <button v-else class="btn primary go run" type="submit" :disabled="!canRun" aria-label="Run" title="Run (Ctrl+Enter)" data-tour="run"><Icon name="play" :size="13" /><span class="bl">Run</span></button>
           </div>
+          <div v-if="nearLimit" class="cnt mono" :class="{ 'bad-t': tooLong }" aria-live="polite">{{ composer.length }}/{{ max }}</div>
+          <div v-if="idle" class="chips" aria-label="Suggested requests">
+            <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">{{ p.label }}</button>
+          </div>
+          <div v-else-if="run.status !== 'running'" class="chips mnew">
+            <button class="sugg" type="button" @click="newRun"><Icon name="plus" :size="12" />New request</button>
+          </div>
+        </form>
+      </div>
 
-          <TracePanel v-if="!idle" />
+      <TracePanel v-if="!idle && !isMobile" />
 
-          <button v-if="!mapFailed" class="minimap panel" :class="{ busy: run.status !== 'idle' }" type="button" aria-label="Open fleet map" title="Fleet map" @click="go('/map')">
-            <FleetMap :assets="assets" mini @failed="mapFailed = true" />
-            <span class="mm-label">Fleet map · {{ assets.filter((a) => fleetStatus(a) !== 'ok').length }} need attention</span>
-          </button>
-        </aside>
-      </template>
-      <template #bottom>
-        <section class="main">
-          <PaneDetail>
+      <button v-if="!mapFailed" class="minimap panel" :class="{ busy: run.status !== 'idle' }" type="button" aria-label="Open fleet map" title="Fleet map" @click="go('/map')">
+        <FleetMap :assets="assets" mini @failed="mapFailed = true" />
+        <span class="mm-label">Fleet map · {{ assets.filter((a) => fleetStatus(a) !== 'ok').length }} need attention</span>
+      </button>
+    </aside>
+
+    <section class="main">
+      <PaneDetail>
+        <div v-if="!idle" class="cscroll">
+          <TracePanel v-if="isMobile" />
           <PlanPanel v-if="run.plan" />
           <div v-else-if="run.status === 'running'" class="panel" aria-busy="true">
             <div class="panel-h">Draft WO <span class="chip pending">Reading records</span></div>
             <div class="panel-b wait"><div class="skel sk2" /><div class="skel sk3" /><div class="skel sk4" /><div class="skel sk4" /><div class="skel sk4" /></div>
           </div>
-          <div v-else-if="run.status === 'error' || run.status === 'done'" class="panel">
+          <div v-else class="panel">
             <div class="panel-h">Draft WO <span class="chip bad">{{ run.outcome === 'plan_invalid' ? 'Invalid plan' : 'No plan' }}</span></div>
             <div class="empty">Nothing was written.<button class="btn sm" type="button" @click="newRun">New request</button></div>
           </div>
-          <div v-else class="panel">
-            <div class="panel-h">Needs attention <span class="count">{{ attention.length }}</span></div>
-            <div class="tbl-wrap">
-              <table class="tbl">
-                <thead><tr><th>Asset</th><th>Issue</th><th>Status</th><th class="hide-sm">Dept</th><th /></tr></thead>
-                <tbody>
-                  <tr
-                    v-for="(r, i) in attention" :key="i" class="click" :class="{ on: isOpen({ kind: 'asset', id: r.a.id }) }" :data-ref="`asset:${r.a.id}`" tabindex="0"
-                    @click="openRef({ kind: 'asset', id: r.a.id })" @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
-                  >
-                    <td class="mono nowrap">{{ r.a.id }}</td>
-                    <td class="clip">{{ r.issue }}</td>
-                    <td><span class="chip" :class="r.chip">{{ r.status }}</span></td>
-                    <td class="hide-sm muted clip">{{ r.a.department }}</td>
-                    <td class="num"><button class="btn sm ghost" type="button" :aria-label="`New request for ${r.a.id}`" title="New request" @click.stop="prefill(r.a)"><Icon name="plus" :size="13" /></button></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+        </div>
+        <div v-else class="panel tpanel att">
+          <div class="panel-h">Needs attention <span class="count">{{ attention.length }}</span><span class="sp" /><span class="dim hint">Select a row to open the unit</span></div>
+          <div class="tbox">
+            <table class="tbl rows2">
+              <thead><tr><th>Asset</th><th>Issue</th><th>Status</th><th class="hide-sm">Dept</th></tr></thead>
+              <tbody>
+                <tr
+                  v-for="(r, i) in attention" :key="i" class="click" :class="{ on: isOpen({ kind: 'asset', id: r.a.id }) }" :data-ref="`asset:${r.a.id}`" tabindex="0"
+                  @click="openRef({ kind: 'asset', id: r.a.id })" @keydown.enter.self="openRef({ kind: 'asset', id: r.a.id })"
+                >
+                  <td class="mono nowrap">{{ r.a.id }}</td>
+                  <td class="clip m2 grow" :title="r.issue"><span class="lc2">{{ r.issue }}</span></td>
+                  <td class="nowrap"><span class="chip" :class="r.chip">{{ r.status }}</span></td>
+                  <td class="hide-sm muted clip">{{ r.a.department }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-if="!attention.length" class="tempty">Nothing overdue or out of service</div>
           </div>
-          </PaneDetail>
-        </section>
-      </template>
-    </SplitPane>
+        </div>
+      </PaneDetail>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.console { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; padding: 10px 12px 40px; align-items: start; }
-.main { min-width: 0; grid-column: 1; grid-row: 1; }
-.agent { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: sticky; top: calc(var(--top) + 10px); grid-column: 2; grid-row: 1; }
-.compose { display: flex; flex-direction: column; gap: 8px; }
-.compose textarea { width: 100%; min-height: 64px; }
-.row { display: flex; align-items: center; gap: 8px; }
-.row .sp { flex: 1; }
+.console { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 10px 12px 12px; }
+.main { min-width: 0; min-height: 0; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
+.agent { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; grid-column: 2; grid-row: 1; }
+.agent > * { flex: none; }
+.cscroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.cscroll > * { flex: none; }
+.compose { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+.field { position: relative; }
+.field textarea {
+  display: block; width: 100%; resize: none; overflow-y: auto; min-height: 64px; max-height: 200px; padding-right: 74px; padding-bottom: 8px;
+}
+.go { position: absolute; right: 6px; bottom: 6px; }
+.cnt { font-size: 11px; color: var(--text-3); text-align: right; margin-top: -4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .sugg {
-  height: 22px; padding: 0 7px; font-size: 12px; border-radius: 3px; border: 1px solid var(--line-2);
-  background: transparent; color: var(--text-2); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; font-size: 12px; border-radius: 3px; border: 1px solid var(--line-2);
+  background: transparent; color: var(--text-2); cursor: pointer; white-space: nowrap; flex: none;
 }
 .sugg:hover { color: var(--text); border-color: var(--text-3); }
+.mnew { display: none; }
 .wait { display: flex; flex-direction: column; gap: 8px; }
+.hint { font-weight: 400; font-size: 11.5px; }
 .minimap { position: relative; display: block; height: 150px; padding: 0; overflow: hidden; cursor: pointer; text-align: left; }
 .minimap:hover { border-color: var(--line-2); }
 .mm-label {
@@ -174,16 +186,32 @@ const idle = computed(() => run.status === 'idle')
   padding: 2px 6px; border-radius: 3px; pointer-events: none;
 }
 .panel-h .sp { flex: 1; }
+/* narrow desktop: request on top (capped), the table or plan below */
 @media (max-width: 1100px) {
-  .console { grid-template-columns: 1fr; }
-  .agent { position: static; grid-column: 1; grid-row: 1; }
-  .main { grid-row: 2; }
-}
-@media (max-width: 760px) {
-  .console { display: block; padding: 0; }
-  .agent { gap: 0; }
-  .main { min-height: 100%; }
+  .console { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .agent { grid-column: 1; grid-row: 1; max-height: 45vh; }
+  .main { grid-column: 1; grid-row: 2; }
   .minimap { display: none; }
-  .compose textarea { min-height: 52px; }
+}
+/* phone: a compact composer, then one area that fills the rest */
+@media (max-width: 760px) {
+  .console { display: flex; flex-direction: column; padding: 0; gap: 0; }
+  .agent { flex: none; max-height: none; overflow: visible; gap: 0; }
+  .console.detail .agent { display: none; }
+  .main { flex: 1 1 0; }
+  .cscroll { gap: 0; }
+  .cpanel { border-width: 0 0 1px; border-radius: 0; }
+  .ch { display: none; }
+  .compose { padding: 8px 12px 8px 16px; gap: 6px; }
+  .field textarea { min-height: 40px; max-height: 87px; font-size: 16px; line-height: 1.45; padding: 8px 44px 8px 10px; }
+  .go { right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 0; justify-content: center; }
+  .go .bl { display: none; }
+  .cnt { margin-top: -2px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 0 -16px; padding: 0 12px 0 16px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .sugg { height: 28px; font-size: 12.5px; }
+  .mnew { display: flex; }
+  .att { border-width: 0; border-radius: 0; }
+  .hint { display: none; }
 }
 </style>

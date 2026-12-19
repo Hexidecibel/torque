@@ -3,10 +3,9 @@ import { computed, ref } from 'vue'
 import { state } from '../lib/api'
 import { shortDate, humanize, money } from '../lib/format'
 import { vmrsCode } from '../../shared/vmrs'
-import { openRef, useListNav, isOpen, paneRef, refKey } from '../lib/router'
+import { openRef, useListNav, isOpen } from '../lib/router'
 import Icon from '../components/Icon.vue'
 import EntityLink from '../components/EntityLink.vue'
-import SplitPane from '../components/SplitPane.vue'
 import PaneDetail from '../components/PaneDetail.vue'
 
 const SOURCE: Record<string, string> = {
@@ -33,9 +32,8 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
 
 <template>
   <div class="view">
-  <SplitPane :single="!paneRef" :reveal="paneRef && refKey(paneRef)" :label="['Work orders', 'Detail']">
-  <template #top>
-  <div class="page">
+  <PaneDetail>
+  <div class="page fit">
     <div class="bar">
       <div class="seg" role="group" aria-label="Filter">
         <button v-for="f in (['open', 'agent', 'all'] as const)" :key="f" type="button" :aria-pressed="filter === f" @click="filter = f">
@@ -46,9 +44,9 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
       <label class="sr" for="woq">Search</label>
       <input id="woq" v-model="q" class="input" type="search" placeholder="Search" />
     </div>
-    <div class="panel">
-      <div class="tbl-wrap">
-        <table class="tbl">
+    <div class="panel tpanel">
+      <div class="tbox">
+        <table class="tbl rows2">
           <thead><tr><th>WO</th><th>Asset</th><th>Opened</th><th class="hide-sm">Source</th><th class="hide-sm">VMRS</th><th>Summary</th><th class="num hide-sm">Hrs</th><th class="hide-sm">Charge to</th><th>Status</th></tr></thead>
           <tbody>
             <tr
@@ -60,23 +58,17 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
               <td class="nowrap muted">{{ shortDate(w.opened) }}</td>
               <td class="hide-sm muted nowrap">{{ w.source ? SOURCE[w.source] : '—' }}</td>
               <td class="hide-sm muted" :title="humanize(w.system)"><EntityLink kind="vmrs" :id="w.vmrs ?? vmrsCode(w.system)" class="mono" /></td>
-              <td class="clip" :title="w.complaint ?? w.summary">
-                {{ w.summary }}
-                <span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.cost) }}</span>
-                <span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span>
-              </td>
+              <td class="clip m2 grow" :title="w.complaint ?? w.summary"><span class="lc2">{{ w.summary }}<span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.cost) }}</span><span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span></span></td>
               <td class="num hide-sm">{{ w.laborHours ? w.laborHours.toFixed(1) : '' }}</td>
               <td class="hide-sm muted clip">{{ w.chargeTo ?? '' }}</td>
               <td><span class="chip" :class="chip(w.status)">{{ humanize(w.status) }}</span></td>
             </tr>
           </tbody>
         </table>
+        <div v-if="!rows.length" class="tempty"><Icon name="search" :size="14" />No matches</div>
       </div>
-      <div v-if="!rows.length" class="empty"><Icon name="search" :size="14" />No matches</div>
     </div>
   </div>
-  </template>
-  <template #bottom><PaneDetail /></template>
-  </SplitPane>
+  </PaneDetail>
   </div>
 </template>

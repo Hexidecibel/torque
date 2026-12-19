@@ -4,7 +4,7 @@ import { state, draftPrompt } from '../../lib/api'
 import { go } from '../../lib/router'
 import { findAsset, findPart } from '../../lib/entities'
 import { fleetStatus, meter, STATUS_CHIP, STATUS_LABEL } from '../../lib/fleet'
-import { humanize, shortDate, money } from '../../lib/format'
+import { humanize, shortDate } from '../../lib/format'
 import { vmrsCode } from '../../../shared/vmrs'
 import EntityLink from '../EntityLink.vue'
 import FleetMap from '../FleetMap.vue'
@@ -36,7 +36,7 @@ function request() {
 </script>
 
 <template>
-  <div class="det">
+  <div class="det" :class="{ fitd: tab !== 'Overview' }">
     <div class="dhead">
       <div class="dtitle"><span class="mono">{{ a.id }}</span><span class="chip" :class="STATUS_CHIP[fleetStatus(a)]">{{ STATUS_LABEL[fleetStatus(a)] }}</span></div>
       <div class="muted">{{ a.year }} {{ a.make }} {{ a.model }}<template v-if="a.body"> · {{ a.body }}</template></div>
@@ -63,7 +63,8 @@ function request() {
       <div :class="a.warranty.active ? 'ok-t' : 'dim'">{{ a.warranty.plan ?? 'None' }}<span class="dim"> · {{ a.warranty.reason }}</span></div>
     </div>
 
-    <table v-else-if="tab === 'Work orders'" class="tbl">
+    <div v-else-if="tab === 'Work orders'" class="tbox">
+    <table class="tbl">
       <thead><tr><th>WO</th><th>Opened</th><th>VMRS</th><th>Summary</th><th>Status</th></tr></thead>
       <tbody>
         <tr v-for="w in wos" :key="w.id">
@@ -75,8 +76,11 @@ function request() {
         </tr>
       </tbody>
     </table>
+    <div v-if="!wos.length" class="tempty">No work orders for this unit</div>
+    </div>
 
-    <table v-else-if="tab === 'PM'" class="tbl">
+    <div v-else-if="tab === 'PM'" class="tbox">
+    <table class="tbl">
       <thead><tr><th>Code</th><th>Service</th><th>Due</th><th class="num">In</th></tr></thead>
       <tbody>
         <tr v-for="p in a.pm" :key="p.code">
@@ -85,8 +89,11 @@ function request() {
         </tr>
       </tbody>
     </table>
+    <div v-if="!a.pm.length" class="tempty">No PM schedule</div>
+    </div>
 
-    <table v-else-if="tab === 'Inspections'" class="tbl">
+    <div v-else-if="tab === 'Inspections'" class="tbox">
+    <table class="tbl">
       <thead><tr><th>Inspection</th><th>Last</th><th>Due</th><th class="num">In</th></tr></thead>
       <tbody>
         <tr v-for="i in a.inspections" :key="i.kind">
@@ -95,8 +102,11 @@ function request() {
         </tr>
       </tbody>
     </table>
+    <div v-if="!a.inspections.length" class="tempty">No inspections on file</div>
+    </div>
 
-    <table v-else class="tbl">
+    <div v-else class="tbox">
+    <table class="tbl">
       <thead><tr><th>Part #</th><th>Description</th><th class="num">Qty</th><th>On</th></tr></thead>
       <tbody>
         <tr v-for="p in partsUsed" :key="p.partNo">
@@ -105,8 +115,9 @@ function request() {
           <td class="num">{{ p.qty }}</td>
           <td class="nowrap"><template v-for="(w, i) in p.wos" :key="w"><template v-if="i">, </template><EntityLink kind="wo" :id="w" class="mono" /></template></td>
         </tr>
-        <tr v-if="!partsUsed.length"><td colspan="4" class="dim">None · {{ money(0) }}</td></tr>
       </tbody>
     </table>
+    <div v-if="!partsUsed.length" class="tempty">No parts used yet</div>
+    </div>
   </div>
 </template>
