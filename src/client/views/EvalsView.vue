@@ -10,6 +10,10 @@ const error = ref('')
 const selected = ref<string | null>(null)
 const open = ref<Record<string, boolean>>({})
 const tab = ref<'scen' | 'hist'>('scen')
+function pick(id: string) {
+  selected.value = id
+  tab.value = 'scen'
+}
 
 async function load() {
   error.value = ''
@@ -132,14 +136,8 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
                 class="row"
                 :class="{ on: r.id === current.id }"
                 tabindex="0"
-                @click="
-                  selected = r.id
-                  tab = 'scen'
-                "
-                @keydown.enter="
-                  selected = r.id
-                  tab = 'scen'
-                "
+                @click="pick(r.id)"
+                @keydown.enter="pick(r.id)"
               >
                 <td class="nowrap">{{ date(r.at) }}</td>
                 <td class="hide-sm mono muted">{{ r.promptVersion }}</td>

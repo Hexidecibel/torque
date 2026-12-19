@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { vmrsCode } from '../../shared/vmrs'
 import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel } from '../lib/api'
 import { go, openRef, isOpen } from '../lib/router'
+import { planFocus } from '../lib/tour'
 import { money, humanize } from '../lib/format'
 import { laborCents } from '../../shared/money'
 import type { Permission } from '../../shared/schemas'
@@ -135,7 +136,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 </script>
 
 <template>
-  <div class="panel plan" :class="status" data-tour="plan">
+  <div class="panel plan" :class="[status, { pfocus: planFocus }]" data-tour="plan">
     <div class="panel-h">
       <span>{{ applied && created?.workOrderId ? created.workOrderId : 'Draft WO' }}</span>
       <EntityLink :id="asset?.id ?? p.assetId" class="mono" kind="asset" />
@@ -476,6 +477,20 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   }
   .tsplit {
     display: none;
+  }
+  /* tour on a phone: title, flags, lines, total and Apply must fit above the callout */
+  .pfocus .kv,
+  .pfocus .sum,
+  .pfocus .more {
+    display: none;
+  }
+  .pfocus .title {
+    font-size: 13px;
+  }
+  .pfocus .head,
+  .pfocus .flags {
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 }
 </style>

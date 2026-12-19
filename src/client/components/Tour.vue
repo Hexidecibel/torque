@@ -53,12 +53,48 @@ function bottomLimit() {
   return innerHeight - (docked.value ? ch + 16 : 8)
 }
 
-/** Bring the target into the free area (below the top bar, above a docked callout). */
+function scroller(el: Element): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return null
+}
+
+/**
+ * Scroll the step's key element (its first target) fully into the free area: inside its scroll
+ * box, clear of sticky bars it would slide under, and above a docked callout. Brings the other
+ * targets along when they all fit.
+ */
 function reveal() {
-  // Nothing scrolls as a page any more: the target's own scroll box brings it into view.
-  // (Docked on a phone, the shell already ends above the callout.)
-  const el = document.querySelector(step.value?.target[0] ?? '')
-  el?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+  const els = (step.value?.target ?? []).map((s) => document.querySelector(s)).filter((e): e is Element => !!e)
+  const key = els[0]
+  if (!key) return
+  const behavior = reduced ? 'auto' : 'smooth'
+  const sc = scroller(key)
+  if (!sc) return key.scrollIntoView({ block: 'nearest', behavior })
+  const sr = sc.getBoundingClientRect()
+  let top = sr.top
+  let bottom = Math.min(sr.bottom, bottomLimit())
+  // A sticky footer only hides what comes before it in the page; what follows it scrolls out from under it.
+  for (const s of sc.querySelectorAll<HTMLElement>('*')) {
+    const cs = getComputedStyle(s)
+    if (cs.position !== 'sticky' || s.contains(key) || key.contains(s)) continue
+    const after = !!(key.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)
+    if (cs.bottom !== 'auto' && after) bottom -= s.offsetHeight
+    if (cs.top !== 'auto' && !after) top += s.offsetHeight
+  }
+  top += PAD
+  bottom -= PAD
+  const k = key.getBoundingClientRect()
+  const u = measureRaw(els.filter((e) => sc.contains(e)))
+  const fit = (r: { top: number; bottom: number }) => (r.top < top ? r.top - top : r.bottom > bottom ? r.bottom - bottom : 0)
+  const d = u.bottom - u.top <= bottom - top ? fit(u) : k.bottom - k.top <= bottom - top ? fit(k) : k.top - top
+  if (Math.abs(d) > 1) sc.scrollBy({ top: d, behavior })
+}
+function measureRaw(els: Element[]) {
+  const rs = els.map((e) => e.getBoundingClientRect())
+  return { top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) }
 }
 
 function layout() {
@@ -117,6 +153,22 @@ function set<T extends Record<string, number | boolean>>(o: T, v: T) {
   }
 }
 
+// Late layout (a badge wrapping after a role switch, a font landing) can push the key back
+// out of view after the first reveal, so reveal again whenever it, its container or its scroll box resizes.
+// reveal() does nothing when the key already fits.
+let ro: ResizeObserver | null = null
+function watchKey() {
+  ro?.disconnect()
+  const key = document.querySelector(step.value?.target[0] ?? '')
+  if (!key || typeof ResizeObserver !== 'function') return
+  ro = new ResizeObserver(() => reveal())
+  ro.observe(key)
+  if (key.parentElement) ro.observe(key.parentElement)
+  // A longer callout text shrinks the shell on a phone, and with it the scroll box.
+  const sc = scroller(key)
+  if (sc) ro.observe(sc)
+}
+
 let raf = 0
 function loop() {
   layout()
@@ -129,6 +181,7 @@ watch(
     cancelAnimationFrame(raf)
     // Room to scroll the last element on the page clear of a docked callout.
     document.body.style.paddingBottom = active && !docked.value ? '200px' : ''
+    ro?.disconnect()
     if (!active) {
       document.documentElement.style.setProperty('--tour-pad', '0px')
       return
@@ -137,6 +190,7 @@ watch(
     loop()
     if (!busy) {
       reveal()
+      watchKey()
       nextBtn.value?.focus({ preventScroll: true })
     }
   },
@@ -162,6 +216,7 @@ onMounted(() => window.addEventListener('keydown', onKey, true))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey, true)
   cancelAnimationFrame(raf)
+  ro?.disconnect()
 })
 
 const holeStyle = computed(() => ({ transform: `translate(${hole.x}px, ${hole.y}px)`, width: `${hole.w}px`, height: `${hole.h}px` }))

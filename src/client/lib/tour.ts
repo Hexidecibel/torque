@@ -1,6 +1,6 @@
 // Guided tour: drives the real app through the recorded Bus 14 run.
 // Runs are forced to replay (tour: true), so the tour never needs an invite or spends.
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { state, run, composer, startRun, clearRun, setRole, resetSandbox, applyCurrentPlan } from './api'
 import { go, currentPath, stack, fullRef } from './router'
 
@@ -9,8 +9,11 @@ const TOUR_KEY = 'torque.tour.v1'
 export interface TourStep {
   tag: string
   text: string
+  /** The first selector is the key element: the tour scrolls until it is fully in view. */
   target: string[]
   route: string
+  /** Fold the request and trace away so the whole plan fits on small screens. */
+  planFocus?: boolean
   /** Runs once, on the first forward visit. */
   enter?: () => Promise<void>
   noBack?: boolean
@@ -91,12 +94,14 @@ export const STEPS: TourStep[] = [
     tag: 'Plan',
     route: '/',
     target: ['[data-tour=plan]'],
+    planFocus: true,
     text: 'A proposed plan. Nothing is written yet.',
   },
   {
     tag: 'Re-check',
     route: '/',
-    target: ['[data-tour=apply]', '[data-tour=refused]'],
+    target: ['[data-tour=refused]', '[data-tour=apply]'],
+    planFocus: true,
     text: 'Technician clicks Apply. Blocked: permissions are checked again.',
     async enter() {
       await setRole('technician', true)
@@ -108,6 +113,7 @@ export const STEPS: TourStep[] = [
     tag: 'Apply',
     route: '/',
     target: ['[data-tour=apply]'],
+    planFocus: true,
     text: 'Fleet manager applies. Written and audited.',
     async enter() {
       await setRole('fleet_manager', true)
@@ -134,6 +140,8 @@ export const STEPS: TourStep[] = [
     },
   },
 ]
+
+export const planFocus = computed(() => tour.active && !!STEPS[tour.i]?.planFocus)
 
 export function shouldAutoStart() {
   try {

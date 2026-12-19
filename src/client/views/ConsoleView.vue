@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { state, run, startRun, stopRun, clearRun, draftPrompt, composer } from '../lib/api'
+import { planFocus } from '../lib/tour'
 import { go, openRef, isOpen, useListNav, paneRef, isMobile } from '../lib/router'
 import { fleetStatus, type Asset } from '../lib/fleet'
 import Icon from '../components/Icon.vue'
@@ -86,7 +87,7 @@ const idle = computed(() => run.status === 'idle')
 </script>
 
 <template>
-  <div class="view console" :class="{ detail: !!paneRef }">
+  <div class="view console" :class="{ detail: !!paneRef, pfocus: planFocus }">
     <aside class="agent">
       <div class="panel cpanel" data-tour="composer">
         <div class="panel-h ch">
@@ -156,7 +157,7 @@ const idle = computed(() => run.status === 'idle')
     <section class="main">
       <PaneDetail>
         <div v-if="!idle" class="cscroll">
-          <TracePanel v-if="isMobile" />
+          <TracePanel v-if="isMobile && !planFocus" />
           <PlanPanel v-if="run.plan" />
           <div v-else-if="run.status === 'running'" class="panel" aria-busy="true">
             <div class="panel-h">Draft WO <span class="chip pending">Reading records</span></div>
@@ -371,6 +372,13 @@ const idle = computed(() => run.status === 'idle')
   }
   .minimap {
     display: none;
+  }
+  /* tour on the plan: the request and trace fold away so the plan gets the height */
+  .pfocus .agent {
+    display: none;
+  }
+  .pfocus .main {
+    grid-row: 1 / -1;
   }
 }
 /* phone: a compact composer, then one area that fills the rest */

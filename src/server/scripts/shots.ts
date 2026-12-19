@@ -109,6 +109,8 @@ const DESK: Size = { name: 'desktop', width: 1440, height: 900, mobile: false }
 const PHONE: Size = { name: 'phone', width: 390, height: 844, mobile: true }
 const SMALL: Size = { name: 'phone360', width: 360, height: 780, mobile: true }
 const PHONES = [PHONE, SMALL]
+const LAPTOP: Size = { name: 'laptop', width: 1280, height: 720, mobile: false }
+const TABLET: Size = { name: 'tablet', width: 1024, height: 768, mobile: false }
 
 async function ctx(browser: Browser, size: Size, invite?: string, opts: { tour?: boolean; quiet?: boolean; blockTiles?: boolean } = {}) {
   const c = await browser.newContext({
@@ -320,18 +322,100 @@ async function phaseMapFallback(browser: Browser) {
   }
 }
 
+// What each tour step is about. Every one of these must be on screen, inside its scroll
+// box, and not under a sticky bar or the callout, or the step points at nothing.
+const TOUR_KEYS: Record<string, string[]> = {
+  Request: ['[data-tour=composer] textarea'],
+  Trace: ['[data-tour=trace] .panel-h'],
+  Guardrails: ['[data-tour=flags]'],
+  Plan: [
+    '[data-tour=plan] .title',
+    '[data-tour=plan] tbody tr:last-child td:first-child',
+    '[data-tour=plan] tfoot .strong',
+    '[data-tour=plan] .apply',
+  ],
+  'Re-check': ['[data-tour=refused]'],
+  Apply: ['[data-tour=apply]'],
+  Review: ['[data-tour=review] .panel-h'],
+  'Your turn': ['[data-tour=run]'],
+}
+
+// Settled = highlight and callout unchanged for 20 frames in a row. Passed as a string
+// because tsx wraps named inner functions in a helper the page does not have.
+const SETTLE = `new Promise((res) => {
+  let prev = '', same = 0
+  const t0 = performance.now()
+  const f = () => {
+    const k = ['.tour .hole', '.tour .callout'].map((s) => {
+      const r = document.querySelector(s)?.getBoundingClientRect()
+      return r ? [r.x, r.y, r.width, r.height].map(Math.round).join() : ''
+    }).join('|')
+    same = k === prev ? same + 1 : 0
+    prev = k
+    if (same >= 20 || performance.now() - t0 > 10000) return res()
+    requestAnimationFrame(f)
+  }
+  f()
+})`
+const tourSettled = (page: Page) => page.evaluate(SETTLE)
+
+async function tourKeyProblems(page: Page, keys: string[]): Promise<string[]> {
+  return page.evaluate((keys) => {
+    const out: string[] = []
+    const tour = document.querySelector<HTMLElement>('.tour')!
+    const catcher = document.querySelector<HTMLElement>('.tour .catch')!
+    const hole = document.querySelector<HTMLElement>('.tour .hole')!
+    const callout = document.querySelector<HTMLElement>('.tour .callout')!
+    // Let hit tests see through the dimmer, but not through the callout.
+    tour.style.pointerEvents = catcher.style.pointerEvents = 'none'
+    callout.style.pointerEvents = 'auto'
+    for (const sel of keys) {
+      const el = document.querySelector(sel)
+      if (!el) {
+        out.push(`${sel} missing`)
+        continue
+      }
+      const r = el.getBoundingClientRect()
+      const pts = [
+        [r.left + 2, r.top + 2],
+        [r.right - 2, r.top + 2],
+        [r.left + 2, r.bottom - 2],
+        [r.right - 2, r.bottom - 2],
+        [(r.left + r.right) / 2, (r.top + r.bottom) / 2],
+      ]
+      const hidden = pts.map(([x, y]) => {
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return 'off screen'
+        const hit = document.elementFromPoint(x, y)
+        if (hit && (el === hit || el.contains(hit))) return ''
+        if (!hit) return 'off screen'
+        return `under ${hit.closest('.callout') ? 'the callout' : hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).split(' ')[0] : '')}`
+      })
+      const bad = hidden.find(Boolean)
+      if (bad) out.push(`${sel} ${bad}`)
+      const h = hole.getBoundingClientRect()
+      if (r.top < h.top - 1 || r.bottom > h.bottom + 1) out.push(`${sel} outside the highlight`)
+    }
+    tour.style.pointerEvents = catcher.style.pointerEvents = callout.style.pointerEvents = ''
+    return out
+  }, keys)
+}
+
 async function phaseTour(browser: Browser) {
-  for (const size of [DESK, ...PHONES]) {
+  for (const size of [DESK, LAPTOP, TABLET, ...PHONES]) {
     // First visit: the tour starts on its own and drives the recorded Bus 14 run.
     const { c, page } = await ctx(browser, size, undefined, { tour: true })
     await page.waitForSelector('.tour .callout')
     const t0 = Date.now()
     for (let i = 1; ; i++) {
       await page.waitForFunction(() => !document.querySelector('.tour .busy'), null, { timeout: 30_000 })
-      await page.waitForTimeout(700)
-      if (size.mobile) await checkFit(page, `tour${i}-${size.name}`)
-      await page.screenshot({ path: join(out, `t${String(i).padStart(2, '0')}-tour-${size.name}.png`) })
-      console.log('shot', `t${String(i).padStart(2, '0')}-tour-${size.name}.png`)
+      await page.waitForTimeout(300)
+      await tourSettled(page)
+      const name = `t${String(i).padStart(2, '0')}-tour-${size.name}`
+      if (size.mobile) await checkFit(page, name)
+      const tag = (await page.locator('.tour .tag').textContent())?.split('·')[1]?.trim() ?? ''
+      for (const p of await tourKeyProblems(page, TOUR_KEYS[tag] ?? [])) layoutProblems.push(`${name} (${tag}): ${p}`)
+      await page.screenshot({ path: join(out, `${name}.png`) })
+      console.log('shot', `${name}.png`)
       const label = (await page.locator('.tour .nx').textContent())?.trim()
       await page.keyboard.press('ArrowRight')
       if (label === 'Done') break
@@ -503,18 +587,21 @@ const invite = mintInvite()
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
 let server = await startServer('2')
 try {
-  await phaseTables(browser)
-  if (process.env.SHOTS_ONLY !== 'tables') {
+  if (process.env.SHOTS_ONLY === 'tour') await phaseTour(browser)
+  else await phaseTables(browser)
+  if (!process.env.SHOTS_ONLY) {
     await phaseTour(browser)
     await phaseNormal(browser, invite)
     await phaseMapFallback(browser)
     await phaseDrill(browser)
     await phaseToasts(browser)
   }
-  server.kill()
-  await new Promise((r) => setTimeout(r, 500))
-  server = await startServer('0')
-  await phaseCap(browser, invite)
+  if (process.env.SHOTS_ONLY !== 'tour') {
+    server.kill()
+    await new Promise((r) => setTimeout(r, 500))
+    server = await startServer('0')
+    await phaseCap(browser, invite)
+  }
 } finally {
   server.kill()
   await browser.close()
@@ -523,3 +610,4 @@ writeFileSync(join(out, 'console.txt'), consoleProblems.join('\n') + '\n')
 writeFileSync(join(out, 'layout.txt'), layoutProblems.join('\n') + '\n')
 console.log(layoutProblems.length ? `layout problems: ${layoutProblems.length} (shots/layout.txt)` : 'layout: phones fit, no page scroll')
 console.log(consoleProblems.length ? `console problems: ${consoleProblems.length} (shots/console.txt)` : 'console: clean')
+if (layoutProblems.length) process.exitCode = 1
