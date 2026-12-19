@@ -42,11 +42,17 @@ function submit() {
   if (!canRun.value) return
   void startRun(composer.value.trim())
 }
+// The fade on the chip row is a "scrolls sideways" cue; drop it once the end is in view.
+const chipsEnd = ref(false)
+function onChips(e: Event) {
+  const el = e.target as HTMLElement
+  chipsEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+}
 function usePreset(text: string) {
   composer.value = text
   void nextTick(() => box.value?.focus())
 }
-// The request box grows with its text; CSS caps it (3 lines on a phone).
+// The request box grows with its text; CSS caps it (6 lines on a phone).
 function grow() {
   const el = box.value
   if (!el) return
@@ -127,7 +133,7 @@ const idle = computed(() => run.status === 'idle')
             </button>
           </div>
           <div v-if="nearLimit" class="cnt mono" :class="{ 'bad-t': tooLong }" aria-live="polite">{{ composer.length }}/{{ max }}</div>
-          <div v-if="idle" class="chips" aria-label="Suggested requests">
+          <div v-if="idle" class="chips" :class="{ end: chipsEnd }" aria-label="Suggested requests" @scroll.passive="onChips">
             <button v-for="p in presets" :key="p.id" class="sugg" type="button" :title="p.prompt" @click="usePreset(p.prompt)">
               {{ p.label }}
             </button>
@@ -441,7 +447,9 @@ const idle = computed(() => run.status === 'idle')
   .field textarea {
     flex: 1;
     min-height: 44px;
-    max-height: 95px;
+    /* six lines, so a prefilled request reads in full; past that it scrolls without a bar */
+    max-height: 162px;
+    scrollbar-width: none;
     font-size: 16px;
     line-height: 1.45;
     padding: 10px 12px;
@@ -479,8 +487,16 @@ const idle = computed(() => run.status === 'idle')
     margin: 0 -16px;
     padding: 0 16px;
   }
+  .field textarea::-webkit-scrollbar,
   .chips::-webkit-scrollbar {
     display: none;
+  }
+  /* the row scrolls sideways: fade the right edge so the next chip reads as "more" */
+  .chips {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .chips.end {
+    mask-image: none;
   }
   .sugg {
     height: 44px;

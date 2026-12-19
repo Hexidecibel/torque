@@ -183,7 +183,8 @@ async function touchProblems(page: Page): Promise<string[]> {
       if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue
       // Map attribution is legal small print, not a control.
       if (el.closest('.maplibregl-canvas, .maplibregl-ctrl-attrib-inner, [inert], .inl, .tour .catch')) continue
-      const r = el.getBoundingClientRect()
+      // A checkbox's target is its label.
+      const r = (el.matches('input') && el.closest('label') ? el.closest('label')! : el).getBoundingClientRect()
       if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue
       const c = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
       const name = el.tagName.toLowerCase() + c + (el.textContent?.trim() ? ` "${el.textContent.trim().slice(0, 20)}"` : '')
@@ -268,6 +269,17 @@ const newRequest = async (page: Page) => {
   await btn.click()
 }
 
+// A plan with open questions shows "Review N checks" in Apply's slot until
+// "I've checked these" is ticked.
+async function apply(page: Page) {
+  const review = page.locator('button.review:visible')
+  if (await review.count()) {
+    await review.click()
+    await page.locator('.ack input').check()
+  }
+  await page.locator('button.apply').click()
+}
+
 async function runPreset(page: Page, id: string) {
   await page.locator('textarea').fill(prompt(id))
   await page.getByRole('button', { name: 'Run', exact: true }).click()
@@ -297,22 +309,30 @@ async function phaseNormal(browser: Browser, invite: string) {
     await shot(page, '02-streaming', size)
     await waitDone(page)
     await shot(page, '03-plan-ready', size, true)
+    if (size.mobile) {
+      // The open questions sit below the fold on a phone: Review scrolls to them.
+      await page.locator('button.review').click()
+      await page.waitForTimeout(500)
+      await shot(page, '03b-plan-questions', size)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      for (const el of await page.locator('.dframe, .console > .main, .view').all()) await el.evaluate((e) => e.scrollTo(0, 0))
+    }
     // Blocked apply: switch to Technician after the plan came back.
     await page.selectOption('select.role-select', 'technician')
     await page.waitForTimeout(400)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(900)
     await shot(page, '04-apply-blocked', size, true)
     await page.selectOption('select.role-select', 'fleet_manager')
     await page.waitForTimeout(400)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(900)
     await shot(page, '05-applied', size, true)
     // Plow pump: PO over threshold -> review queue.
     await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(900)
     await go(page, '/review')
     await shot(page, '06-review-queue', size, true)
@@ -477,6 +497,15 @@ async function phaseTour(browser: Browser) {
       if (size.mobile) await checkFit(page, name)
       const tag = (await page.locator('.tour .tag').textContent())?.split('·')[1]?.trim() ?? ''
       for (const p of await tourKeyProblems(page, TOUR_KEYS[tag] ?? [])) layoutProblems.push(`${name} (${tag}): ${p}`)
+      // The prefilled request must read in full, not scroll inside its box.
+      if (size.mobile && tag === 'Request') {
+        const t = await page.evaluate(() => {
+          const el = document.querySelector<HTMLTextAreaElement>('[data-tour=composer] textarea')!
+          return { sh: el.scrollHeight, ch: el.clientHeight, len: el.value.length }
+        })
+        if (!t.len) layoutProblems.push(`${name} (${tag}): request box is empty`)
+        if (t.sh > t.ch + 1) layoutProblems.push(`${name} (${tag}): request text hidden (${t.sh} > ${t.ch})`)
+      }
       await page.screenshot({ path: join(out, `${name}.png`) })
       console.log('shot', `${name}.png`)
       const label = (await page.locator('.tour .nx').textContent())?.trim()
@@ -506,12 +535,12 @@ async function phaseDrill(browser: Browser) {
     await page.waitForTimeout(500)
     await shot(page, 'd2-flag-detail', size)
     await page.keyboard.press('Escape')
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(6000)
     await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(6000)
 
     await go(page, '/work-orders')
@@ -609,7 +638,7 @@ async function phaseToasts(browser: Browser) {
     await shot(page, 'n1-toast-info', size)
     await runPreset(page, 'bus14-brakes')
     await waitDone(page)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(700)
     await shot(page, 'n2-toast-blocked', size)
     await page.selectOption('select.role-select', 'fleet_manager')
@@ -617,7 +646,7 @@ async function phaseToasts(browser: Browser) {
     await newRequest(page)
     await runPreset(page, 'plow07-pump')
     await waitDone(page)
-    await page.locator('button.apply').click()
+    await apply(page)
     await page.waitForTimeout(700)
     await shot(page, 'n3-toast-applied-review', size)
     await page.waitForTimeout(6500)

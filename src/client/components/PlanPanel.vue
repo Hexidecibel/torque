@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { vmrsCode } from '../../shared/vmrs'
 import { run, state, applyCurrentPlan, discardCurrentPlan, userFor, roleLabel, startRun, clearRun, composer } from '../lib/api'
 import { go, openRef, isOpen, isMobile } from '../lib/router'
-import { planFocus } from '../lib/tour'
+import { planFocus, tour } from '../lib/tour'
 import { money, humanize } from '../lib/format'
 import { laborCents } from '../../shared/money'
 import type { Permission } from '../../shared/schemas'
 import Help from './Help.vue'
 import EntityLink from './EntityLink.vue'
 import Linkify from './Linkify.vue'
+import Icon from './Icon.vue'
 
 const p = computed(() => run.plan!.plan)
 const check = computed(() => run.plan!.check)
@@ -18,7 +19,33 @@ const threshold = computed(() => state.value?.org.poReviewThresholdCents ?? 0)
 const partBy = (no: string) => state.value?.parts.find((x) => x.partNo.toUpperCase() === no.toUpperCase())
 const asset = computed(() => state.value?.assets.find((a) => a.id.toUpperCase() === p.value.assetId.toUpperCase()))
 const showDetails = ref(false)
-const showQs = ref(false)
+// Open questions are what a person must decide or check before Apply: shown open,
+// and Apply waits for a one-tap "checked" (the tour applies by itself, so it skips this).
+const showQs = ref(true)
+const acked = ref(false)
+watch(
+  () => run.plan?.planId,
+  () => {
+    showQs.value = true
+    acked.value = false
+  },
+)
+const needsAck = computed(() => status.value === 'draft' && p.value.openQuestions.length > 0 && !acked.value && !tour.active)
+// Until the questions are ticked, the Apply slot says why and takes you there:
+// the block can sit below the fold, and a dimmed Apply with no reason in view reads as broken.
+const qsEl = ref<HTMLElement>()
+const ackEl = ref<HTMLInputElement>()
+const flash = ref(false)
+function reviewChecks() {
+  showQs.value = true
+  flash.value = false
+  requestAnimationFrame(() => {
+    qsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    ackEl.value?.focus({ preventScroll: true })
+    flash.value = true
+    setTimeout(() => (flash.value = false), 1400)
+  })
+}
 
 // Plan-time role flags go stale when someone switches seats, so recompute
 // against the role selected now. The server repeats it on Apply either way.
@@ -293,13 +320,17 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     </div>
     <div v-else-if="nothing" class="empty">No writes proposed.</div>
 
-    <div v-if="p.openQuestions.length" class="qs">
+    <div v-if="p.openQuestions.length" ref="qsEl" class="qs" :class="{ acked: acked || status !== 'draft', flash }">
       <button class="qbtn" type="button" :aria-expanded="showQs" @click="showQs = !showQs">
-        Questions <span class="count">{{ p.openQuestions.length }}</span>
+        <Icon name="alert" :size="13" class="qi" />Check before applying <span class="count">{{ p.openQuestions.length }}</span>
+        <Icon :name="showQs ? 'chevronDown' : 'chevron'" :size="13" class="qchev" />
       </button>
       <ol v-if="showQs">
         <li v-for="(q, i) in p.openQuestions" :key="i"><Linkify :text="q" /></li>
       </ol>
+      <label v-if="status === 'draft' && !tour.active" class="ack"
+        ><input ref="ackEl" v-model="acked" type="checkbox" />I've checked these</label
+      >
     </div>
 
     <div v-if="status === 'blocked' && run.applyResult" class="refused" data-tour="refused">
@@ -339,7 +370,17 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         </span>
         <span class="sp" />
         <button class="btn" type="button" :disabled="run.applying" @click="discardCurrentPlan">Discard</button>
-        <button class="btn apply" :class="{ primary: !replan }" type="button" :disabled="run.applying || nothing" @click="applyCurrentPlan">
+        <button v-if="needsAck" class="btn primary review" type="button" @click="reviewChecks">
+          <Icon name="alert" :size="14" />Review {{ p.openQuestions.length }} {{ p.openQuestions.length === 1 ? 'check' : 'checks' }}
+        </button>
+        <button
+          v-else
+          class="btn apply"
+          :class="{ primary: !replan }"
+          type="button"
+          :disabled="run.applying || nothing"
+          @click="applyCurrentPlan"
+        >
           Apply
         </button>
         <button v-if="replan" class="btn primary replan" type="button" @click="startRun(run.prompt!)">Re-plan</button>
@@ -470,8 +511,64 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   font-weight: 600;
 }
 .qs {
-  padding: 6px 12px;
+  padding: 6px 12px 8px 10px;
   border-top: 1px solid var(--line);
+  border-left: 2px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 5%, transparent);
+}
+/* The tour's Plan step keeps the warning row but not the list, so Apply stays in view. */
+.pfocus .qs ol {
+  display: none;
+}
+.qs.flash {
+  animation: qflash 1.4s ease-out;
+}
+@keyframes qflash {
+  0%,
+  30% {
+    background: color-mix(in srgb, var(--warn) 22%, transparent);
+  }
+}
+.btn.primary.review {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.qs.acked {
+  border-left-color: var(--line-2);
+  background: none;
+}
+.qs .qbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text);
+}
+.qs .qi {
+  color: var(--warn);
+}
+.qs.acked .qi {
+  color: var(--text-3);
+}
+.qs .qchev {
+  color: var(--text-3);
+}
+.ack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.ack input {
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 .qs ol {
   margin: 6px 0 2px;
@@ -563,6 +660,14 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
   .flags {
     gap: 0;
   }
+  .ack {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .ack input {
+    width: 20px;
+    height: 20px;
+  }
   .flag {
     min-height: 44px;
     align-items: center;
@@ -618,6 +723,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
     padding-bottom: 6px;
   }
   /* one line per row, no flags or signer line: the whole plan fits above the callout */
+  .pfocus .qs ol,
   .pfocus .flags,
   .pfocus .foot .note,
   .pfocus .lines tbody .ml2 {
