@@ -47,7 +47,7 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
     <div class="panel tpanel">
       <div class="tbox">
         <table class="tbl rows2">
-          <thead><tr><th>WO</th><th>Asset</th><th>Opened</th><th class="hide-sm">Source</th><th class="hide-sm">VMRS</th><th>Summary</th><th class="num hide-sm">Hrs</th><th class="hide-sm">Charge to</th><th>Status</th></tr></thead>
+          <thead><tr><th>WO</th><th>Asset</th><th class="hide-sm">Opened</th><th class="hide-sm">Source</th><th class="hide-sm">VMRS</th><th>Summary</th><th class="num hide-sm">Hrs</th><th class="hide-sm">Charge to</th><th>Status</th></tr></thead>
           <tbody>
             <tr
               v-for="w in rows" :key="w.id" class="click" :class="{ on: isOpen({ kind: 'wo', id: w.id }) }" :data-ref="`wo:${w.id}`" tabindex="0"
@@ -55,7 +55,7 @@ const chip = (s: string) => (s === 'open' || s === 'in_progress' ? 'info' : s ==
             >
               <td class="mono nowrap">{{ w.id }}</td>
               <td class="nowrap"><EntityLink kind="asset" :id="w.assetId" class="mono" /></td>
-              <td class="nowrap muted">{{ shortDate(w.opened) }}</td>
+              <td class="hide-sm nowrap muted">{{ shortDate(w.opened) }}</td>
               <td class="hide-sm muted nowrap">{{ w.source ? SOURCE[w.source] : '—' }}</td>
               <td class="hide-sm muted" :title="humanize(w.system)"><EntityLink kind="vmrs" :id="w.vmrs ?? vmrsCode(w.system)" class="mono" /></td>
               <td class="clip m2 grow" :title="w.complaint ?? w.summary"><span class="lc2">{{ w.summary }}<span v-if="w.sublet" class="dim" :title="`${w.sublet.vendor}: ${w.sublet.description}`"> · sublet {{ money(w.sublet.cost) }}</span><span v-if="w.planId" class="dim hide-sm"> · <EntityLink kind="plan" :id="w.planId" class="mono" /></span></span></td>

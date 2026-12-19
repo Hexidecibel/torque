@@ -57,7 +57,7 @@ const ACTION_TONE: Record<string, string> = {
       </div>
       <div class="tbox">
         <table class="tbl">
-          <thead><tr><th>PO</th><th class="num hide-sm">Qty</th><th>Part #</th><th class="hide-sm">Description</th><th class="hide-sm">Asset</th><th class="num">Total</th><th class="hide-sm">Requested</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>PO</th><th class="num hide-sm">Qty</th><th class="hide-sm">Part #</th><th class="hide-sm">Description</th><th class="hide-sm">Asset</th><th class="num">Total</th><th class="hide-sm">Requested</th><th class="hide-sm">Status</th><th /></tr></thead>
           <tbody>
             <tr
               v-for="po in pos" :key="po.id" class="click" :class="{ pend: po.status === 'pending_review', on: isOpen({ kind: 'po', id: po.id }) }" :data-ref="`po:${po.id}`" tabindex="0"
@@ -65,18 +65,21 @@ const ACTION_TONE: Record<string, string> = {
             >
               <td class="mono nowrap">{{ po.id }}</td>
               <td class="num hide-sm">{{ po.qty }}</td>
-              <td class="nowrap"><EntityLink kind="part" :id="po.partNo" class="mono" /></td>
+              <td class="nowrap hide-sm"><EntityLink kind="part" :id="po.partNo" class="mono" /></td>
               <td class="hide-sm clip grow" :title="po.reason">{{ po.description }}</td>
               <td class="nowrap hide-sm"><EntityLink kind="asset" :id="po.assetId" class="mono" /></td>
               <td class="num">{{ money(po.total) }}</td>
               <td class="hide-sm muted nowrap"><EntityLink kind="tech" :id="po.requestedBy" /></td>
-              <td><span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span></td>
+              <td class="hide-sm"><span class="chip" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span></td>
               <td class="num nowrap">
                 <template v-if="po.status === 'pending_review'">
                   <button class="btn sm" type="button" :disabled="!!busy" @click.stop="decide(po.id, 'reject')">Reject</button>
                   <button class="btn sm primary" type="button" :disabled="!!busy" :title="canApprove ? undefined : `${roleLabel(state!.role)} can't approve`" @click.stop="decide(po.id, 'approve')">Approve</button>
                 </template>
-                <EntityLink v-else-if="po.decidedBy" kind="tech" :id="po.decidedBy" class="dim" />
+                <template v-else>
+                  <span class="chip only-sm" :class="PO_CHIP[po.status][0]">{{ PO_CHIP[po.status][1] }}</span>
+                  <EntityLink v-if="po.decidedBy" kind="tech" :id="po.decidedBy" class="dim hide-sm" />
+                </template>
               </td>
             </tr>
           </tbody>

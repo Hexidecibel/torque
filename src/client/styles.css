@@ -161,9 +161,11 @@ textarea.input { height: auto; padding: 8px; resize: vertical; line-height: 1.45
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+.tbl .only-sm { display: none; }
 @media (max-width: 760px) {
   .page { padding: 10px 10px 80px; }
   .tbl .hide-sm { display: none; }
+  .tbl .only-sm { display: inline-flex; }
   .stats { flex-wrap: wrap; }
   .stats > div { flex: 1 1 45%; border-bottom: 1px solid var(--line); }
 }
