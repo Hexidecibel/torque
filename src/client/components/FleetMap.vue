@@ -57,16 +57,23 @@ onMounted(async () => {
       emit('ready')
     })
     for (const a of pts) {
-      const dot = document.createElement('button')
-      dot.type = 'button'
+      // The mini map is a picture, so its dots are not buttons.
+      const dot = document.createElement(props.mini ? 'span' : 'button')
       dot.className = `mdot ${fleetStatus(a)}`
-      dot.setAttribute('aria-label', a.id)
-      dot.title = a.id
-      if (props.mini) dot.tabIndex = -1
-      dot.addEventListener('click', (ev) => {
-        ev.stopPropagation()
-        emit('select', a.id)
-      })
+      // MapLibre gives a marker role=button unless it already has a role.
+      if (props.mini) {
+        dot.setAttribute('role', 'presentation')
+        dot.setAttribute('aria-hidden', 'true')
+      } else {
+        ;(dot as HTMLButtonElement).type = 'button'
+        dot.setAttribute('aria-label', a.id)
+        dot.title = a.id
+      }
+      if (!props.mini)
+        dot.addEventListener('click', (ev) => {
+          ev.stopPropagation()
+          emit('select', a.id)
+        })
       const m = new ml.Marker({ element: dot }).setLngLat([a.location!.lng, a.location!.lat]).addTo(map)
       markers.set(a.id, { m, dot })
     }
@@ -138,6 +145,24 @@ watch(focusAsset, (f) => {
   cursor: pointer;
   border: 1.5px solid #0e0f11;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.mdot {
+  position: relative;
+  transition: transform 0.1s;
+}
+/* a finger-sized hit area around the 10px dot */
+.mdot::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+.mdot:hover {
+  transform: scale(1.35);
+}
+.mdot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .fmap.mini .mdot {
   width: 7px;

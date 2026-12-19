@@ -137,7 +137,7 @@ export function openRef(r: ERef, how: 'new' | 'push' | 'replace' = 'new') {
     commit(url(base, [r]))
   }
 }
-export function openFull(r: ERef) {
+function openFull(r: ERef) {
   commit(refPath(r))
   document.getElementById('main')?.scrollTo?.({ top: 0 })
   window.scrollTo({ top: 0 })

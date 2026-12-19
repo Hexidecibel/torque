@@ -89,7 +89,7 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
             <tbody>
               <template v-for="c in current.cases" :key="c.id">
                 <tr
-                  class="row"
+                  class="row click"
                   :aria-expanded="!!open[c.id]"
                   tabindex="0"
                   @click="open[c.id] = !open[c.id]"
@@ -133,7 +133,7 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
               <tr
                 v-for="r in newestFirst"
                 :key="r.id"
-                class="row"
+                class="row click"
                 :class="{ on: r.id === current.id }"
                 tabindex="0"
                 @click="pick(r.id)"
@@ -173,8 +173,16 @@ const tone = (r: EvalRun) => (pct(r) >= 90 ? 'ok-t' : pct(r) >= 70 ? 'warn-t' : 
 .row {
   cursor: pointer;
 }
+.row:hover td {
+  background: var(--hover);
+}
+.row:active td,
 .row.on td {
   background: var(--surface-2);
+}
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .mk {
   width: 22px;

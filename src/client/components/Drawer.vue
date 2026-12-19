@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Desktop quick look: a right-side drawer over the page. Stacked details show
-// as slivers behind it. Esc closes; Up/Down walk the list the page is showing.
+// Desktop quick look: a right-side drawer over the page. Drilling in (WO -> asset)
+// shows a Back control in its header. Esc closes; Up/Down walk the list the page is showing.
 import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { stack, isMobile, fullRef, closeDetail, listNav, openRef, sameRef, refKey } from '../lib/router'
 import { tour } from '../lib/tour'
@@ -33,7 +33,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div v-if="show" class="drawer-wrap">
-    <span v-for="n in Math.min(stack.length - 1, 3)" :key="n" class="sliver" :class="`s${n}`" aria-hidden="true" />
     <aside class="drawer panel" role="dialog" aria-modal="false">
       <DetailFrame :key="refKey(top!)" :r="top!" mode="drawer" />
     </aside>
@@ -56,27 +55,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: flex;
   flex-direction: column;
   animation: slide 0.16s ease-out;
-}
-.sliver {
-  position: fixed;
-  top: var(--top);
-  bottom: 0;
-  z-index: 30;
-  width: 480px;
-  background: var(--surface);
-  border-left: 1px solid var(--line-2);
-}
-.sliver.s1 {
-  right: 8px;
-  opacity: 0.9;
-}
-.sliver.s2 {
-  right: 16px;
-  opacity: 0.7;
-}
-.sliver.s3 {
-  right: 24px;
-  opacity: 0.5;
 }
 @keyframes slide {
   from {

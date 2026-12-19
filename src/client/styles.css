@@ -12,6 +12,8 @@
   --text-3: #6f747e;
   --accent: #3fb6a8;
   --accent-ink: #0b1a18;
+  /* links to records: a quieter teal than the accent so tables stay calm */
+  --link: #7cc4bb;
   --ok: #4fb57a;
   --warn: #d6a243;
   --bad: #e0605a;
@@ -50,6 +52,9 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+select:not(:disabled) {
+  cursor: pointer;
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -613,9 +618,9 @@ textarea.input {
 
 /* entity links: anything that names a record opens it */
 .elink {
-  color: inherit;
+  color: var(--link);
   text-decoration: underline;
-  text-decoration-color: var(--line-2);
+  text-decoration-color: rgba(124, 196, 187, 0.35);
   text-underline-offset: 2px;
   cursor: pointer;
   border-radius: 2px;
@@ -624,11 +629,29 @@ textarea.input {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
+.elink:active {
+  opacity: 0.7;
+}
+/* Clickable rows: a chevron at rest (touch has no hover), a tint on hover and press. */
+.tbl tr.click td:last-child {
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236f747e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+}
+/* Inside a detail the narrow tables keep their width; their ids are links already. */
+.dframe .tbl tr.click td:last-child {
+  padding-right: 10px;
+  background-image: none;
+}
 .tbl tr.click:hover td {
-  background: var(--hover);
+  background-color: var(--hover);
+}
+.tbl tr.click:active td {
+  background-color: var(--surface-2);
 }
 .tbl tr.on td {
-  background: var(--surface-2);
+  background-color: var(--surface-2);
 }
 .tbl tr.on td:first-child {
   box-shadow: inset 2px 0 0 var(--accent);

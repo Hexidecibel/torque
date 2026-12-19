@@ -142,8 +142,32 @@ const shot = async (page: Page, name: string, size: Size, full = false) => {
   if (full) await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(250)
   await checkFit(page, `${name}-${size.name}`)
+  for (const p of await affordanceProblems(page)) affordance.add(p)
   await page.screenshot({ path: join(out, `${name}-${size.name}.png`), fullPage: full && !size.mobile })
   console.log('shot', `${name}-${size.name}.png`)
+}
+
+// Affordance: everything you can click shows a pointer, and nothing else does.
+// Problems are keyed by element, not by shot, so one bad style reports once.
+const affordance = new Set<string>()
+async function affordanceProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    // No named helpers in here: tsx wraps them in __name(), which the page lacks.
+    const ACT = 'button:not(:disabled), a[href], [role=button], [role=tab], select:not(:disabled), [tabindex="0"]'
+    const out: string[] = []
+    for (const el of document.querySelectorAll('body *')) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue
+      const c = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+      const name = el.tagName.toLowerCase() + c
+      const ptr = getComputedStyle(el).cursor === 'pointer'
+      if (el.matches(ACT)) {
+        if (!ptr && !el.closest('.maplibregl-ctrl, .maplibregl-canvas, [inert]')) out.push(`clickable without pointer: ${name}`)
+      } else if (ptr && !(el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer')) {
+        if (!el.closest(ACT + ', label, summary, .maplibregl-canvas-container')) out.push(`pointer on non-interactive: ${name}`)
+      }
+    }
+    return out
+  })
 }
 
 // On a phone the shell owns the screen: the document must never scroll, and
@@ -476,9 +500,10 @@ async function phaseDrill(browser: Browser) {
       })
     await page.waitForTimeout(500)
     await shot(page, 'd5-part-stacked', size)
-    await page.locator('.dframe button[aria-label="Expand"], .dframe button[aria-label="Open full page"]').first().click()
-    await page.waitForTimeout(800)
-    await shot(page, 'd6-full-page', size)
+    // Drill-in walks back one level at a time; no stacked closes.
+    await page.locator('.dframe button[aria-label="Back"]').first().click()
+    await page.waitForTimeout(600)
+    await shot(page, 'd6-back-one-level', size)
     await go(page, '/review')
     await page.locator('tr[data-ref^="po:"]').first().click()
     await page.waitForTimeout(500)
@@ -607,6 +632,7 @@ try {
   await browser.close()
 }
 writeFileSync(join(out, 'console.txt'), consoleProblems.join('\n') + '\n')
+layoutProblems.push(...[...affordance].map((p) => `affordance: ${p}`))
 writeFileSync(join(out, 'layout.txt'), layoutProblems.join('\n') + '\n')
 console.log(layoutProblems.length ? `layout problems: ${layoutProblems.length} (shots/layout.txt)` : 'layout: phones fit, no page scroll')
 console.log(consoleProblems.length ? `console problems: ${consoleProblems.length} (shots/console.txt)` : 'console: clean')
