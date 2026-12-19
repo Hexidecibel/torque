@@ -16,6 +16,12 @@ const counts = computed(() => {
   return c
 })
 const filter = ref<FleetStatus | null>(null)
+// Phone: the chip row scrolls sideways; the fade on the right says there is more.
+const legendEnd = ref(false)
+function onLegend(e: Event) {
+  const el = e.target as HTMLElement
+  legendEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+}
 const list = computed(() =>
   assets.value
     .filter((a) => !filter.value || fleetStatus(a) === filter.value)
@@ -34,7 +40,10 @@ function select(id: string | null) {
 <template>
   <div class="view mapview">
     <div class="mapcol">
-      <div class="legend" role="group" aria-label="Filter by status">
+      <div class="legend" :class="{ end: legendEnd }" role="group" aria-label="Filter by status" @scroll.passive="onLegend">
+        <button type="button" class="lg" :aria-pressed="filter === null" title="Show all" @click="filter = null">
+          All <span class="count">{{ assets.length }}</span>
+        </button>
         <button
           v-for="s in ORDER"
           :key="s"
@@ -48,7 +57,7 @@ function select(id: string | null) {
         </button>
       </div>
       <div v-if="!failed" class="mapbox" data-tour="map">
-        <FleetMap :assets="assets" :selected="selId" @select="select" @failed="failed = true" />
+        <FleetMap :assets="assets" :selected="selId" :only="filter" @select="select" @failed="failed = true" />
       </div>
       <div v-else class="mapbox off dim">Map unavailable · use the list</div>
     </div>
@@ -142,8 +151,8 @@ function select(id: string | null) {
   color: var(--text);
 }
 .lg[aria-pressed='true'] {
-  border-color: var(--line-2);
-  background: var(--surface-2);
+  border-color: var(--accent);
+  background: rgba(63, 182, 168, 0.12);
   color: var(--text);
 }
 .mapbox {
@@ -187,6 +196,13 @@ function select(id: string | null) {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .legend.end {
+    mask-image: none;
+  }
+  .legend::-webkit-scrollbar {
+    display: none;
   }
   .lg {
     height: 44px;

@@ -344,6 +344,18 @@ async function phaseNormal(browser: Browser, invite: string) {
     await page.waitForSelector('.mdot', { timeout: 20_000 })
     await page.waitForTimeout(2500)
     await shot(page, '17-map', size)
+    // A status chip filters the markers on the map, and All brings them back.
+    const shown = () =>
+      page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.mdot')].filter((d) => d.style.display !== 'none').length)
+    const all = await shown()
+    await page.locator('.legend .lg', { hasText: 'Inspection overdue' }).click()
+    await page.waitForTimeout(300)
+    const only = await shown()
+    if (!(only > 0 && only < all)) layoutProblems.push(`map-filter-${size.name}: chip left ${only} of ${all} markers`)
+    await shot(page, '17b-map-filter', size)
+    await page.locator('.legend .lg', { hasText: 'All' }).click()
+    await page.waitForTimeout(300)
+    if ((await shown()) !== all) layoutProblems.push(`map-filter-${size.name}: All did not restore the markers`)
     await page.locator('.mdot[aria-label="PLOW-07"]').dispatchEvent('click')
     await page.waitForTimeout(600)
     await shot(page, '18-map-panel', size)

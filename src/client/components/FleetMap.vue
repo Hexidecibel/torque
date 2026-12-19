@@ -3,11 +3,12 @@
 // `failed` and the parent shows the asset table instead (no error text).
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MlMap, Marker } from 'maplibre-gl'
-import { fleetStatus, type Asset } from '../lib/fleet'
+import { fleetStatus, type Asset, type FleetStatus } from '../lib/fleet'
 import { focusAsset } from '../lib/api'
 import { isMobile } from '../lib/router'
 
-const props = defineProps<{ assets: Asset[]; selected?: string | null; mini?: boolean }>()
+// only: show just the markers with this status (the legend filter); null shows all.
+const props = defineProps<{ assets: Asset[]; selected?: string | null; mini?: boolean; only?: FleetStatus | null }>()
 const emit = defineEmits<{ select: [id: string]; failed: []; ready: [] }>()
 const el = ref<HTMLDivElement | null>(null)
 let map: MlMap | null = null
@@ -94,7 +95,15 @@ onBeforeUnmount(() => {
 
 function sync() {
   for (const [id, { dot }] of markers) dot.classList.toggle('sel', id === props.selected)
+  showOnly()
 }
+function showOnly() {
+  for (const a of props.assets) {
+    const d = markers.get(a.id)?.dot
+    if (d) d.style.display = !props.only || fleetStatus(a) === props.only ? '' : 'none'
+  }
+}
+watch(() => props.only, showOnly)
 watch(
   () => props.selected,
   (id) => {
@@ -110,6 +119,7 @@ watch(
       const d = markers.get(a.id)?.dot
       if (d) d.className = `mdot ${fleetStatus(a)}${a.id === props.selected ? ' sel' : ''}`
     }
+    showOnly()
   },
 )
 // Pulse the asset the agent is reading.
