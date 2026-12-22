@@ -9,6 +9,8 @@ const nextBtn = ref<HTMLButtonElement | null>(null)
 const hole = reactive({ x: 0, y: 0, w: 0, h: 0, on: false })
 const pos = reactive({ x: 0, y: 0, ax: 0, side: 0 }) // side: 1 callout below target, -1 above, 0 none
 const vw = ref(innerWidth)
+/** Cuts the step's `touch` areas out of the click blocker (clip-path also clips hit testing). */
+const clip = ref('')
 const docked = computed(() => vw.value <= 760)
 const step = computed(() => STEPS[tour.i])
 const last = computed(() => tour.i === STEPS.length - 1)
@@ -67,7 +69,9 @@ function scroller(el: Element): HTMLElement | null {
  * targets along when they all fit.
  */
 function reveal() {
-  const els = (step.value?.target ?? []).map((s) => document.querySelector(s)).filter((e): e is Element => !!e)
+  // Once the visitor opens Details, that is what they want to see.
+  const opened = step.value?.touch?.includes('[data-tour=details]') && document.querySelector('[data-tour=details]')
+  const els = opened ? [opened] : (step.value?.target ?? []).map((s) => document.querySelector(s)).filter((e): e is Element => !!e)
   const key = els[0]
   if (!key) return
   const behavior = reduced ? 'auto' : 'smooth'
@@ -105,6 +109,18 @@ function layout() {
   const r = measure()
   const W = innerWidth
   const H = innerHeight
+  const cuts = tour.busy
+    ? []
+    : (step.value?.touch ?? []).flatMap((s) => {
+        const el = document.querySelector(s)
+        const b = el && visible(el)
+        if (!b) return []
+        // On a phone the action bar is pinned over the page: it stays blocked.
+        const bar = document.querySelector('.abar')?.getBoundingClientRect()
+        const bottom = bar && bar.top > b.top ? Math.min(b.bottom, bar.top) : b.bottom
+        return [`M${b.left} ${b.top}H${b.right}V${bottom}H${b.left}Z`]
+      })
+  clip.value = cuts.length ? `path(evenodd, "M0 0H${W}V${H}H0Z ${cuts.join(' ')}")` : ''
   if (r) {
     const x = Math.max(4, r.left - PAD)
     const y = Math.max(docked.value ? 48 : 4, r.top - PAD)
@@ -202,8 +218,9 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'ArrowRight') void next()
   else if (e.key === 'ArrowLeft') void back()
   else if (e.key === 'Tab') {
-    // keep focus inside the callout
-    const f = [...(box.value?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])]
+    // keep focus inside the callout, plus any button the step leaves open
+    const open = (step.value?.touch ?? []).map((s) => document.querySelector<HTMLElement>(s)).filter((e) => e instanceof HTMLButtonElement)
+    const f = [...(box.value?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []), ...open]
     if (!f.length) return
     const i = f.indexOf(document.activeElement as HTMLElement)
     const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length
@@ -226,7 +243,7 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
 <template>
   <Transition name="tour">
     <div v-if="tour.active" class="tour" :class="{ docked, still: reduced }">
-      <div class="catch" aria-hidden="true" />
+      <div class="catch" :style="{ clipPath: clip || undefined }" aria-hidden="true" />
       <div class="hole" :class="{ off: !hole.on }" :style="holeStyle" aria-hidden="true" />
       <div
         ref="box"
@@ -280,6 +297,11 @@ const boxStyle = computed(() => (docked.value ? {} : { transform: `translate(${p
   position: fixed;
   inset: 0;
   z-index: 90;
+  pointer-events: none;
+}
+.catch,
+.callout {
+  pointer-events: auto;
 }
 .catch {
   position: absolute;

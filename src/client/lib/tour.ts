@@ -14,6 +14,8 @@ export interface TourStep {
   route: string
   /** Fold the request and trace away so the whole plan fits on small screens. */
   planFocus?: boolean
+  /** Parts of the page that stay clickable and scrollable under the tour. Everything else is blocked. */
+  touch?: string[]
   /** Runs once, on the first forward visit. */
   enter?: () => Promise<void>
   noBack?: boolean
@@ -84,7 +86,8 @@ export const STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=plan]'],
     planFocus: true,
-    text: 'A ready plan with cost, parts and labor. It caught an overdue inspection.',
+    touch: ['[data-tour=details-btn]', '[data-tour=details]'],
+    text: 'A ready plan with cost, parts and labor. It caught an overdue inspection. Open Details to see every line.',
     async enter() {
       await until(() => run.status !== 'running')
       await waitFor('[data-tour=plan]')

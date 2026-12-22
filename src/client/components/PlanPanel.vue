@@ -31,6 +31,13 @@ watch(
     acked.value = false
   },
 )
+// Each tour step starts from the short plan, so its target is in view.
+watch(
+  () => tour.i,
+  () => {
+    if (tour.active) showDetails.value = false
+  },
+)
 const needsAck = computed(() => status.value === 'draft' && p.value.openQuestions.length > 0 && !acked.value && !tour.active)
 // Until the questions are ticked, the Apply slot says why and takes you there:
 // the block can sit below the fold, and a dimmed Apply with no reason in view reads as broken.
@@ -233,7 +240,13 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
         {{ { draft: 'Draft', applied: 'Approved', blocked: 'Blocked', discarded: 'Discarded' }[status] }}
       </span>
       <span class="sp" />
-      <button class="btn sm ghost dbtn" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+      <button
+        class="btn sm ghost dbtn"
+        type="button"
+        data-tour="details-btn"
+        :aria-expanded="showDetails"
+        @click="showDetails = !showDetails"
+      >
         {{ showDetails ? 'Hide details' : 'Details' }}
       </button>
     </div>
@@ -295,29 +308,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
       </div>
     </div>
 
-    <div v-if="showDetails" class="details">
-      <div class="head">
-        <dl class="kv">
-          <div v-if="p.workOrder">
-            <dt>System</dt>
-            <dd>{{ humanize(p.workOrder.system) }} <EntityLink :id="vmrsCode(p.workOrder.system)" class="mono" kind="vmrs" /></dd>
-          </div>
-          <div v-if="asset">
-            <dt>Unit</dt>
-            <dd>{{ asset.year }} {{ asset.make }} {{ asset.model }}</dd>
-          </div>
-          <div v-if="asset">
-            <dt>Charge to</dt>
-            <dd>{{ asset.department }}</dd>
-          </div>
-          <div>
-            <dt>Plan</dt>
-            <dd><EntityLink :id="run.plan!.planId" class="mono" kind="plan" /></dd>
-          </div>
-        </dl>
-        <p class="sum"><Linkify :text="p.summary" /></p>
-        <p v-if="p.workOrder?.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
-      </div>
+    <div v-if="showDetails" class="details" data-tour="details">
       <div v-if="rows.length" class="tbl-wrap">
         <table class="tbl lines list">
           <thead>
@@ -392,6 +383,28 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
             </tr>
           </tfoot>
         </table>
+      </div>
+      <div class="head">
+        <dl class="kv">
+          <div v-if="p.workOrder">
+            <dt>System</dt>
+            <dd>{{ humanize(p.workOrder.system) }} <EntityLink :id="vmrsCode(p.workOrder.system)" class="mono" kind="vmrs" /></dd>
+          </div>
+          <div v-if="asset">
+            <dt>Unit</dt>
+            <dd>{{ asset.year }} {{ asset.make }} {{ asset.model }}</dd>
+          </div>
+          <div v-if="asset">
+            <dt>Charge to</dt>
+            <dd>{{ asset.department }}</dd>
+          </div>
+          <div>
+            <dt>Plan</dt>
+            <dd><EntityLink :id="run.plan!.planId" class="mono" kind="plan" /></dd>
+          </div>
+        </dl>
+        <p class="sum"><Linkify :text="p.summary" /></p>
+        <p v-if="p.workOrder?.notes" class="sum notes"><Linkify :text="p.workOrder.notes" /></p>
       </div>
     </div>
 
@@ -471,7 +484,7 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 }
 .head {
   padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 .title {
   font-weight: 600;
@@ -671,6 +684,12 @@ const PRIO: Record<string, string> = { safety: 'bad', high: 'warn', normal: '', 
 /* The tour's Plan step keeps the warning row but not the list, so Apply stays in view. */
 .pfocus .qs ol {
   display: none;
+}
+/* In the tour the table is for reading: its links would open a drawer under the overlay. */
+.pfocus .details :deep(a),
+.pfocus .details :deep(button),
+.pfocus .details tr {
+  pointer-events: none;
 }
 .qs.flash {
   animation: qflash 1.4s ease-out;
